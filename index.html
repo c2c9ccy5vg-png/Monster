@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Kryptiden</title>
 <style>
   :root{
@@ -12,22 +12,24 @@
   }
   *{margin:0;padding:0;box-sizing:border-box;}
   html,body{height:100%;overscroll-behavior:none;}
+  html{-webkit-text-size-adjust:100%;}
+  html{background:#a49abb;}
   body{background:#b7aecf;background-image:radial-gradient(circle at 50% 12%,#d3cbe8,#948ab4 78%);
     font-family:"Courier New",monospace;display:flex;align-items:center;justify-content:center;
-    min-height:100vh;min-height:100dvh;
-    padding:10px calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom))
-            calc(10px + env(safe-area-inset-left));
+    height:100vh;height:100dvh;
+    padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right))
+            max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
     -webkit-user-select:none;user-select:none;touch-action:manipulation;}
-  .console{width:100%;max-width:430px;background:var(--shell);border-radius:18px 18px 40px 18px;
+  .console{width:100%;max-width:440px;height:100%;max-height:850px;display:flex;flex-direction:column;background:var(--shell);border-radius:18px 18px 40px 18px;
     padding:12px 12px 16px;
     box-shadow:0 8px 24px rgba(40,30,70,.45),inset 0 2px 0 rgba(255,255,255,.6),inset 0 -3px 0 var(--shell-dark);}
   .console-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;
     color:var(--ink);font-weight:bold;font-size:12px;letter-spacing:2px;}
   .power-led{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent);}
-  .screen-frame{background:var(--frame);border-radius:10px;padding:10px;box-shadow:inset 0 2px 8px rgba(0,0,0,.55);}
-  .screen{background:var(--screen-bg);border-radius:4px;height:520px;padding:10px;color:var(--ink);
+  .screen-frame{background:var(--frame);border-radius:10px;padding:8px;flex:1;min-height:0;box-shadow:inset 0 2px 8px rgba(0,0,0,.55);}
+  .screen{background:var(--screen-bg);border-radius:4px;height:100%;padding:8px;color:var(--ink);
     display:flex;flex-direction:column;position:relative;
-    overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;}
+    overflow-y:hidden;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;}
   h1{font-size:26px;letter-spacing:2px;text-align:center;}
   h2{font-size:14px;letter-spacing:1px;margin-bottom:6px;}
   .hidden{display:none!important;}
@@ -39,7 +41,7 @@
   button:disabled{opacity:.4;box-shadow:none;transform:none;cursor:default;}
   button.secondary{background:#a89f8d;box-shadow:0 3px 0 #857c6b;color:#2f2b20;}
   button.secondary:active{box-shadow:0 1px 0 #857c6b;}
-  .action-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;}
+  .action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px;}
   #actionMain button{padding:14px 6px;font-size:13.5px;}
   .action-grid .span2{grid-column:span 2;}
   .scroll{overflow-y:auto;}
@@ -101,7 +103,7 @@
   .hp-fill.low{background:var(--yellow);}
   .hp-fill.critical{background:var(--red);}
   .badge{display:inline-block;padding:1px 5px;border-radius:6px;font-size:9.5px;color:#fff;font-weight:bold;}
-  .list{}
+  .list{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:2px;overflow-wrap:anywhere;}
   .sticky-bottom{position:sticky;bottom:0;background:var(--screen-bg);box-shadow:0 -6px 8px -6px rgba(0,0,0,.15);}
   .sticky-top{position:sticky;top:0;background:var(--screen-bg);box-shadow:0 6px 8px -6px rgba(0,0,0,.15);z-index:2;}
   #saveStatus{font-size:11px;margin-top:5px;min-height:14px;font-weight:bold;line-height:1.35;}
@@ -139,12 +141,12 @@
   .det .mvdesc{font-size:10px;opacity:.9;margin-top:3px;line-height:1.35;}
   .sect{font-size:10.5px;font-weight:bold;opacity:.75;margin:6px 0 4px;letter-spacing:1px;}
 
-  .dexgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;}
+  .dexgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;}
   .dexcell{background:#fff;border:2px solid var(--ink);border-radius:7px;padding:4px 2px;text-align:center;font-size:9px;}
   .dexcell.unknown{opacity:.35;}
   .dexcell canvas{width:36px;height:36px;image-rendering:pixelated;}
 
-  .controls{margin-top:10px;display:flex;justify-content:space-between;align-items:center;}
+  .controls{margin:14px 5px 0;flex:none;display:flex;justify-content:space-between;align-items:center;}
   .dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:4px;}
   .dpad button{font-size:20px;padding:0;border-radius:10px;background:#23272e;box-shadow:0 3px 0 #12151a;}
   .dpad button:active{box-shadow:0 1px 0 #12151a;}
@@ -164,26 +166,105 @@
     letter-spacing:2px;font-weight:bold;}
   #fatal{padding:12px;font-size:11px;color:var(--red);white-space:pre-wrap;}
 
-  /* Auf hohen Bildschirmen den freien Platz für größere Tasten nutzen */
-  @media (min-height:720px){
-    .controls{margin-top:16px;}
-    .dpad{grid-template-columns:repeat(3,60px);grid-template-rows:repeat(3,60px);gap:6px;}
-    .dpad button{font-size:23px;}
-    .side-btns button{min-width:112px;font-size:14px;padding:14px 8px;}
-    .side-btns .ab-btn{min-width:60px;width:60px;height:60px;font-size:23px;}
-    .console-bottom{margin-top:14px;}
+  /* Hoch- und Querformat, auch bei eingeblendeten Browserleisten */
+  .console{--key:clamp(44px,min(15.6vw,8vh),72px);--key:clamp(44px,min(15.6vw,8dvh),72px)}
+  .console-top,.console-bottom,.sticky-bottom,.tabs,.mhead{flex:none}
+  .dpad{grid-template-columns:repeat(3,var(--key));grid-template-rows:repeat(3,var(--key))}
+  .dpad button,.ab-btn{touch-action:none;-webkit-touch-callout:none}
+  .side-btns .ab-btn{min-width:var(--key);height:var(--key);width:var(--key)}
+  .side-btns{gap:14px}.side-btns #btnMenu{padding:12px 5px;min-height:42px}
+  .dpad .center{background:#302e3c;box-shadow:inset 0 2px 4px #171722;border-radius:10px}
+  .dpad .center::after{display:block;content:'';margin:27%;width:46%;height:46%;border-radius:50%;background:#22232f;box-shadow:0 1px 0 #514f64}
+  .screen>div{min-height:0;min-width:0}
+  .screen-frame,.controls,.side-btns,.ab-btns{min-width:0}
+  .ab-btns .ab-btn{font-size:21px}
+  .side-btns #btnMenu{letter-spacing:1px}
+  .screen button.sticky-top{background:#5c5470;color:#fffbef}
+  #worldPlace,#worldHint{overflow-wrap:anywhere}
+  #worldHint[data-window="go"]{color:#235829}
+  #worldHint[data-window="wait"]{color:#9e3941}
+  #npcNext{position:sticky;bottom:1px}
+  .ap-choice{display:block;width:100%;margin:7px 0;min-height:38px}
+  .ap-info{flex:none;color:#8f364c;font-size:11px;font-weight:bold}
+  #btnLeague{color:#573621;background:#ffdd85;box-shadow:0 2px #af843f}
+  #screen-battle .action-grid{align-content:start}
+  @media(max-width:325px){.controls{margin-inline:0}.ab-btns{gap:4px}.side-btns #btnMenu{min-width:90px}}
+  @media(orientation:landscape) and (max-height:350px){.console .controls{justify-content:center;gap:6px}.console .side-btns{gap:6px}}
+  .screen button,.rn,.dexcell{overflow-wrap:anywhere;min-width:0}
+  #screen-title{margin:auto 0;flex:none;display:flex;flex-direction:column;max-height:100%;overflow:auto;
+    padding:1px 2px 5px;justify-content:flex-start;gap:10px;overscroll-behavior:contain}
+  #screen-title>*{flex:none}
+  #starterRow{display:block}
+  #screen-title button{min-height:42px;font-size:13px;width:100%;line-height:1.35}
+  #titleArt{background:#241638;border-radius:7px;position:relative;overflow:hidden}
+  #titleArt canvas{display:block;width:100%;height:auto}
+  #titleArt h1{position:absolute;top:10%;width:100%;font-size:clamp(23px,7vw,32px);letter-spacing:3px;
+    color:#fff6d8;text-shadow:0 3px #371d4e,0 5px #ad566c}
+  #btnResume{background:#356d56;box-shadow:0 3px #214536}
+  #starterRow button.warn{background:#9e3a52;box-shadow:0 3px #702539}
+  #titleCodeBox,#codeBox{padding:8px;background:#eee6d4;border-radius:8px}
+  #codeBox{flex:1 1 190px;overflow:auto;min-height:110px}
+  #screen-team:has(#codeBox:not(.hidden)) :is(#menuList,#menuTabs,.sticky-bottom){display:none}
+  #screen-title:has(#titleCodeBox:not(.hidden)) :is(#titleArt,#starterRow,#btnTitleCode,#btnResume){display:none}
+  textarea,#nickInput{font-size:16px!important;touch-action:auto}
+  #titleCodeArea,#codeArea{height:76px}
+  /* Kopfzeile und Spielfeld haben getrennte Flächen. Lange Ortsnamen dürfen umbrechen. */
+  #screen-world{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);gap:6px}
+  #worldCanvas{height:100%;min-height:0;min-width:0;object-fit:contain;touch-action:none}
+  #worldBar,#worldInfo{display:flex;justify-content:space-between;align-items:center;gap:5px;font-weight:bold}
+  #worldBar{padding:8px 9px;border-radius:6px;background:#352d4a;color:#fff4d7;font-size:12px}
+  #worldMoney{color:#ffdc81;white-space:nowrap}#worldMoney::before{content:'● ';color:#f5bf46}
+  #worldInfo{font-size:11px;padding:4px 2px;line-height:1.3}
+  #worldCap{white-space:nowrap;color:#593c76}
+  #worldHint{text-align:right}
+  #worldToast{bottom:38px}
+  #screen-battle{overflow:hidden;padding-bottom:2px}
+  #battleCanvas{height:0;flex:1 1 0;min-height:0;object-fit:contain;background:#302943}
+  .msg-box{flex:0 1 auto;min-height:52px;max-height:34%;overflow-wrap:anywhere}
+  #actionMain,#actionSub,#actionContinue{flex:none;min-height:0;max-height:39%;overflow-y:auto;padding:2px 2px 5px;overscroll-behavior:contain}
+  .msg-box.waiting::after{pointer-events:none}
+  #actionSub button{min-height:39px}
+  #actionSub button .mv-sub{font-size:10px;line-height:1.22}
+  #actionMain button{min-height:42px;padding:8px 4px}
+  #actionContinue:not(.hidden)~div{min-height:0}
+  #screen-battle:has(#actionContinue:not(.hidden)) .msg-box{max-height:45%}
+  #menuTabs,#shopTabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .tabs button{min-height:32px;letter-spacing:0}
+  #shopNote{position:sticky;bottom:0;background:#f8f4e6}
+  #saveStatus{max-height:60px;overflow:auto;flex:none}
+  @media(max-width:365px),(max-height:690px){
+    .console{padding:8px 8px 12px}.screen-frame{padding:6px}.screen{padding:6px}
+    .console-bottom{display:none}.controls{margin-top:10px}
+    #worldInfo{font-size:10.5px}#worldBar{font-size:11px;padding:6px 8px}
+    .tabs button{font-size:9.5px;min-height:29px}
+    #screen-title{gap:8px}
+    #actionSub button{font-size:11px;padding:6px 3px}
+    .msg-box{line-height:1.3;padding:6px}
   }
-  @media (min-height:840px){
-    .controls{margin-top:22px;}
-    .dpad{grid-template-columns:repeat(3,68px);grid-template-rows:repeat(3,68px);gap:7px;}
-    .dpad button{font-size:26px;border-radius:13px;}
-    .side-btns button{min-width:124px;font-size:15px;padding:17px 8px;}
-    .side-btns .ab-btn{min-width:68px;width:68px;height:68px;font-size:26px;}
-    .console{padding:14px 14px 20px;}
+  @media(max-height:570px){
+    .console-top{display:none}.console{--key:44px}
+    #screen-title button{min-height:37px;padding:7px}
+    #screen-title{gap:7px}
+    #actionMain button{font-size:12px;min-height:35px;padding:5px 2px}
+    .action-grid{gap:5px}.msg-box{min-height:43px}
+    #actionSub button{min-height:34px}
   }
-  @media (min-height:940px){
-    .dpad{grid-template-columns:repeat(3,74px);grid-template-rows:repeat(3,74px);}
-    .controls{margin-top:26px;}
+  @media(orientation:landscape) and (max-height:550px) and (min-width:520px){
+    .console{flex-direction:row;align-items:stretch;max-width:810px;gap:12px;--key:clamp(38px,min(7vw,14vh),58px)}
+    .screen-frame{flex:1 1 0}
+    #shopTabs button{font-size:9px}
+    #screen-team .mhead{font-size:10px;line-height:1.2}
+    #screen-team .sticky-bottom button{padding-block:6px}
+    .console-top,.console-bottom{display:none}
+    .controls{flex-direction:column;margin:0;justify-content:space-evenly;gap:4px}
+    .side-btns{gap:6px}.side-btns #btnMenu{min-height:32px;padding:6px}
+    #titleArt{max-width:255px;align-self:center}
+    #screen-world{gap:2px}#worldBar,#worldInfo{padding:3px 6px}
+    #screen-battle{display:grid!important;grid-template-columns:1.15fr 1fr;grid-template-rows:minmax(0,1fr) auto;gap:6px}
+    #screen-battle.hidden{display:none!important}
+    #battleCanvas{height:100%;grid-row:1;grid-column:1}
+    #actionMain,#actionSub,#actionContinue{grid-column:2;grid-row:1/3;max-height:100%;align-content:start;margin:0}
+    .msg-box,#screen-battle:has(#actionContinue:not(.hidden)) .msg-box{grid-column:1;grid-row:2;max-height:95px;margin:0}
   }
 </style>
 </head>
@@ -203,12 +284,13 @@
       </div>
 
       <div id="screen-title" class="hidden">
-        <h1>KRYPTIDEN</h1>
-        <p style="font-size:12px">Wähle deinen Partner:</p>
+        <div id="titleArt"><canvas id="titleCanvas" width="672" height="312" aria-hidden="true"></canvas>
+          <h1>KRYPTIDEN</h1></div>
         <div class="starter-row" id="starterRow"></div>
-        <button id="btnTitleCode" class="secondary" style="width:100%">📋 Mit Spielstand-Code fortsetzen</button>
+        <button id="btnTitleCode" class="secondary" style="width:100%">Spielstand-Code laden</button>
         <div id="titleCodeBox" class="hidden">
-          <textarea id="titleCodeArea" spellcheck="false" placeholder="Code hier einfügen..."></textarea>
+        <p style="font-size:11px;margin-bottom:6px">Ein gültiger Code ersetzt den Spielstand auf diesem Gerät.</p>
+          <textarea id="titleCodeArea" aria-label="Spielstand-Code" spellcheck="false" placeholder="Code hier einfügen..."></textarea>
           <div class="action-grid">
             <button id="btnTitleCodeLoad">▶ Laden</button>
             <button id="btnTitleCodeCancel" class="secondary">Abbrechen</button>
@@ -218,7 +300,9 @@
       </div>
 
       <div id="screen-world" class="hidden" style="flex:1;position:relative;">
+        <div id="worldBar"><span id="worldPlace"></span><span id="worldMoney" aria-label="Münzen"></span></div>
         <canvas id="worldCanvas" width="352" height="352"></canvas>
+        <div id="worldInfo"><span id="worldCap"></span><span id="worldHint"></span></div>
         <div class="world-toast" id="worldToast"></div>
         <div id="npcBox" class="hidden">
           <div id="npcName"></div>
@@ -229,8 +313,8 @@
       </div>
 
       <div id="screen-battle" class="hidden" style="flex:1;display:flex;flex-direction:column;">
-        <canvas id="battleCanvas" width="332" height="196"></canvas>
-        <div class="msg-box" id="msgBox"></div>
+        <canvas id="battleCanvas" width="332" height="232"></canvas>
+        <div class="msg-box" id="msgBox" aria-live="polite"></div>
         <div class="action-grid hidden" id="actionMain">
           <button id="btnFight">⚔️ Rufen</button>
           <button id="btnBag">🎒 Beutel</button>
@@ -254,11 +338,13 @@
           <button data-tab="quests">QUESTS</button>
           <button data-tab="typen">TYPEN</button>
           <button data-tab="karte">🗺️ KARTE</button>
+          <button id="btnLeague" class="hidden" data-tab="liga">LIGA</button>
         </div>
         <div class="list" id="menuList"></div>
         <div id="saveStatus"></div>
         <div id="codeBox" class="hidden">
-          <textarea id="codeArea" spellcheck="false"></textarea>
+          <p style="font-size:11px;margin-bottom:6px">Beim Laden ersetzt ein gültiger Code den aktuellen Spielstand. Kopiere ihn vorher zur Sicherheit.</p>
+          <textarea id="codeArea" aria-label="Spielstand-Code" spellcheck="false"></textarea>
           <div class="action-grid">
             <button id="btnCodeCopy">📄 Kopieren</button>
             <button id="btnCodeLoad">📥 Laden</button>
@@ -1127,7 +1213,7 @@ const LORE={
   voltrex:'Herr der Stürme. Wo Voltrex erscheint, ziehen binnen Augenblicken Gewitterwolken auf, selbst über der sonst so trockenen Steppe.',
   umbrakor:'Schatten des Moores. Manche behaupten, es sei kein Kryptid im eigentlichen Sinn, sondern das Moor selbst, das eine Gestalt angenommen hat.',
   aeternis:'Wächter der Ewigkeit. Über der Meisterstadt erzählt man sich, Aeternis sei so alt wie die Region selbst – und werde sie überdauern, wenn alles andere vergangen ist.',
-  blattmonarch:'Nur ein Blattgigant, das lange genug einen Wurzelkristall bei sich trägt, wächst zu dieser Form heran. Ganze Wälder sollen sich einem Blattmonarch unterordnen.',
+  blattmonarch:'Berührt der Wurzelkristall die Rinde eines Blattgiganten, treibt seine Krone goldene Blätter. Ganze Wälder sollen sich einem Blattmonarch unterordnen.',
   spuktyrann:'Mit einem Seelenanker verschmilzt ein Spukfürst zu etwas Dunklerem. Manche sagen, es habe aufgehört, ein einzelnes Wesen zu sein.',
   nebelwisp:'Ein Rest von etwas Größerem, das sich im Nebelmoor verloren hat. Niemand weiß genau, was es ist – nur, dass es einem folgt, wenn man es einmal gesehen hat.',
   valenor:'Wächter der Krone. Soll seit über 200 Jahren denselben Pfad bewachen, unverändert, während ringsherum ganze Generationen vergingen.'
@@ -1204,8 +1290,8 @@ const ITEMS={
   schnellfeder:{name:'Schnellfeder',desc:'Tragitem: +25% Initiative',price:1300,kind:'held',effect:'schnell'},
   fokusgurt:{name:'Fokusgurt',desc:'Tragitem: übersteht einen Treffer bei vollen KP',price:1800,kind:'held',effect:'fokus'},
   heilkraut:{name:'Heilkraut',desc:'Tragitem: heilt einmal 40% bei wenig KP',price:1600,kind:'held',effect:'heilkraut'},
-  wurzelkristall:{name:'Wurzelkristall',desc:'Seltenes Tragitem: lässt einen Blattgigant beim nächsten Level-Up zum Blattmonarch erwachen.',price:0,kind:'held',effect:'evo'},
-  seelenanker:{name:'Seelenanker',desc:'Seltenes Tragitem: lässt einen Spukfürst beim nächsten Level-Up zum Spuktyrann verschmelzen.',price:0,kind:'held',effect:'evo'},
+  wurzelkristall:{name:'Wurzelkristall',desc:'Seltenes Tragitem: Entwickelt Blattgigant beim Anlegen zu Blattmonarch.',price:0,kind:'held',effect:'evo'},
+  seelenanker:{name:'Seelenanker',desc:'Seltenes Tragitem: Entwickelt Spukfürst beim Anlegen zu Spuktyrann.',price:0,kind:'held',effect:'evo'},
   // --- Schriftrollen: nur passender Typ kann sie lernen ---
   r_pflanze:{name:'Rolle: Rankengriff',desc:'Nur für Pflanze-Kryptiden',price:0,kind:'scroll',move:'rankengriff',forType:'Pflanze'},
   r_geist:{name:'Rolle: Seelenfeuer',desc:'Nur für Geist-Kryptiden',price:0,kind:'scroll',move:'seelenfeuer',forType:'Geist'},
@@ -1237,7 +1323,7 @@ const ITEMS={
 const SHOP_STOCK=['trank','supertrank','beleber','gegenmittel','fokussplitter','bindungsstein','vertrauensstein','ahnenstein',
   'glutstein','flutstein','wurzelstein','funkenstein','schleierstein','kernstein',
   'ueberreste','machtband','schutzstein','schnellfeder','fokusgurt','heilkraut',
-  'levelkatalysator','bindungsstein_test'];
+  'levelkatalysator','bindungsstein_test'];   // nur zum Testen, vor der Veröffentlichung entfernen
 const heldEffect=m=>(m&&m.held&&ITEMS[m.held]&&ITEMS[m.held].kind==='held')?ITEMS[m.held].effect:null;
 
 // ============================ KARTEN ============================
@@ -1252,13 +1338,13 @@ const MAPS=[
   spawn:[10,16],trainers:[[5,4],[13,4],[5,10],[13,9],[6,13]],boss:[10,2],rival:[12,12]},
  {rows:['TTTTTTTTTTTTTTTTTTTTTT','T.........PP.........T','T.....,,,.PP.,,,,....T','T...VV,,,.PP.,,,,VV..T','T.....U,,.PP.,,O,....T','T.........PP.........T','T.........PP.........T','T..O.....VPPPP....O..T','T.........PPPP.......T','T.........PPPP.......T','T.........PPV........T','T........PPP....,,,,.T','T.,,,,...PP.....VV,,.T','T.,,VV...PPP...U,,,,.T','T.,,,,O..PPP....,,,,.T','T.,,,,....PPPPPPPPPPCT','T.........PP.........T','TTTTTTTTTTTTTTTTTTTTTT'],
   spawn:[10,16],trainers:[[5,4],[16,4],[3,9],[18,9],[6,13]],boss:[10,2],rival:[15,12],legend:[2,13]},
- {rows:['TTTTTTTTTTTTTTTTTTTTTT','T.........PP.........T','TCPPPPPPPPPP.........T','T.O.......PP.......O.T','T..O......PP...LL.O..T','T......O..PP...LLLL..T','T.........PP...LLLL..T','T..LLLL...PP.........T','T..LLLL...PPP........T','T..LLLL...PPP........T','T........PPPP........T','T........PPP..LLL.L..T','T.......PPP...LLLLL..T','T.......PP....LLLLL..T','T...O...PPPP.......O.T','T.O.....PPPP.O.......T','T.........PP.........T','TTTTTTTTTTTTTTTTTTTTTT'],
+ {rows:['TTTTTTTTTTTTTTTTTTTTTT','T.........PP.........T','TCPPPPPPPPPP.........T','T.O...,,,.PP.......O.T','T..O..,,,.PP...LL.O..T','T......O..PP...LLLL..T','T.........PP...LLLL..T','T..LLLL...PP...,,,,..T','T..LLLL...PPP..,,,,..T','T..LLLL...PPP...,,,..T','T........PPPP........T','T....,,,.PPP..LLL.L..T','T...,,,,PPP...LLLLL..T','T...,,,.PP....LLLLL..T','T...O...PPPP.......O.T','T.O.....PPPP.O.......T','T.........PP.........T','TTTTTTTTTTTTTTTTTTTTTT'],
   spawn:[10,16],trainers:[[4,4],[17,4],[8,6],[13,6],[4,11]],boss:[10,2],rival:[17,11]},
  {rows:['TTTTTTTTTTTTTTTTTTTTTT','T.........PP.........T','T..,,,....PP.........T','T..,,,....PP.O.......T','T..,,,...PPP....OO...T','T..WWWW..PP.....O....T','T..WWWKK.PPPP........T','T..WWWW..PPPP.....U..T','T.........PPP........T','TCPPPPPPPPPP...WWWW..T','T...OO..PPPP...KKWW..T','T...O...PPP....WWWW..T','T.......PPPP...WWW...T','T.....U.OPPP...,,,,..T','T........PPP..U,,,,..T','T........PP....,,,,..T','T........PPS.........T','TTTTTTTTTTTTTTTTTTTTTT'],
   spawn:[10,16],trainers:[[3,3],[18,3],[7,6],[14,6],[3,12]],boss:[10,2],rival:[18,12],legend:[2,15]},
- {rows:['TTTTTTTTTTTTTTTTTTTTTT','T.........PP.........T','T.........PP.........T','T.TT...VV.PP......TT.T','T.T......PPP..WWW..T.T','T.....O..PP...WKKO...T','T........PPP..WWWW...T','T...TT...PPP..WWWW...T','T.........PPP........T','T.........PPP........T','T........PPPP...TT...T','T........PPP.........T','T.TT....PPP.......TT.T','T.......PPPPPPPPPPPPCT','T...O...PPPP.........T','T.......PPPP.........T','T.........PP.........T','TTTTTTTTTTTTTTTTTTTTTT'],
+ {rows:['TTTTTTTTTTTTTTTTTTTTTT','T.........PP.........T','T.........PP..,,,....T','T.TT...VV.PP.,,,,.TT.T','T.T......PPP..WWW..T.T','T.....O..PP...WKKO...T','T........PPP..WWWW...T','T...TT...PPP..WWWW...T','T....,,,,.PPP........T','T.....,,,.PPP........T','T....,,,.PPPP...TT...T','T........PPP.,,,.....T','T.TT....PPP..,,,,.TT.T','T.......PPPPPPPPPPPPCT','T...O,,.PPPP.........T','T...,,,.PPPP.........T','T.........PP.........T','TTTTTTTTTTTTTTTTTTTTTT'],
   spawn:[10,16],trainers:[[4,4],[17,4],[8,6],[13,6],[4,11]],boss:[10,2],rival:[17,11]},
- {rows:['TTTTTTTTTTTTTTTTTTTTTT','T.........PP.........T','T.........PPPPPPPPPPCT','T..O......PP......O..T','T.........PP.........T','T........VPPV........T','T.........PP.........T','T.....O...PP...O.....T','T.........PP.........T','T.........PP.........T','T.....O..PPP...O.....T','T........PP..........T','T........VP.V........T','T........PPP.........T','T..O.....PPP......O..T','T.........PP.........T','T.........PP.........T','TTTTTTTTTTTTTTTTTTTTTT'],
+ {rows:['TTTTTTTTTTTTTTTTTTTTTT','T.........PP.........T','T.........PPPPPPPPPPCT','T..O..,,,.PP......O..T','T....,,,,.PP.........T','T......,,VPPV........T','T.........PP.........T','T.....O...PP...O.....T','T.........PP....,,,..T','T.........PP....,,,,.T','T.....O..PPP...O.,,,.T','T........PP..........T','T...,,,..VP.V........T','T...,,,,.PPP.........T','T..O.,,,.PPP......O..T','T.........PP.........T','T.........PP.........T','TTTTTTTTTTTTTTTTTTTTTT'],
   spawn:[10,16],trainers:[[10,14],[6,11],[14,11],[6,5],[14,5]],boss:null,rival:null,legend:[2,11]}
 ];
 
@@ -1284,20 +1370,21 @@ const CITY_DEFS=[
 ];
 // ---- Arena (Innenraum) ----
 // F=Boden D=Ausgang B=Wand
+// L in der Kraterhalle ist flüssige Lava, die nie abkühlt. Sie sperrt das Feld.
 const ARENA_DEFS=[
- {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BBBBBBBBBBYYBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFBBFFFFBBFFFFFB','BFFFFFFFZFFFFFFZFFFFFB','BFFFFFFFFFFZFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFDDFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BBBBBBBBBBBBBBBBBBBBBB'],
+ {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BBBBBBBBBBYYBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFBBFFFFBBFFFFFB','BFFFFFFFZFFFFFFZFFFFFB','BFFFFFFFFFFZFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFDDFFFFFFFFFB','BBBBBBBBBBBBBBBBBBBBBB'],
   pos:[[6,14],[15,14],[6,10],[15,10],[10,6]],boss:[10,2]},
  {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFBBBBBBBFFBBBBBBBBFFB','BFBFFFFFBFFBFFFFFFBFFB','BFBFBBBFBFFBFBBBBBBFFB','BFBFBFFFBFFBFBFFFFFFFB','BFBFBFBBBBFBFBFBBBBFFB','BFBFBFFFFFFBFBFFFFBFFB','BFBFBBBBBBFBFBBBBBFFFB','BFBFFFFFFFFBFFFFFFFFFB','BFBBBBBBBBBBBBBBBBBFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFDDFFFFFFFFFB','BBBBBBBBBBBBBBBBBBBBBB'],
   pos:[[6,14],[15,14],[6,3],[15,3],[10,11]],boss:[10,2]},
  {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BQQQQQQQQQQQQQQQQQQQQB','BQQQQQQQQQQQQQQQQQQQQB','BFFFFFFFFFFFFFFFFFFFFB','BRRRRRRRRRRRRRRRRRRRRB','BRRRRRRRRRRRRRRRRRRRRB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFDDFFFFFFFFFB','BBBBBBBBBBBBBBBBBBBBBB'],
   pos:[[6,14],[15,14],[6,3],[15,3],[10,12]],boss:[10,2]},
- {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BBBBBBBBBBFBBBBBBBBBBB','BF>>>>BF>>F>>>>BF>>>FB','B^BBBvB^BBBB^BvBBBBBvB','BF>>>F>F>F>>FB>>>F>>FB','B^BBBvBBBBB^BBBB^BBBvB','BF>>F>>>F>>FB>>>F>>>FB','B^BBBBBBvBBBBB^BBBBBvB','BF>>>>F>>>F>>>F>>>F>FB','B^BBBBBBBBBBBBBBBBBBvB','BFBBBBBBBBBBBBBBBBBBFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFDDFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BBBBBBBBBBBBBBBBBBBBBB'],
+ {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BBBBBBBBBBFBBBBBBBBBBB','BF>>>>BF>>F>>>>BF>>>FB','B^BBBvB^BBBB^BvBBBBBvB','BF>>>F>F>F>>FB>>>F>>FB','B^BBBvBBBBB^BBBB^BBBvB','BF>>F>>>F>>FB>>>F>>>FB','B^BBBBBBvBBBBB^BBBBBvB','BF>>>>F>>>F>>>F>>>F>FB','B^BBBBBBBBBBBBBBBBBBvB','BFBBBBBBBBBBBBBBBBBBFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFDDFFFFFFFFFB','BBBBBBBBBBBBBBBBBBBBBB'],
   pos:[[2,11],[14,10],[8,7],[20,6],[10,1]],boss:[10,2]},
- {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BqqqqqqqqqqqqqqqqqqqqB','BqqqqqqqqqqqqqqqqqqqqB','BrrrrrrrrrrrrrrrrrrrrB','BrrrrrrrrrrrrrrrrrrrrB','BssssssssssssssssssssB','BssssssssssssssssssssB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFDDFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BBBBBBBBBBBBBBBBBBBBBB'],
+ {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BLLssqqqqqqssLLssqqssB','BLLssqqqqqqssLLssqqssB','BFFqqrrssssqqFFqqssqqB','BFFqqrrssssqqFFqqssqqB','BssrrssFFqqrrssFFrrFFB','BssrrssFFqqrrssFFrrFFB','BqqLLqqLLssssqqrrrrrrB','BqqLLqqLLssssqqrrrrrrB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFDDFFFFFFFFFB','BBBBBBBBBBBBBBBBBBBBBB'],
   pos:[[6,14],[15,14],[6,3],[15,3],[10,12]],boss:[10,2]},
- {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFJFFFFFFJFFFFFFB','BBBBBBEBBBBBBBBBBBBBBB','BFFJFFFFFFFFFFFFJFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BBBBBBBBBBBBBBBEBBBBBB','BFFFFFFFFJFFFFFFFFJFFB','BFFFFFFFFFFFFFFFFFFFFB','BBBBBBBBBBEBBBBBBBBBBB','BFFFJFFFFFFFFFFFFJFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFDDFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BBBBBBBBBBBBBBBBBBBBBB'],
+ {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFJFFFFFFJFFFFFFB','BBBBBBEBBBBBBBBBBBBBBB','BFFJFFFFFFFFFFFFJFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BBBBBBBBBBBBBBBEBBBBBB','BFFFFFFFFJFFFFFFFFJFFB','BFFFFFFFFFFFFFFFFFFFFB','BBBBBBBBBBEBBBBBBBBBBB','BFFFJFFFFFFFFFFFFJFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFDDFFFFFFFFFB','BBBBBBBBBBBBBBBBBBBBBB'],
   pos:[[6,14],[15,14],[10,11],[10,7],[10,4]],boss:[10,2]},
- {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BIIIIIIIIIIIIIIIIIIIIB','BIIIIIIIIIIIIIIIIIIIIB','BIIIIIIFIIIIIIIFIIIIIB','BIIIIIIIIIIIIIIIIIIIIB','BIIIIFIIIIIIIIIIFIIIIB','BIIIIIIIIIIIIIIIIIIIIB','BIIIIIIIFIIIFIIIIIIIIB','BIIIIIIIIIIIIIIIIIIIIB','BIIIIFIIIIIIIIIIFIIIIB','BIIIIIIIIIIIIIIIIIIIIB','BIIIIIIIIIIIIIIIIIIIIB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFDDFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BBBBBBBBBBBBBBBBBBBBBB'],
+ {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BIIIIIIIIIIIIIIIIIIIIB','BIIIIIIIIIIIIIIIIIIIIB','BIIIIIIFIIIIIIIFIIIIIB','BIIIIIIIIIIIIIIIIIIIIB','BIIIIFIIIIIIIIIIFIIIIB','BIIIIIIIIIIIIIIIIIIIIB','BIIIIIIIFIIIFIIIIIIIIB','BIIIIIIIIIIIIIIIIIIIIB','BIIIIFIIIIIIIIIIFIIIIB','BIIIIIIIIIIIIIIIIIIIIB','BIIIIIIIIIIIIIIIIIIIIB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFDDFFFFFFFFFB','BBBBBBBBBBBBBBBBBBBBBB'],
   pos:[[6,14],[15,14],[6,10],[15,10],[10,6]],boss:[10,2]},
  {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFOFFFFFFFFOFFFFFB','BIIIIIIIIIIIIIIIIIIIIB','BIIIIIIIIIIIIIIIIIIIIB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFOFFFFFFFFOFFFFFB','BQQQQQQQQQQQQQQQQQQQQB','BQQQQQQQQQQQQQQQQQQQQB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFOFFOFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFDDFFFFFFFFFB','BBBBBBBBBBBBBBBBBBBBBB'],
   pos:[[10,14],[6,11],[14,11],[6,2],[14,2]],boss:[10,2]}
@@ -1328,26 +1415,26 @@ const PROLOGUE_TOWN={
   rows:['TTTTTTTTTTTTTTTTTTTTTT','T.........NN.........T','T.........PP.........T','T...BBBBB.PP.........T','T...BBBBB.PP.........T','T...BBHBB.PP.........T','T....PPPPPPP.........T','T....PP...PP.........T','T.........PP.........T','T.........PPPPPPPPPPCT','T.........PP.........T','T.........PP.........T','T.........PP.........T','T.........PP.........T','T.........PP.........T','T.........PP.........T','T.........PP.........T','TTTTTTTTTTTTTTTTTTTTTT']
 };
 const PROLOGUE_ROUTE={
-  rows:['TTTTTTTTTTTTTTTTTTTTTT','T.........NN.........T','T...,,..........,,...T','T..,,,..........,....T','T..,,,..........,,...T','T....................T','T......,,....,,......T','T......,,....,,......T','T....................T','T....................T','T....,,........,,....T','T....,,........,,....T','T....................T','T....................T','T....................T','T.........SS.........T','T....................T','TTTTTTTTTTTTTTTTTTTTTT'],
+  rows:['TTTTTTTTTTTTTTTTTTTTTT','T.........NN.........T','T...,,..........,,...T','T..,,,..........,....T','T..,,,..........,,...T','T....................T','T......,,....,,......T','T......,,....,,......T','T....................T','T....................T','T....,,........,,....T','T....,,........,,....T','T....................T','T....................T','T....................T','T....................T','T.........SS.........T','TTTTTTTTTTTTTTTTTTTTTT'],
   trainers:[
-    {key:'pro-0',pos:[13,9],name:'Wanderer Milo',team:[{id:'flatterix',lvl:4}],
-     intro:'Wanderer Milo: "Hey! Lust auf eine erste Übungsrunde?"',
+    {key:'pro-0',pos:[13,9],name:'Wanderer Milo',team:[{id:'flatterix',lvl:4,moves:['rempler']}],
+     intro:'Wanderer Milo: "Flatterix übt heute nur Rempler. Versuch es mit Schockwelle!"',
      win:'Wanderer Milo: "Nicht schlecht für den Anfang!"'},
-    {key:'pro-1',pos:[9,3],name:'Kräutersammlerin Nora',team:[{id:'blattli',lvl:3}],
-     intro:'Kräutersammlerin Nora: "Vorsicht, mein Blattli mag es nicht, wenn man seine Kräuter zertritt!"',
+    {key:'pro-1',pos:[9,3],name:'Kräutersammlerin Nora',team:[{id:'blattli',lvl:3,moves:['rempler']}],
+     intro:'Kräutersammlerin Nora: "Vorsicht, mein Blattli rempelt jeden an, der auf seine Kräuter tritt!"',
      win:'Kräutersammlerin Nora: "Na gut, du darfst weiter."'},
-    {key:'pro-2',pos:[10,7],name:'Angler Theo',team:[{id:'aquappi',lvl:5}],
-     intro:'Angler Theo: "Warte kurz – bevor du weiterziehst, zeig mir doch, was du drauf hast."',
+    {key:'pro-2',pos:[10,7],name:'Angler Theo',team:[{id:'aquappi',lvl:5,moves:['rempler','schockwelle']}],
+     intro:'Angler Theo: "Den Wasserstrahl kann mein Aquappi noch nicht. Aber Feuer kitzelt es nur. Zeig mal, was du draufhast!"',
      win:'Angler Theo: "Alle Achtung. Sag Fabian, ich hab nach ihm gefragt."'},
-    {key:'pro-3',pos:[17,12],name:'Geschwisterkind Piet',team:[{id:'zappzap',lvl:6}],
-     intro:'Geschwisterkind Piet: "Meine Schwester meint, ich soll noch üben. Machst du mit?"',
+    {key:'pro-3',pos:[17,12],name:'Geschwisterkind Piet',team:[{id:'zappzap',lvl:3}],
+     intro:'Geschwisterkind Piet: "Mein Zappzap ist noch klein, aber blitzen kann es schon. Wasser mag das gar nicht!"',
      win:'Geschwisterkind Piet: "Uff. Ich übe noch ein bisschen weiter."'}
   ]
 };
 const PROLOGUE_NPCS=[
   {n:'Dorfältester Ruben',pos:[15,9],
    t:['Willkommen in Lichthausen, Reisende·r.',
-      'Im hohen Gras unterwegs können dir freilebende Kryptiden begegnen – und wachsen, je mehr sie mit dir erleben.',
+      'Auf dem Weg nach Mooshain kannst du im hohen Gras üben. Milo wartet rechts vom Weg an der Lichtung.',
       'Fabian kennt sich mit alten Bräuchen hier besser aus als ich. Sprich am besten mit ihm.']},
   {n:'Fabian',key:'fabian-intro',pos:[9,7],
    t:['Oh – hallo! Du bist wohl neu hier. Ich bin Fabian.',
@@ -1366,12 +1453,12 @@ const ROUTE_FORK_TRAINERS={
       win:'Bücherwurm Tilda: "Na gut, das hätte ich nicht erwartet."'}],
   3:[{key:'fork-3-0',pos:[18,12],name:'Muschelsammler Enno',kind:'normal',smart:false,
       team:[{id:'krabbo',lvl:22},{id:'nesselqualle',lvl:23}],pal:TR_PALS[4],lvl:23,
-      intro:'Muschelsammler Enno: "Hier an der Bucht findet man die interessantesten Sachen – auch Gegner."',
+      intro:'Muschelsammler Enno: "Am Rand der Steppe finde ich Muscheln im Stein. War hier einmal ein Meer?"',
       win:'Muschelsammler Enno: "Alles klar, ich geh zurück zu meinen Muscheln."'}],
   6:[{key:'fork-6-0',pos:[5,9],name:'Nebelläufer Kaspar',kind:'normal',smart:false,
       team:[{id:'rotfell',lvl:41},{id:'giftschlinge',lvl:42}],pal:TR_PALS[1],lvl:42,
-      intro:'Nebelläufer Kaspar: "Im Nebel verirrt sich kaum wer hierher. Umso besser."',
-      win:'Nebelläufer Kaspar: "Der Nebel hat wohl heute nicht mich beschützt."'}],
+      intro:'Nebelläufer Kaspar: "Vom Moor bis hier auf den Pass war alles weiß. Erst der Nebel, dann der Schnee!"',
+      win:'Nebelläufer Kaspar: "Trotz des Schnees hast du den Durchblick behalten."'}],
 };
 const ROUTE_NPCS={
   1:[
@@ -1385,7 +1472,7 @@ const ROUTE_NPCS={
         'Karawanen halten hier immer eine Nacht, bevor sie sich in die Hitze des Kraters wagen.']},
     {n:'Karawanenführerin Iyla',pos:[6,10],
      t:['Ich führe seit Jahren Reisende durch die Gluthitze. Ohne eine Pause hier schafft es kaum wer.',
-        'Der direkte Weg durch die Lava-Felder ist schneller, aber du merkst schon, warum die meisten den Umweg nehmen.']}
+        'Im Gras südlich von uns verstecken sich junge Kieselknirpse und Wüstlinge. Geh leise, dann findest du sie.']}
   ],
   2:[
     {n:'Fischerin Tamsin',pos:[2,9],
@@ -1451,7 +1538,7 @@ const NPC_DATA=[
    chat:['Das Feuer in meiner Esse geht nie ganz aus.','Ich schmiede nur, was auch hält – keine halben Sachen.']},
   {n:'Aschegräber Tom',t:['Metall-Kryptiden halten fast alles aus.','Aber Feuer und Kampf brechen ihren Panzer.'],
    chat:['In der Asche findet man manchmal mehr, als man erwartet.','Metall-Kryptiden mag ich am liebsten – zäh wie ich.']},
-  {n:'Wirtin Cara',t:['Die Halle hier verlangt mehr Herausforderer als anderswo.','Je weiter du kommst, desto länger der Weg zum Hallenmeister.'],
+  {n:'Wirtin Cara',t:['Die Halle hier verlangt mehr Herausforderer als anderswo.','Und quer durch die Mitte brodelt die Lava. Geh auf ein Feld, sobald es erlischt, und such dir einen Weg von Stein zu Stein.'],
    chat:['Bei mir ist immer ein Platz frei, auch wenn es voll aussieht.','Ich habe schon so manchen müden Trainer wieder aufgepäppelt.']},
   {n:'Bote Nils',t:['Man kann zurückgehen, weißt du?','Der Südausgang bringt dich auf den Weg, den du gekommen bist.'],
    chat:['Ich bring Nachrichten schneller als jeder Vogel.','Der Südausgang bringt dich übrigens genau dahin zurück, wo du herkamst.']}],
@@ -1467,7 +1554,8 @@ const NPC_DATA=[
    chat:['Ich kenne fast jede Lawine, bevor sie kommt.','Der Pass verzeiht keine Unvorsicht, das lernt man schnell.']},
   {n:'Steinmetz Gorm',t:['Nimm den Schutzstein. Du wirst ihn brauchen.','Was danach kommt, verzeiht keine Fehler mehr.'],gift:'schutzstein',n2:1,quest:'q6',
    chat:['Ich schlage Stein, seit ich denken kann.','Manche Statuen hier oben sind älter als die Stadt selbst.']},
-  {n:'Kletterin Mai',t:['In der Halle warten fünf Herausforderer vor dem Meister.','Heil dich vorher. Es gibt keine Pause dazwischen.'],
+  {n:'Kletterin Mai',t:['In der Halle warten fünf Herausforderer vor dem Meister.','Du kannst zwischendurch ins Rasthaus. Deine Siege hier am Pass bleiben dir erhalten.',
+    'Granit schickt zuerst Brockoloss in den Ring. Wasser oder Pflanze hilft gegen den Stein. Heb dir dein Feuer für Erzkoloss auf.'],
    chat:['Ich bin höher geklettert, als die meisten für möglich halten.','Der Ausblick von ganz oben ist jede Mühe wert.']},
   {n:'Alter Wirt',t:['Hinter dem Pass liegt die Meisterstadt.','Dort endet jede Reise – so oder so.'],
    chat:['Ich habe schon Hunderte auf dem Weg zur Meisterstadt durchziehen sehen.','Nicht alle sind zurückgekommen, um mir davon zu erzählen.']}],
@@ -1512,7 +1600,7 @@ const CHAT_POOLS=[
   'Steinmetz Gorm behauptet, er hätte einst eine Legende mit bloßen Händen aus dem Fels geschlagen.',
   'Wenn der Wind über die Grate pfeift, klingt es fast wie Gesang.'],
  ['Nur wer alle sieben Hallen bezwungen hat, betritt diesen Ort.',
-  'Man erzählt sich, Champion Vera habe noch nie einen Kampf verloren.',
+  'Vera kennt die Namen aller, die es bis zu ihr geschafft haben.',
   'Die Liga-Halle wurde vor Generationen erbaut – aus Stein, der aus jeder Region stammt.',
   'Wer hier antritt, kämpft nicht nur gegen Meister, sondern gegen die eigenen Zweifel.']
 ];
@@ -1548,6 +1636,11 @@ const TR_NAMES=[
 
 // ============================ MONSTER ============================
 function speciesForLevel(base,lvl){let c=base;while(DEX[c].evo&&lvl>=DEX[c].evoLvl)c=DEX[c].evo;return c;}
+function wildSpecies(base,lvl){
+  let id=base;
+  while(DEX[id].evo&&!DEX[id].evoItem&&lvl>=DEX[id].evoLvl)id=DEX[id].evo;
+  return id;
+}
 // Manche Entwicklungen (z.B. Quest-Belohnungen) brauchen zusätzlich ein bestimmtes Tragitem
 function canEvolve(p){
   const d=DEX[p.id];
@@ -1577,7 +1670,7 @@ function makeMonster(id,lvl,shiny){
 // AP auffüllen (Rasthaus, Heilung)
 function restoreAP(m){m.ap=apFor(m.moves);}
 function apOf(m,i){
-  if(!m.ap||m.ap.length!==m.moves.length)m.ap=apFor(m.moves);
+  if(!Array.isArray(m.ap)||m.ap.length!==m.moves.length)m.ap=apFor(m.moves);
   return m.ap[i];
 }
 function maxAPof(m,i){const mo=MOVES[m.moves[i]];return mo?moveAP(mo):10;}
@@ -1602,7 +1695,7 @@ const state={team:[],box:[],leadIdx:0,bag:{bindungsstein:5,trank:2},money:600,
   seen:[],caught:[],defeated:[],rivals:[],legends:[],found:[],scrolls:[],npcGifts:[],
   events:[],npcSeen:[],legendClues:[],quests:{},sideId:null,legendCluePity:{},citiesVisited:[],facing:[0,1],
   pendingLearn:[],pendingEvo:[],area:0,loc:'stadt',px:10,py:15,
-  champion:false,mode:'title',healed:false,battle:null,dexRewards:[]};
+  champion:false,championTeam:null,pendingTitle:false,leagueProof:false,mode:'title',healed:false,battle:null,dexRewards:[]};
 
 const $=id=>document.getElementById(id);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -1614,6 +1707,7 @@ let lastMsgLen=0,skipFn=null;
 const setMsg=t=>{
   const el=$('msgBox');
   el.innerHTML=t;
+  el.scrollTop=0;
   lastMsgLen=String(t).replace(/<[^>]*>/g,'').length;
 };
 // Wartet lesegerecht – ein Tipp auf den Textkasten springt weiter
@@ -1636,6 +1730,7 @@ function readPause(extra){
 const lead=()=>state.team[state.leadIdx];
 
 function showScreen(n){
+  if(state.mode!==n){navSetFocus(null);$('screenBox').scrollTop=0;}
   ['intro','title','world','battle','team','dex','shop'].forEach(s=>$('screen-'+s).classList.toggle('hidden',s!==n));
   state.mode=n;
 }
@@ -1705,7 +1800,7 @@ const LIGA_FLAVOR=[
   {intro:'Meister Oberon breitet die Arme aus: "Willkommen zur größten Show der Liga – mit mir in der Hauptrolle!"',
    win:'Meister Oberon: "Bravo! Ein würdiger Mitspieler für meine Bühne."'},
   {intro:'Champion Vera senkt kurz den Blick, dann sieht sie dir fest in die Augen: "Du hast einen langen Weg hinter dir. Zeig mir, ob er dich auch stark gemacht hat."',
-   win:'Champion Vera: "...Du hast gewonnen. Ehrlich verdient. Von nun an bist du die neue Champion."'}
+   win:'Champion Vera: "...Du hast gewonnen. Ehrlich verdient. Der Titel gehört dir."'}
 ];
 const AREAS=AREA_DEFS.map((d,a)=>{
   const mp=MAPS[a],trainers=[];
@@ -1793,8 +1888,8 @@ function legendFor(a){
 // Manche Entwicklungen und ein neues Kryptid sind nur so zu bekommen.
 const QUESTS=[
   {id:'q0',area:0,npcIdx:1,name:'Mut zum Fangen',
-   offer:'Ehrlich gesagt... ich hab mich nie getraut, ein eigenes Blattli zu fangen. Zeig mir doch mal, dass das gar nicht so schwer ist – fang einfach eins für dich, dann glaub ich dir aufs Wort.',
-   remind:'Hast du dich schon mit deinem eigenen Blattli verbündet? Zeig es mir, wenn es so weit ist!',
+   offer:'Ich würde so gern wissen, wie sich ein Blattli an jemanden bindet. Zeig mir deinen Eintrag im Katalog! Auch ein Partner von der Bindungswiese zählt.',
+   remind:'Auf Route 1 lebt Blattli im hohen Gras. Im Katalog zählt auch jede seiner Entwicklungen.',
    check:()=>state.caught.some(id=>FAMILY_OF[id]==='blattli'),
    progress:()=>state.caught.some(id=>FAMILY_OF[id]==='blattli')?'Blattli verbündet ✓':'Noch kein Blattli verbündet',
    complete:'Du hast wirklich eins gebunden – und behältst es natürlich, es ist ja deins! Aber jetzt weiß ich, dass es geht. Hier, das hat meine Oma mir gegeben. Sie sagte, es sei für "etwas Besonderes". Vielleicht weißt du, wofür.',
@@ -1853,10 +1948,10 @@ const QUESTS=[
    complete:'Tatsächlich! Nimm das, du hast es dir verdient.',
    reward:{money:300,item:'heilkraut'}},
   {id:'q7',area:7,npcIdx:1,name:'Der erste Eintrag',
-   offer:'Ich schreibe auf, wer die Liga bezwingt. Bisher... niemand. Werd der Erste, der es auf meine Liste schafft.',
+   offer:'Besiege die vier Meister vor Vera in einem Anlauf. Dann erzähle ich dir, wer den Weg zur ältesten Legende bewacht.',
    remind:'Noch nicht alle vier Meister vor Champion Vera bezwungen? Ich warte gespannt.',
-   check:()=>AREAS[7].trainers.slice(0,4).every(t=>isDone(t.key)),
-   progress:()=>AREAS[7].trainers.slice(0,4).filter(t=>isDone(t.key)).length+'/4 Liga-Meister besiegt',
+   check:()=>!!state.leagueProof||leagueFour(),
+   progress:()=>state.leagueProof?'4/4 Liga-Meister besiegt ✓':AREAS[7].trainers.slice(0,4).filter(t=>isDone(t.key)).length+'/4 Liga-Meister besiegt',
    guardianWait:'Vier Meister bezwungen – bemerkenswert. Aber ganz oben, jenseits der Halle, wartet noch etwas, das älter ist als die Liga selbst.',
    complete:'Unglaublich... ich trag dich als Ersten ein. Nimm das – mehr hab ich nicht, aber es kommt von Herzen.',
    legendGate:true,
@@ -1876,10 +1971,10 @@ const QUESTS=[
    complete:'Also doch! Ich hab es mir gedacht. Nimm das hier, als Dank fürs Nachschauen – und pass auf dich auf da draußen.',
    reward:{money:180,item:'schutzstein'}},
   {id:'q10',area:1,npcIdx:1,name:'Der Schatten im Unterholz',
-   offer:'Manchmal seh ich aus dem Augenwinkel etwas Rotes zwischen den Bäumen huschen. Nie von vorne, immer nur den Schweif. Glaubst du mir, dass da wirklich was ist?',
-   remind:'Hast du das rote Etwas zwischen den Bäumen schon zu fassen bekommen?',
+   offer:'Ein roter Schweif, und schon war er im Dickicht verschwunden. Eine Reisende hat dieselbe Spur im Nebelmoor auf Route 6 entdeckt. Findest du heraus, wem sie gehört?',
+   remind:'Such im hohen Gras im Nebelmoor auf Route 6 nach Rotfell oder Neunschweif. Ein Eintrag im Katalog genügt.',
    check:()=>state.caught.some(id=>FAMILY_OF[id]==='rotfell'),
-   progress:()=>state.caught.some(id=>FAMILY_OF[id]==='rotfell')?'Den Schatten gefunden ✓':'Den Schatten noch nicht gefunden',
+   progress:()=>state.caught.some(id=>FAMILY_OF[id]==='rotfell')?'Den Schatten gefunden ✓':'Rotfell oder Neunschweif · Route 6, Nebelmoor',
    complete:'Ich wusste doch, dass ich mir das nicht eingebildet habe! Hier, nimm das – für deine Mühe und meinen Seelenfrieden.',
    reward:{money:200,item:'heilkraut'}}
 ];
@@ -1923,15 +2018,15 @@ const SIDE_AREAS={
       {n:'Flamko',key:'bond-flamko',pos:[4,2],bondStarter:'flamko',
        t:['Ein Flamko schaut neugierig aus dem hohen Gras. Seine Augen folgen jeder deiner Bewegungen.',
           '<b>Flamko</b> · Typ Feuer<br><span style="opacity:.8">Flink und hitzköpfig. Wächst über zwei Entwicklungsstufen zu einem mächtigen Flammenwesen heran.</span>',
-          'Möchtest du das Bindungsritual mit diesem Flamko beginnen? Tippe erneut auf Weiter, um es zu bestätigen – oder geh einfach weiter, wenn du dir noch unsicher bist.']},
+          'Möchtest du das Bindungsritual mit diesem Flamko beginnen? Wähle „Bindung bestätigen“ oder drücke ✕, um dich weiter umzusehen.']},
       {n:'Aquappi',key:'bond-aquappi',pos:[10,2],bondStarter:'aquappi',
        t:['Ein Aquappi platscht leise im Tau. Es hält kurz inne und mustert dich aufmerksam.',
           '<b>Aquappi</b> · Typ Wasser<br><span style="opacity:.8">Ruhig und ausdauernd. Wächst über zwei Entwicklungsstufen zu einem imposanten Wasserwesen heran.</span>',
-          'Möchtest du das Bindungsritual mit diesem Aquappi beginnen? Tippe erneut auf Weiter, um es zu bestätigen – oder geh einfach weiter, wenn du dir noch unsicher bist.']},
+          'Möchtest du das Bindungsritual mit diesem Aquappi beginnen? Wähle „Bindung bestätigen“ oder drücke ✕, um dich weiter umzusehen.']},
       {n:'Blattli',key:'bond-blattli',pos:[16,2],bondStarter:'blattli',
        t:['Ein Blattli wiegt sich im Wind, halb verborgen zwischen den Halmen. Es scheint zu warten.',
           '<b>Blattli</b> · Typ Pflanze<br><span style="opacity:.8">Robust und geduldig. Wächst über zwei Entwicklungsstufen zu einem stattlichen Pflanzenwesen heran.</span>',
-          'Möchtest du das Bindungsritual mit diesem Blattli beginnen? Tippe erneut auf Weiter, um es zu bestätigen – oder geh einfach weiter, wenn du dir noch unsicher bist.']}
+          'Möchtest du das Bindungsritual mit diesem Blattli beginnen? Wähle „Bindung bestätigen“ oder drücke ✕, um dich weiter umzusehen.']}
     ]
   },
   mooshain_steinkreis:{
@@ -1941,7 +2036,7 @@ const SIDE_AREAS={
     npcs:[{n:'Uralter Stein',kind:'stone',pos:[11, 9],
       t:['Der Stein ist mit Runen bedeckt, die kein heutiges Alphabet kennt.',
          'Zwischen den Zeichen erkennst du schwach die Umrisse vertrauter Kryptiden – und einiger, die dir völlig fremd sind.',
-         '"...als der Nebel sie nahm, kehrte keines zurueck..." Mehr laesst sich nicht entziffern.']}]
+         '"...als der Nebel sie nahm, kehrte keines zurück..." Mehr lässt sich nicht entziffern.']}]
   },
   mooshain_hoehle:{
     name:'Kleine Höhle',parentArea:0,returnPos:[5,12],cave:true,
@@ -2115,8 +2210,9 @@ function rivalFor(a){
   const rid=counter[state.starter||'flamko']||'aquappi';
   const extra=a>=4?2:1;
   const team=[{id:speciesForLevel(rid,cap),lvl:cap}];
+  const rest=d.roster.filter(id=>id!==rid);
   for(let k=0;k<2+extra;k++){
-    const b=d.roster[k%d.roster.length],L=cap-(k<2?1:2);
+    const b=rest[k%rest.length],L=cap-(k<2?1:2);
     team.push({id:speciesForLevel(b,Math.max(2,L)),lvl:Math.max(2,L)});
   }
   return{key:'rival-'+a,pos:mp.rival,name:'Rivale Kai',kind:'rival',smart:true,dbl:(a===3||a===6),team,pal:RIVAL_PAL,lvl:cap,
@@ -2165,12 +2261,42 @@ const LS=(function(){try{const k='__tm5test';window.localStorage.setItem(k,'1');
   window.localStorage.removeItem(k);return window.localStorage;}catch(e){return null;}})();
 let storageBroken=false;
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,rj)=>setTimeout(()=>rj(new Error('Timeout')),ms))]);}
+// Nur den laufenden Hallenbesuch fortsetzen. Aus Sets werden Listen im Spielstand.
+function puzzleSnapshot(){
+  const p=state.arenaPuzzle;
+  if(state.loc!=='arena'||!p||arenaBossDone())return null;
+  return {kind:p.kind,blocks:p.blocks,seen:p.seen?[...p.seen]:undefined,
+    revealed:p.revealed?[...p.revealed]:undefined};
+}
+function restorePuzzle(saved){
+  state.arenaPuzzle=null;arenaGateOpen=false;
+  if(state.loc!=='arena')return;
+  initArenaPuzzle(state.area);
+  const p=state.arenaPuzzle;
+  if(!p||arenaBossDone())return;
+  const data=saved?.kind===p.kind?saved:{};
+  if(p.kind==='sokoban'){
+    const valid=Array.isArray(data.blocks)&&data.blocks.length===p.targets.length&&
+      data.blocks.every(b=>Array.isArray(b)&&b.length===2&&b.every(Number.isInteger)&&
+        ['F','Z'].includes(tileAt(b[0],b[1]))&&!(b[0]===state.px&&b[1]===state.py))&&
+      new Set(data.blocks.map(b=>b.join(','))).size===p.targets.length;
+    if(valid)p.blocks=data.blocks.map(b=>b.slice());
+    // Alte Fassung: Hinter dem Tor konnte man nur nach erfolgreichem Rätsel speichern.
+    else if(state.py<=4)p.blocks=p.targets.map(t=>t.slice());
+    else if(p.blocks.some(b=>b[0]===state.px&&b[1]===state.py)){state.px=10;state.py=15;}
+    arenaGateOpen=p.targets.every(([x,y])=>p.blocks.some(b=>b[0]===x&&b[1]===y));
+  }
+  if(p.seen){if(Array.isArray(data.seen))p.seen=new Set(data.seen);revealFog(state.px,state.py);}
+  if(p.revealed&&Array.isArray(data.revealed))p.revealed=new Set(data.revealed);
+}
 function snapshot(){
-  return{v:6,team:state.team,box:state.box,leadIdx:state.leadIdx,bag:state.bag,money:state.money,
+  return{v:7,team:state.team,box:state.box,leadIdx:state.leadIdx,bag:state.bag,money:state.money,
     seen:state.seen,caught:state.caught,defeated:state.defeated,rivals:state.rivals,
     legends:state.legends,found:state.found,scrolls:state.scrolls,npcGifts:state.npcGifts,
     events:state.events,npcSeen:state.npcSeen,legendClues:state.legendClues,quests:state.quests,sideId:state.sideId,legendCluePity:state.legendCluePity,citiesVisited:state.citiesVisited,
     area:state.area,loc:state.loc,
+    puzzle:puzzleSnapshot(),championTeam:state.championTeam,leagueProof:state.leagueProof,pendingTitle:state.pendingTitle,
+    pendingEvo:state.pendingEvo.filter(canEvolve).map(m=>state.team.indexOf(m)).filter(i=>i>=0),
     px:state.px,py:state.py,champion:state.champion,starter:state.starter,dexRewards:state.dexRewards};
 }
 // Ältere Spielstände: Katalog aus vorhandenen Kryptiden ableiten
@@ -2187,56 +2313,123 @@ function repairCatalog(){
   });
 }
 function fixMon(m){
+  if(!Number.isFinite(m.xpNext)||m.xpNext<=0)m.xpNext=m.level*45;
+  m.xp=Math.min(m.xp??0,m.xpNext);
   if(!m.moves||!m.moves.length)m.moves=movesForLevel(m.id,m.level);
-  if(!m.ap||m.ap.length!==m.moves.length)m.ap=apFor(m.moves);
-  const pct=m.maxHp?Math.max(0,Math.min(1,m.hp/m.maxHp)):1;
+  if(!Array.isArray(m.ap)||m.ap.length!==m.moves.length)m.ap=apFor(m.moves);
+  const pct=m.maxHp&&Number.isFinite(m.hp)?Math.max(0,Math.min(1,m.hp/m.maxHp)):1;
   refreshStats(m);
-  m.hp=Math.max(1,Math.round(m.maxHp*pct));
+  m.hp=pct===0?0:Math.max(1,Math.round(m.maxHp*pct));
+  m.ap=m.moves.map((id,i)=>Number.isFinite(m.ap[i])?Math.min(moveAP(MOVES[id]),Math.max(0,m.ap[i])):moveAP(MOVES[id]));
   if(m.status===undefined)m.status=null;
   if(m.nick)m.nick=Array.from(String(m.nick).replace(/[<>&]/g,'')).slice(0,12).join('')||null;
   return m;
 }
+function decodeSave(json){
+  const s=JSON.parse(json);
+  // Früher zog die Schmiedin ihre zwei Steine zweimal ab. Bei exakt zwei
+  // Steinen wurde die leere Position im alten Spielstand als null gespeichert.
+  if(s?.quests?.q4==='done'&&s.bag?.schutzstein===null)delete s.bag.schutzstein;
+  return s;
+}
+function validSave(s){
+  if(!s||!Array.isArray(s.team)||s.team.length>6||!Array.isArray(s.box||[]))return false;
+  const area=s.area??0,loc=s.loc||'stadt';
+  if(!Number.isInteger(area)||!AREA_DEFS[area]||!['protown','proroute','stadt','route','arena','side'].includes(loc))return false;
+  if(loc==='side'&&(!SIDE_AREAS[s.sideId]?.rows||SIDE_AREAS[s.sideId].parentArea!==area))return false;
+  if(!s.team.length&&loc!=='protown'&&!(loc==='side'&&s.sideId==='bindungswiese'))return false;
+  if(s.starter&&!STARTERS.includes(s.starter))return false;
+  if(s.money!=null&&(!Number.isSafeInteger(s.money)||s.money<0))return false;
+  if(s.px!=null&&(!Number.isInteger(s.px)||s.px<0||s.px>=22))return false;
+  if(s.py!=null&&(!Number.isInteger(s.py)||s.py<0||s.py>=(loc==='side'?SIDE_AREAS[s.sideId].rows.length:18)))return false;
+  for(const key of ['seen','caught','defeated','rivals','legends','found','scrolls','npcGifts','events','npcSeen',
+    'legendClues','citiesVisited','pendingEvo','dexRewards'])if(s[key]!=null&&!Array.isArray(s[key]))return false;
+  if((s.citiesVisited||[]).some(a=>!Number.isInteger(a)||!AREA_DEFS[a]))return false;
+  if(s.v!=null&&(!Number.isInteger(s.v)||s.v>7))return false;
+  if(s.championTeam!=null&&(!Array.isArray(s.championTeam)||!s.championTeam.length||s.championTeam.length>6||
+    !s.championTeam.every(m=>m&&DEX_ORDER.includes(m.id)&&Number.isInteger(m.level)&&m.level>0)))return false;
+  if([s.bag,s.quests,s.legendCluePity].some(v=>v!=null&&(typeof v!=='object'||Array.isArray(v))))return false;
+  if(s.bag&&Object.values(s.bag).some(n=>!Number.isSafeInteger(n)||n<0))return false;
+  return s.team.concat(s.box||[]).every(m=>m&&DEX_ORDER.includes(m.id)&&Number.isInteger(m.level)&&m.level>0&&
+    (m.xp==null||Number.isFinite(m.xp)&&m.xp>=0)&&
+    (!m.moves||Array.isArray(m.moves)&&m.moves.length<=4&&m.moves.every(id=>Object.hasOwn(MOVES,id)))&&
+    (!m.status||Object.hasOwn(STATUS,m.status))&&(!m.held||Object.hasOwn(ITEMS,m.held)));
+}
 function applySave(s){
+  if(!validSave(s))throw Error('Spielstand ist unvollständig oder ungültig.');
+  state.championTeam=s.championTeam?rememberTeam(s.championTeam):null;
+  state.lostBalance=s.money===null&&s.defeated?.includes('hera');
+  state.battle=null;state.healed=false;moveLock=false;dialogAktiv=false;trainerCache=null;endeBis=0;sighting=null;
+  $('npcBox').classList.add('hidden');
   state.team=(s.team||[]).map(fixMon);state.box=(s.box||[]).map(fixMon);
-  state.leadIdx=s.leadIdx||0;state.bag=s.bag||{bindungsstein:5};state.money=(s.money==null||isNaN(s.money))?600:s.money;
+  state.leadIdx=Number.isInteger(s.leadIdx)&&s.leadIdx>=0?s.leadIdx:0;state.bag=s.bag||{bindungsstein:5};state.money=s.money??600;
   state.seen=s.seen||[];state.caught=s.caught||[];state.defeated=s.defeated||[];state.rivals=s.rivals||[];
   state.legends=s.legends||[];state.found=s.found||[];state.scrolls=s.scrolls||[];
   state.npcGifts=s.npcGifts||[];state.loc=s.loc||'stadt';state._useItem=null;
   state.events=s.events||[];state.npcSeen=s.npcSeen||[];state.legendClues=s.legendClues||[];state.quests=s.quests||{};state.sideId=s.sideId||null;state.legendCluePity=s.legendCluePity||{};state.citiesVisited=s.citiesVisited||[];
   state.pendingLearn=[];state.pendingEvo=[];state._equip=null;
   state.area=s.area||0;state.px=s.px==null?10:s.px;state.py=s.py==null?16:s.py;
-  state.champion=!!s.champion;state.starter=s.starter||'flamko';state.dexRewards=s.dexRewards||[];
-  if(!state.team.length)state.team=[makeMonster('flamko',5)];
+  state.champion=!!s.champion||arenaCleared(7);
+  state.pendingTitle=state.champion&&(!s.champion||!!s.pendingTitle);
+  state.leagueProof=!!s.leagueProof||leagueFour()||state.champion;
+  if(!inLeague())resetLeagueRun();
+  state.starter=s.starter||(state.team.length?'flamko':null);state.dexRewards=s.dexRewards||[];
+  restorePuzzle(s.puzzle);
+  // Karten ändern sich mit neuen Fassungen. Ist das gespeicherte Feld jetzt gesperrt, geht es am Eingang weiter.
+  if(isBlocked(state.px,state.py))[state.px,state.py]=state.loc==='side'?SIDE_AREAS[state.sideId].spawn:SPAWN_SUED;
+  // Auch die vor Version 7 verlorene Warteschlange rekonstruieren.
+  state.pendingEvo=state.team.filter((m,i)=>canEvolve(m)&&
+    (s.v!==7||(s.pendingEvo||[]).includes(i)||m.level>=AREA_DEFS[7].cap));
   if(state.leadIdx>=state.team.length)state.leadIdx=0;
   state._tab='team';state._detail=null;
   repairCatalog();
+  ensureLead();
+  if(state.team.length&&!state.team.some(m=>m.hp>0))returnToInn(false);
 }
 function saveStatus(m){if(state.mode==='team'){const e=$('saveStatus');if(e)e.innerHTML=m;}else toast(m);}
-async function saveGame(silent){
+let storageQueue=Promise.resolve();
+function saveGame(silent){
   const json=JSON.stringify(snapshot());
-  // 1) Artefakt-Speicher der App
-  if(hasStorage&&!storageBroken){
-    const tries=[()=>window.storage.set(SAVE_KEY,json,false),()=>window.storage.set(SAVE_KEY,json)];
-    for(const fn of tries){
-      try{const r=await withTimeout(fn(),3000);if(r){if(!silent)saveStatus('💾 Gespeichert! ✓');return true;}}catch(e){}
+  let local=false;
+  if(LS){try{LS.setItem(SAVE_KEY,json);local=true;}catch(e){}}
+  const finish=ok=>{
+    if(!silent)saveStatus(ok?'💾 Gespeichert! ✓':'Speichern nicht möglich. Sichere deinen Spielstand über 📋 Code.');
+    return ok;
+  };
+  if(!hasStorage||storageBroken)return Promise.resolve(finish(local));
+  storageQueue=storageQueue.then(async()=>{
+    if(!storageBroken){
+      for(const args of [[SAVE_KEY,json,false],[SAVE_KEY,json]]){
+        try{await withTimeout(window.storage.set(...args),3000);return true;}catch(e){}
+      }
+      storageBroken=true;
     }
-    storageBroken=true;
-  }
-  // 2) Browser-Speicher (auf einer gehosteten Seite)
-  if(LS){
-    try{LS.setItem(SAVE_KEY,json);if(!silent)saveStatus('💾 Gespeichert! ✓ (Browser-Speicher)');return true;}catch(e){}
-  }
-  if(!silent)saveStatus('ℹ️ Automatisches Speichern ist hier nicht möglich.<br>Sichere über <b>📋 Code</b>.');
-  return false;
+    return local;
+  });
+  return storageQueue.then(finish);
 }
 async function loadGame(){
+  await storageQueue;
+  if(LS){try{const s=decodeSave(LS.getItem(SAVE_KEY));if(validSave(s))return s;}catch(e){}}
   if(hasStorage){
-    for(const fn of [()=>window.storage.get(SAVE_KEY,false),()=>window.storage.get(SAVE_KEY)]){
-      try{const r=await withTimeout(fn(),3000);if(r&&r.value)return JSON.parse(r.value);}catch(e){}
+    for(const args of [[SAVE_KEY,false],[SAVE_KEY]]){
+      try{const r=await withTimeout(window.storage.get(...args),3000);
+        const s=r&&decodeSave(r.value);if(validSave(s))return s;}catch(e){}
     }
   }
-  if(LS){try{const v=LS.getItem(SAVE_KEY);if(v)return JSON.parse(v);}catch(e){}}
   return null;
+}
+async function resumeGame(message,menu=false){
+  if(state.lostBalance)message='Im alten Spielstand fehlt das Guthaben nach Hera. Ersatzwert 600 Münzen.';
+  saveGame(true);
+  if(state.pendingEvo.length){
+    state.battle={over:true,busy:true,kind:'evolution',enemy:()=>null};
+    showScreen('battle');lockActions();fxReset();startBattleLoop();
+    await playEvolutions();
+    state.battle=null;
+  }
+  if(menu&&!state.pendingTitle){showMenu();saveStatus(message);}
+  else{enterWorld();if(!endeBis)toast(message,state.lostBalance?6500:3000);}
 }
 // btoa kennt nur 256 Zeichen, deshalb vorher in UTF-8 zerlegen. Sonst ist der Code bei einem Emoji im Spitznamen leer.
 function toCode(){
@@ -2246,7 +2439,7 @@ function fromCode(c){
   try{
     const roh=atob((c||'').trim());let t;
     try{t=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(roh,z=>z.charCodeAt(0)));}catch(e){t=roh;}   // Codes aus älteren Fassungen
-    const s=JSON.parse(t);if(!s||!s.team)return false;applySave(s);return true;
+    const s=decodeSave(t);if(!validSave(s))return false;applySave(s);return true;
   }catch(e){return false;}
 }
 
@@ -2328,41 +2521,87 @@ function startIntro(){
   cv.addEventListener('click',finishIntro);
   $('btnIntroSkip').addEventListener('click',e=>{e.stopPropagation();finishIntro();});
 }
+// Titelmotiv aus den drei bestehenden Partnerbildern
+function drawTitleArt(){
+  const c=$('titleCanvas').getContext('2d');
+  if(!c.createLinearGradient)return;
+  c.save();c.scale(2,2);
+  const sky=c.createLinearGradient(0,0,0,156);
+  sky.addColorStop(0,'#1d173c');sky.addColorStop(.55,'#664889');sky.addColorStop(1,'#efa074');
+  c.fillStyle=sky;c.fillRect(0,0,336,156);
+  for(let i=0;i<55;i++){
+    const x=Math.floor(h2(i,52)*336),y=Math.floor(h2(40,i)*96);
+    c.fillStyle=i%3?'#eeceab':'#b49fd9';c.fillRect(x,y,1,1);
+    if(!(i%8)){c.fillRect(x-1,y,3,1);c.fillRect(x,y-2,1,5);}
+  }
+  c.fillStyle='#ffebae';c.beginPath();c.arc(274,63,18,0,Math.PI*2);c.fill();
+  for(let layer=0;layer<3;layer++){
+    c.fillStyle=['#564374','#3e315f','#2b2949'][layer];
+    for(let x=0;x<336;x+=3){
+      const y=Math.round(85+layer*16+12*Math.sin(x/39+layer*2)+6*Math.cos(x/16));
+      c.fillRect(x,y,3,156-y);
+      if(layer===1&&x%15===0){
+        const h=12+Math.floor(h2(x,71)*21);
+        for(let j=0;j<h;j+=3){const r=Math.floor(j*.33);c.fillRect(x-r,y-h+j,r*2+1,4);}
+      }
+    }
+  }
+  c.fillStyle='#687358';c.fillRect(0,133,336,23);
+  c.fillStyle='#363e4e';c.fillRect(0,143,336,13);
+  for(let i=0;i<200;i++){
+    const x=Math.floor(h2(i,14)*336),y=131+Math.floor(h2(11,i)*17);
+    c.fillStyle=i%5?'#4c6052':'#a2ad62';c.fillRect(x,y,3,2);
+  }
+  ['flamko','blattli','aquappi'].forEach((id,i)=>{
+    const x=42+i*90;
+    if(spriteImgReady(id))paintMonImage(c,id,x,61,6,i===0,false,false);
+  });
+  c.restore();
+}
 async function initTitle(){
+  drawTitleArt();
+  for(const id of STARTERS)if(!spriteImgReady(id))SPRITE_IMG[id].addEventListener?.('load',drawTitleArt,{once:true});
   const row=$('starterRow');row.innerHTML='';
   const newGameBtn=document.createElement('button');
   newGameBtn.textContent='▶ Neues Spiel beginnen';
-  newGameBtn.style.width='100%';
+  newGameBtn.style.width='100%';newGameBtn.disabled=true;
   let spielstand=false,sicher=false;
   newGameBtn.onclick=()=>{
     if(spielstand&&!sicher){
-      sicher=true;newGameBtn.textContent='⚠️ Wirklich neu? Dein Spielstand wird überschrieben.';
-      setTimeout(()=>{sicher=false;newGameBtn.textContent='▶ Neues Spiel beginnen';},6000);
+      sicher=true;newGameBtn.classList.add('warn');newGameBtn.textContent='⚠️ Wirklich neu? Dein Spielstand wird überschrieben.';
+      setTimeout(()=>{sicher=false;newGameBtn.classList.remove('warn');newGameBtn.textContent='▶ Neues Spiel beginnen';},6000);
       return;
     }
     state.starter=null;state.team=[];state.box=[];state.leadIdx=0;
     state.bag={};state.money=0;state.seen=[];state.caught=[];
     state.defeated=[];state.rivals=[];state.legends=[];state.found=[];state.scrolls=[];state.npcGifts=[];
     state.pendingLearn=[];state.pendingEvo=[];state._equip=null;state.champion=false;state.dexRewards=[];
+    state.leagueProof=false;state.pendingTitle=false;state.legendClues=[];state.legendCluePity={};state.events=[];
+    state.sideId=null;state.arenaPuzzle=null;state.battle=null;trainerCache=null;state._tab='team';state.championTeam=null;
     state.citiesVisited=[];state.npcSeen=[];state.quests={};
     state.loc='protown';state.area=0;
     state.px=10;state.py=15;state.healed=false;
     saveGame(true);
-    enterWorld();toast('Willkommen in '+PROLOGUE_TOWN.name+'! 🌿',3000);
+    enterWorld();toast('Geh nach Norden. Sprich mit Fabian am Weg oder erkunde die Wiese im Osten.',4800);
   };
   row.appendChild(newGameBtn);
   if(!hasStorage&&!LS){
     $('storageNote').innerHTML='ℹ️ Automatisches Speichern ist hier nicht verfügbar – nutze im Menü <b>📋 Code</b>.';
   }else{
     const s=await loadGame();
-    if(s&&s.team&&s.team.length){
+    if(s&&s.team){
       spielstand=true;
-      $('storageNote').textContent='✓ Speicher aktiv · Spielstand gefunden (Gebiet '+((s.area||0)+1)+').';
-      const b=document.createElement('button');b.textContent='▶ Weiter (Spielstand laden)';
-      b.style.width='100%';b.onclick=()=>{applySave(s);enterWorld();toast('Spielstand geladen! 💾');};
+      $('storageNote').textContent=s.champion?'🏆 Champion · '+(s.caught||[]).length+' von '+DEX_ORDER.length+' Arten':s.loc==='protown'||s.loc==='proroute'||!s.team.length?'Prolog · Lichthausen':'Gebiet '+((s.area||0)+1)+' · '+(s.caught||[]).length+' Arten';
+      const b=document.createElement('button');b.id='btnResume';b.textContent='▶ Weiterspielen';
+      b.style.width='100%';b.onclick=()=>{applySave(s);return resumeGame('Spielstand geladen! 💾');};
       $('screen-title').insertBefore(b,$('starterRow'));
-    }else $('storageNote').textContent='✓ Speicher aktiv · noch kein Spielstand.';
+    }else if(LS&&LS.getItem(SAVE_KEY)){
+      // Nicht lesbar: Kopie behalten und vor dem Überschreiben fragen.
+      spielstand=true;try{LS.setItem(SAVE_KEY+'-alt',LS.getItem(SAVE_KEY));}catch(e){}
+      $('storageNote').textContent='⚠️ Der Spielstand auf diesem Gerät lässt sich nicht lesen. „Neues Spiel“ würde ihn überschreiben.';
+    }else $('storageNote').textContent='Dein Fortschritt wird auf diesem Gerät gespeichert.';
   }
+  newGameBtn.disabled=false;
 }
 
 // ============================ OVERWORLD ============================
@@ -2378,17 +2617,13 @@ function locRows(){
   return ROUTES[state.area].rows;
 }
 // Aktueller Hallenmeister-Schlüssel (fuer normale Hallen der Boss, in der Liga Champion Vera)
-function currentArenaBossKey(){
-  if(state.area===7)return '7-4';
-  const b=arenaBoss();return b?b.key:null;
-}
+function currentArenaBossKey(){return state.area===7?'7-4':state.area+'-boss';}
 function arenaBossDone(){const k=currentArenaBossKey();return k?isDone(k):false;}
 // Nach Meister-Sieg bleibt die Halle dauerhaft geloest: Raetsel-Kacheln werden zu normalem Boden,
 // Waende/Tuer/Eingang bleiben erhalten.
+const solvedArenaRows=ARENA_DEFS.map(a=>a.rows.map(r=>r.replace(/[^BDA]/g,'F')));
 function arenaRows(){
-  const base=ARENA_DEFS[state.area].rows;
-  if(!arenaBossDone())return base;
-  return base.map(r=>r.split('').map(ch=>'BDA'.includes(ch)?ch:'F').join(''));
+  return arenaBossDone()?solvedArenaRows[state.area]:ARENA_DEFS[state.area].rows;
 }
 // Rätsel-Zustand pro Hallenbesuch initialisieren
 function initArenaPuzzle(area){
@@ -2398,11 +2633,11 @@ function initArenaPuzzle(area){
       targets:[[8,7],[15,7],[11,8]]};
   }else if(area===1){
     state.arenaPuzzle={kind:'fog',seen:new Set()};
-    revealFog(10,16);
+    revealFog(10,15);
   }else if(area===2){
     state.arenaPuzzle={kind:'tide'};
   }else if(area===4){
-    state.arenaPuzzle={kind:'lava'};
+    state.arenaPuzzle=lavaKalt()?null:{kind:'glut'};
   }else if(area===5){
     state.arenaPuzzle={kind:'illusion',revealed:new Set()};
   }else if(area===7){
@@ -2414,12 +2649,22 @@ function initArenaPuzzle(area){
 function revealFog(px,py){
   const p=state.arenaPuzzle;
   if(!p||p.kind!=='fog')return;
-  p.seen.add(px+','+py);
+  for(let y=py-2;y<=py+2;y++)for(let x=px-2;x<=px+2;x++){
+    if(Math.abs(x-px)+Math.abs(y-py)<=2)p.seen.add(x+','+y);
+  }
 }
+// Kraterhalle: Wer die Lava einmal überquert hat, findet sie danach erkaltet vor.
+// Zählt auch für ältere Spielstände, in denen der dritte Herausforderer im Norden schon besiegt ist.
+let lavaBrand=0;
+const LAVA_TIPPS={3:'Tipp: Betritt ein Feld, sobald es erlischt. Dann trägt es dich vier Sekunden.',
+  6:'Tipp: Plane von Stein zu Stein. Die hellen Steine glühen nie.',
+  10:'Von jetzt an rettest du dich auf den letzten Stein.'};
+function lavaKalt(){return (state.events||[]).includes('lava-kalt')||isDone('arena-4-2');}
 // Gezeiten/Lava-Timing: Zone Q ist bei Phase 0-1 geflutet, Zone R bei Phase 1-2.
 // Beide gleichzeitig trocken nur bei Phase 3.
 function tidePhase(){return Math.floor(wfx.t/2)%4;}
 function tideWet(zoneChar){
+  if('qrs'.includes(zoneChar)&&state.arenaPuzzle?.kind!=='glut')return false;
   const ph=tidePhase();
   if(zoneChar==='Q'||zoneChar==='q')return ph===0||ph===1;
   if(zoneChar==='R'||zoneChar==='r')return ph===1||ph===2;
@@ -2427,15 +2672,29 @@ function tideWet(zoneChar){
   return false;
 }
 // Prüft, ob der Spieler gerade von der Flut/Lava erwischt wird, und setzt ihn zum Eingang zurück
+function tideRemaining(zone){
+  const offset=(zone==='r'||zone==='R')?2:0;
+  const local=wfx.t%4;
+  return (local<offset?offset:offset+4)-local;
+}
 function checkTideCatch(){
   if(state.mode!=='world'||state.loc!=='arena')return;
   const p=state.arenaPuzzle;
-  if(!p||(p.kind!=='tide'&&p.kind!=='lava'))return;
-  const t=tileAt(state.px,state.py);
+  if(!p||(p.kind!=='tide'&&p.kind!=='glut'))return;
+  const t=tileAt(state.px,state.py),glut=p.kind==='glut';
+  if(glut&&(state.py<=3||isDone('arena-4-2'))){   // am Ufer oder nach dem Sieg über den dritten Herausforderer vom Lavafeld aus
+    state.arenaPuzzle=null;(state.events=state.events||[]).push('lava-kalt');saveGame(true);
+    toast('🌋 Du hast den Takt der Lava gefunden. Hinter dir erkaltet sie für immer.',4200);
+    return;
+  }
+  if(glut&&t==='F'&&state.py<12)p.stein=[state.px,state.py];
   if((t==='Q'||t==='R'||t==='q'||t==='r'||t==='s')&&tideWet(t)){
     const label=p.kind==='tide'?'Die Flut erwischt dich!':'Die Lava erwischt dich!';
-    state.px=10;state.py=15;
-    toast('🌊 '+label+' Zurück zum Eingang.',2400);
+    if(glut)lavaBrand++;
+    // Nach zehn Versuchen geht es am letzten sicheren Stein weiter.
+    const stein=glut&&lavaBrand>=10&&p.stein,tipp=glut&&LAVA_TIPPS[lavaBrand];
+    [state.px,state.py]=stein||[10,15];wfx.anim=null;
+    toast((glut?'🔥 ':'🌊 ')+label+(stein?' Du springst zurück auf den Stein.':' Zurück zum Eingang.')+(tipp?'<br>'+tipp:''),tipp?5200:2400);
     drawWorld();
   }
 }
@@ -2462,12 +2721,12 @@ function arenaCount(){return Math.min(5,state.area+1);}
 function arenaTrainers(){
   const a=state.area,n=arenaCount(),list=[];
   for(let i=0;i<n;i++){
-    const lvl=Math.max(3,AREA_DEFS[a].cap-6+i*2);
+    const lvl=a===0?7:Math.max(3,AREA_DEFS[a].cap-6+i*2);
     list.push({key:'arena-'+a+'-'+i,pos:ARENA_DEFS[a].pos[i],name:ARENA_TR_NAMES[a][i],
       kind:'normal',smart:a>=4,order:i,
-      team:genTeam(AREA_DEFS[a].roster,lvl,Math.min(3,1+Math.floor(a/3))),
+      team:a===0?[{id:'dornkeim',lvl:6},{id:'aquappi',lvl:7}]:genTeam(AREA_DEFS[a].roster,lvl,Math.min(3,1+Math.floor(a/3))),
       pal:TR_PALS[i%5],lvl:lvl,
-      intro:ARENA_TR_NAMES[a][i]+': "Du kommst hier nicht einfach durch!"',
+      intro:a===0?'Ben: "Dornkeim macht den Anfang, dann kommt Aquappi. Wenn dein Typ im Nachteil ist, wechsle!"':ARENA_TR_NAMES[a][i]+': "Du kommst hier nicht einfach durch!"',
       win:ARENA_TR_NAMES[a][i]+': "Zieh weiter – der Meister wartet."'});
   }
   return list;
@@ -2480,7 +2739,14 @@ function ligaTrainers(){
   return AREAS[7].trainers.map((t,i)=>Object.assign({},t,{pos:ARENA_DEFS[7].pos[i]||ARENA_DEFS[7].boss,order:i}));
 }
 // Alle Personen am aktuellen Ort
+let trainerCache=null;
 function hierTrainers(){
+  const key=[state.loc,state.area,state.sideId,state.starter,state.quests[GUARDIAN_QUEST_ID[state.area]],
+    isDone('guardian-'+state.area),state.champion].join(':');
+  if(!trainerCache||trainerCache.key!==key)trainerCache={key,list:buildTrainers()};
+  return trainerCache.list;
+}
+function buildTrainers(){
   if(state.loc==='proroute'){
     return PROLOGUE_ROUTE.trainers.map(t=>Object.assign({},t,{kind:'normal',smart:false,pal:TR_PALS[0],lvl:t.team[0].lvl}));
   }
@@ -2615,7 +2881,7 @@ function isBlocked(x,y){
     if(state.arenaPuzzle.blocks.some(b=>b[0]===x&&b[1]===y))return true;
   }
   const tr=trainerAt(x,y);
-  if(tr&&!isDone(tr.key))return true;
+  if(tr)return true;
   if(npcAt(x,y))return true;
   const L=activeLegend();
   if(L&&L.pos[0]===x&&L.pos[1]===y)return true;
@@ -2636,7 +2902,7 @@ function worldLoop(ts){
   if(state.mode!=='world'){wfx.raf=null;return;}
   const dt=Math.min(.05,(ts-(wfx.last||ts))/1000);wfx.last=ts;wfx.t+=dt;
   if(wfx.anim){wfx.anim.k+=dt/0.13;if(wfx.anim.k>=1)wfx.anim=null;}
-  if(!moveLock)checkTideCatch();
+  if(!moveLock&&endeBis<=ts)checkTideCatch();
   if(endeBis>ts)drawEnding();else drawWorld();
   wfx.raf=requestAnimationFrame(worldLoop);
 }
@@ -3063,14 +3329,14 @@ function drawWorld(){
   camX=Math.max(0,Math.min(rows[0].length-VW,camX));
   camY=Math.max(0,Math.min(rows.length-VH,camY));
   const x0=Math.floor(camX),y0=Math.floor(camY);
-  const fogMode=state.loc==='arena'&&state.arenaPuzzle&&state.arenaPuzzle.kind==='fog';
+  const fogMode=state.loc==='arena'&&!arenaBossDone()&&state.arenaPuzzle&&state.arenaPuzzle.kind==='fog';
   for(let y=y0-1;y<y0+VH+2;y++)for(let x=x0-1;x<x0+VW+2;x++){
     const sx2=Math.round((x-camX)*TILE),sy2=Math.round((y-camY)*TILE);
     if(fogMode&&!state.arenaPuzzle.seen.has(x+','+y)){
       wctx.fillStyle='#0a0a12';wctx.fillRect(sx2,sy2,TILE+1,TILE+1);
       continue;
     }
-    drawTile(tileAt(x,y),sx2,sy2,x,y);
+    drawTile(rows[y]?.[x]||'T',sx2,sy2,x,y);
   }
   if(state.loc==='arena'&&state.arenaPuzzle&&state.arenaPuzzle.kind==='sokoban'&&!arenaBossDone()){
     state.arenaPuzzle.blocks.forEach(b=>{
@@ -3199,11 +3465,7 @@ function drawWorld(){
   paintHuman(wctx,HERO_PAL,Math.round((ppx-camX)*TILE)-1,Math.round((ppy-camY)*TILE)-1+stepBob,2);
   // Natur-Ambiente (Regen, Schnee, Nebel, Blätter, Lichtstrahlen, Glühwürmchen...)
   drawAmbient(camX*TILE,camY*TILE);
-  // HUD
-  const hg=wctx.createLinearGradient(0,0,0,22);
-  hg.addColorStop(0,'rgba(28,20,44,.85)');hg.addColorStop(1,'rgba(28,20,44,.6)');
-  wctx.fillStyle=hg;wctx.fillRect(0,0,VW*TILE,22);
-  wctx.fillStyle='#fff';wctx.font='bold 10px "Courier New",monospace';wctx.textBaseline='middle';
+  // Der Status bleibt unabhängig von der Größe der Karte lesbar.
   const WW=curWeather();
   let zusatz='';
   if(state.loc==='protown'||state.loc==='side'){
@@ -3212,7 +3474,7 @@ function drawWorld(){
     const liste=hierTrainers();
     zusatz='  Trainer '+liste.filter(t=>isDone(t.key)).length+'/'+liste.length;
   }else if(state.loc==='arena'){
-    const liste=state.area===7?ligaTrainers():arenaTrainers().concat([arenaBoss()].filter(Boolean));
+    const liste=hierTrainers();
     const f=liste.filter(t=>t&&isDone(t.key)).length;
     zusatz='  Halle '+f+'/'+liste.length;
   }else if(state.loc==='route'){
@@ -3223,13 +3485,39 @@ function drawWorld(){
   }else{
     zusatz='';
   }
+  if(state.loc==='arena'&&state.area===0&&!isDone('arena-0-0')&&state.team.filter(m=>m.hp>0).length<3)
+    zusatz='Tipp · Auf Route 1 zu dritt trainieren';
   if(state.loc==='route'&&!arenaCleared(state.area))zusatz+='  🔒 Nord';
-  wctx.fillText(locName()+'  Lv≤'+effectiveCap()+zusatz+'  💰'+state.money+(WW?'  '+WW.icon:''),5,11);
+  if(state.loc==='protown')zusatz=state.team.length?'Norden · Mooshain':'Sprich mit Fabian';
+  if(state.loc==='side'&&state.sideId==='bindungswiese')zusatz=state.team.length?'Ausgang im Süden':'Wähle deinen Partner';
+  if(state.loc==='side'&&!zusatz)zusatz='Kronensplitter '+(state.bag.kronensplitter||0)+'/4';
+  const hint=$('worldHint');
+  let phase='';
+  if(state.loc==='arena'&&['tide','lava'].includes(state.arenaPuzzle?.kind)&&!arenaBossDone()){
+    const heat=state.arenaPuzzle.kind==='lava';
+    const zones=heat?'qrs':'QR';
+    const step=state.facing?.[1]||-1;
+    const here=rows[state.py]?.[state.px];
+    const north=rows[state.py-1]?.[state.px],south=rows[state.py+1]?.[state.px];
+    const zone=[here,step>0?south:north,step>0?north:south].find(t=>t&&zones.includes(t));
+    if(zone){
+      const seconds=tideRemaining(zone), crossing=here===zone;
+      const wait=tideWet(zone)||(!crossing&&seconds<(heat ? 0.9 : 1.3));
+      const arrow=crossing?'':(north===zone?'↑ ':'↓ ');
+      phase=wait?'wait':'go';
+      zusatz=arrow+(wait?(heat?'Lava · Warten':'Flut · Warten'):(crossing?'Weiter!':heat?'Abgekühlt':'Ebbe')+' · '+Math.ceil(seconds)+' s');
+    }
+  }
+  if(hint.dataset&&hint.dataset.window!==phase)hint.dataset.window=phase;
+  const bar={worldPlace:(state.champion?'🏆 ':'')+locName()+(WW?' '+WW.icon:''),
+    worldMoney:String(state.money),worldCap:'Limit Lv. '+effectiveCap(),worldHint:zusatz.trim()};
+  for(const key in bar)if($(key).textContent!==bar[key])$(key).textContent=bar[key];
 }
 function enterWorld(){
   window.__booted=true;
   if(state.loc==='arena'&&state.arenaPuzzle===undefined)initArenaPuzzle(state.area);
   showScreen('world');wfx.anim=null;startWorldLoop();drawWorld();
+  if(state.pendingTitle)championEnding();
 }
 const FIND_POOL=['trank','bindungsstein','gegenmittel','supertrank','vertrauensstein','beleber','ueberreste','urtonikum'];
 function hiddenFindAt(x,y){
@@ -3416,8 +3704,9 @@ function maybeSpawnSighting(){
     const special=SIGHTING_SPECIAL[id];
     sighting={id,x:tx,y:ty,born:performance.now(),life:(special?special.life:1500)+Math.random()*700};
     if(state.seen.indexOf(id)<0){state.seen.push(id);saveGame(true);}
-    const f=special?special.flavor:SIGHTING_FLAVORS[Math.floor(Math.random()*SIGHTING_FLAVORS.length)];
-    toast('👀 Du siehst kurz, wie ein <b>'+DEX[id].name+'</b> '+f+'!',2400);
+    const flavors=id==='nesselqualle'?['treibt lautlos an dir vorbei','zieht die Nesselfäden ein und gleitet davon']:SIGHTING_FLAVORS;
+    const f=special?special.flavor:flavors[Math.floor(Math.random()*flavors.length)];
+    toast('👀 <b>'+DEX[id].name+'</b> '+f+'!',2400);
     break;
   }
 }
@@ -3433,10 +3722,29 @@ function drawSighting(camX,camY){
   paintMon(wctx,sighting.id,sx-3,sy-3+bob,1.6,false,false);
   wctx.restore();
 }
+function halleBetreten(){
+  arenaGateOpen=false;
+  initArenaPuzzle(state.area);
+  gotoLoc('arena',state.area,[10,15],'⚔️ '+ARENA_NAMES[state.area]+
+    (state.area===7?' · Prüfe deine AP!':state.area===0&&!isDone('arena-0-0')?' · Ben hat zwei Kryptiden auf Level 6 und 7. Fang und trainiere Gefährten auf Route 1.':state.area===4&&state.arenaPuzzle?' · Dunkle Kruste trägt dich, glühende nicht. Jedes Feld hat seinen eigenen Takt.':' · '+arenaCount()+' Herausforderer, dann der Meister'));
+}
+// Vor der Liga-Tür: Regel und eigener Vorrat auf einen Blick.
+// Gemessen: Mit 20 Supertränken gelingt etwa jeder vierte Anlauf, mit 40 fast jeder.
+function ligaWarnung(){
+  const s=state.bag.supertrank||0,b=state.bag.beleber||0,box=$('npcBox'),btn=$('npcNext');
+  dialogAktiv=true;
+  $('npcName').textContent='Torwächterin Vala';
+  $('npcText').innerHTML='Fünf Kämpfe, kein Rasthaus dazwischen. Verlierst du oder gehst du hinaus, beginnt alles von vorn.<br>'+
+    `Du hast <b>${s} ${s===1?'Supertrank':'Supertränke'}</b> und <b>${b} Beleber</b> dabei. `+
+    (s>=35&&b>=8?'Das sollte reichen. Viel Glück!':'Wer es geschafft hat, nahm meist rund <b>40</b> und <b>10</b> mit.');
+  btn.textContent='Eintreten ▶';
+  btn.onclick=()=>{box.classList.add('hidden');dialogAktiv=false;halleBetreten();};
+  box.classList.remove('hidden');box.scrollTop=0;
+}
 async function movePlayer(dx,dy){
   if(dx||dy)state.facing=[dx,dy];
   if(state.mode!=='world'||moveLock||dialogAktiv)return;
-  if(endeBis>performance.now()){if(endeBis-performance.now()<7000)endeBis=0;return;}   // Schlussbild wegdrücken
+  if(endeBis>performance.now()){closeCelebration();return;}   // Schlussbild wegdrücken
   const nx=state.px+dx,ny=state.py+dy;
   // Bewohner ansprechen
   const np=npcAt(nx,ny);
@@ -3461,18 +3769,20 @@ async function movePlayer(dx,dy){
         const noetig=state.area===7?4:arenaCount();
         const fertig=state.area===7
           ? AREAS[7].trainers.slice(0,4).every(t=>isDone(t.key))
-          : arenaTrainers().every(t=>isDone(t.key));
+          : hierTrainers().filter(t=>!t.istMeister).every(t=>isDone(t.key));
         if(!fertig&&!isDone(tr.key)){
           toast('🔒 Erst müssen alle '+noetig+' Herausforderer besiegt sein.');return;
         }
       }else if(tr.order>0){
-        const vor=state.area===7?ligaTrainers()[tr.order-1]:arenaTrainers()[tr.order-1];
+        const vor=hierTrainers()[tr.order-1];
         if(vor&&!isDone(vor.key)){
           toast('🔒 '+(vor.name||'Der vorige Gegner')+' ist noch nicht besiegt.');return;
         }
       }
     }
     if(!isDone(tr.key)){startTrainerBattle(tr);return;}
+    if(tr.key==='7-4'&&state.champion){toast('Vera: „Dein Platz in der Liga ist dir sicher. Wen hast du seit unserem Kampf noch ins Team geholt?“',4200);return;}
+    if(tr.name==='Fabian'&&state.champion){toast('Fabian: „Vom ersten Schritt auf der Bindungswiese bis zum Titel. Ich hätte euch gern dort oben gesehen!“',4200);return;}
     if(tr.kind!=='boss'){startTrainerBattle(tr,true);return;}
     toast(tr.name+': "Ich brauche eine Pause – komm später wieder."');return;
   }
@@ -3483,10 +3793,7 @@ async function movePlayer(dx,dy){
   if(zt==='S'){suedAusgang();return;}
   if(zt==='H'){openShop();return;}
   if(zt==='A'){
-    arenaGateOpen=false;
-    initArenaPuzzle(state.area);
-    gotoLoc('arena',state.area,[10,15],'⚔️ '+ARENA_NAMES[state.area]+
-      (state.area===7?' · fünf Meister ohne Pause':' · '+arenaCount()+' Herausforderer, dann der Meister'));
+    if(state.area===7&&!state.champion)ligaWarnung();else halleBetreten();
     return;
   }
   if(zt==='D'){
@@ -3500,13 +3807,7 @@ async function movePlayer(dx,dy){
         gotoLoc(sa.parentLoc||'route',pa,sa.returnPos,'◀ Zurück '+(sa.parentLoc==='protown'?('in '+PROLOGUE_TOWN.name):'auf der Route'));
       }
     }else{
-      if(state.loc==='arena'&&state.area===7&&!isDone('7-4')){
-        ['7-0','7-1','7-2','7-3','7-4'].forEach(k=>{
-          const idx=state.defeated.indexOf(k);
-          if(idx>=0)state.defeated.splice(idx,1);
-        });
-        toast('↩️ Ohne die Liga-Halle in einem Zug zu meistern, treten alle fünf wieder frisch an.',3400);
-      }
+
       gotoLoc('stadt',state.area,[CITY_DEFS[state.area].doorA[0],CITY_DEFS[state.area].doorA[1]+1],'◀ '+CITY_NAMES[state.area]);
     }
     return;
@@ -3530,7 +3831,7 @@ async function movePlayer(dx,dy){
       const bx=nx+dx,by=ny+dy;
       const tileFree=(()=>{const t=ARENA_DEFS[state.area].rows[by][bx];return t==='F'||t==='Z';})();
       const otherBlock=state.arenaPuzzle.blocks.some((b,i)=>i!==bi&&b[0]===bx&&b[1]===by);
-      if(!tileFree||otherBlock)return;
+      if(!tileFree||otherBlock||trainerAt(bx,by)||arenaGateOpen)return;
       state.arenaPuzzle.blocks[bi]=[bx,by];
       checkSokobanSolved();
     }
@@ -3571,7 +3872,7 @@ async function movePlayer(dx,dy){
     if(isBlocked(nx2,ny2))break;
     fx=tx;fy=ty;tx=nx2;ty=ny2;ddx=ndx;ddy=ndy;
   }
-  if(state.team.length&&state.loc==='route'&&tileAt(state.px,state.py)===','&&Math.random()<.2){startWildBattle();moveLock=false;return;}
+  if(state.team.length&&(state.loc==='route'||state.loc==='proroute')&&tileAt(state.px,state.py)===','&&Math.random()<.2){startWildBattle();moveLock=false;return;}
   if(state.team.length&&state.loc==='side'&&SIDE_AREAS[state.sideId]&&SIDE_AREAS[state.sideId].roster&&tileAt(state.px,state.py)==='F'&&Math.random()<.15){startWildBattle();moveLock=false;return;}
   maybeSpawnSighting();
   moveLock=false;
@@ -3592,7 +3893,7 @@ function talkTo(np){
   const key=np.key||(state.area+'-'+np.idx);
   if(np.battleTeam&&!isDone(key)){
     dialogAktiv=false;
-    startTrainerBattle({key,name:np.n,kind:'story',team:np.battleTeam,pal:np.pal||BOSS_PAL,
+    startTrainerBattle({key,name:np.n,kind:'story',lvl:trainerLevel(np.battleTeam),team:np.battleTeam,pal:np.pal||BOSS_PAL,
       dbl:false,intro:np.battleIntro||(np.n+' fordert dich heraus!'),win:np.battleWin||(np.n+' erkennt deine Stärke an.')});
     return;
   }
@@ -3604,9 +3905,10 @@ function talkTo(np){
   if(!wiederholung)state.npcSeen.push(key);
   const q=np.quest?QUESTS.find(x=>x.id===np.quest):null;
   let zeilen=np.t.slice();
+  if(np.bondStarter&&state.team.length)zeilen=[np.n+' kommt näher und beschnuppert deinen Gefährten. Die beiden kennen sich noch von der Wiese.'];
   let fabianHandled=false;
-  if(key==='fabian-intro'&&wiederholung&&state.team.length){
-    zeilen=['Fabian: "Wie kommt ihr beide zurecht? Die Bindungswiese hat wohl ein gutes Gespür für dich gehabt."'];
+  if(key==='fabian-intro'&&state.team.length){
+    zeilen=state.champion?['Als du hier ankamst, hattest du noch keinen Gefährten. Heute kennt die ganze Liga euch beide.','Wie geht es '+DEX[state.starter].name+'? Den ersten Tag auf der Wiese werde ich nie vergessen.']:['Fabian: "Wie kommt ihr beide zurecht? Die Bindungswiese hat wohl ein gutes Gespür für dich gehabt."'];
     fabianHandled=true;
   }
   let questHandled=false;
@@ -3623,8 +3925,9 @@ function talkTo(np){
         if(q.legendGate){
           state.quests[q.id]='guardian';
           zeilen=[q.guardianWait];
+          saveGame(true);
         }else{
-          if(q.onComplete)q.onComplete();
+          // Den Einsatz zieht grantQuestReward genau einmal ab.
           state.quests[q.id]='done';
           zeilen=[q.complete];
           grantQuestReward(q);
@@ -3645,9 +3948,10 @@ function talkTo(np){
   }
   // Bei erneutem Besuch ohne offene Quest-Zeile: eigene Zeilen des NPCs bevorzugt,
   // Dorfgerüchte nur noch anteilig mischen – sonst klingen alle Bewohner gleich.
-  if(wiederholung&&!questHandled&&!fabianHandled){
+  if(wiederholung&&!questHandled&&!fabianHandled&&!np.bondStarter){
     const own=(np.chat||[]).slice();
     const shared=(CHAT_POOLS[state.area]||[]).slice();
+    if(state.champion&&state.area===7)shared[1]='Seit deinem Sieg üben die Kinder hier die Eröffnung deines Kampfs gegen Vera.';
     const rumor=LEGEND_RUMORS[state.area];
     const needClue=rumor&&LEGEND_DATA[state.area]&&legendClueCount(state.area)<LEGEND_CLUE_KINDS.length&&
       (state.legendClues||[]).indexOf(state.area+':geruecht')<0;
@@ -3680,6 +3984,7 @@ function talkTo(np){
     if(i<zeilen.length){
       txt.innerHTML=zeilen[i];
       const istLetzte=i===zeilen.length-1&&!geschenkText;
+      box.scrollTop=0;
       btn.textContent=istLetzte&&np.bondStarter&&!state.team.length?'✨ Bindung bestätigen':(istLetzte?'Schließen':'Weiter ▶');
     }
     else{txt.innerHTML=geschenkText;btn.textContent='Schließen';}
@@ -3711,7 +4016,22 @@ function talkTo(np){
   zeige();
 }
 // Ortswechsel
+// Nur die laufende Serie endet. Rollen und der Nachweis für Aldo sind dauerhaft.
+function resetLeagueRun(){
+  if(state.champion||arenaCleared(7))return false;
+  const keys=AREAS[7].trainers.map(t=>t.key);
+  const old=state.defeated.length;
+  if(leagueFour())state.leagueProof=true;
+  state.defeated=state.defeated.filter(k=>!keys.includes(k));
+  return state.defeated.length!==old;
+}
+function leagueFour(){return AREAS[7].trainers.slice(0,4).every(t=>isDone(t.key));}
+function inLeague(){return state.loc==='arena'&&state.area===7;}
 function gotoLoc(loc,area,pos,hinweis){
+  if(inLeague()&&(loc!=='arena'||area!==7)&&resetLeagueRun())hinweis='Die Liga-Serie ist beendet. Beim nächsten Versuch treten alle fünf wieder an.';
+  trainerCache=null;
+  if(loc!=='side')state.sideId=null;
+  if(loc!=='arena'){state.arenaPuzzle=null;arenaGateOpen=false;}
   state.loc=loc;state.area=area;
   state.px=pos[0];state.py=pos[1];
   state.healed=false;wfx.anim=null;sighting=null;
@@ -3750,7 +4070,7 @@ function nordAusgang(){
         '<span style="opacity:.85">'+loreGate.msg+'</span>',3800);
       return;
     }
-    if(state.area>=7){championEnding();return;}
+    if(state.area>=7){toast('🏆 Du trägst den Titel der Liga. Dein Abenteuer geht weiter!');return;}
     healAll();
     gotoLoc('stadt',state.area+1,SPAWN_SUED,
       '🏘️ '+CITY_NAMES[state.area+1]+' · Gebiet '+(state.area+2)+' (Limit Lv.'+AREA_DEFS[state.area+1].cap+')');
@@ -3771,24 +4091,81 @@ function suedAusgang(){
     gotoLoc('stadt',state.area,SPAWN_NORD,'◀ Zurück in '+CITY_NAMES[state.area]);
   }
 }
-let endeBis=0;   // so lange zeigt worldLoop das Schlussbild statt der Karte
+let endeBis=0;
+function rememberTeam(team){
+  return team.map(m=>({id:m.id,level:m.level,shiny:!!m.shiny}));
+}
+function closeCelebration(){
+  if(endeBis-performance.now()>11100)return;
+  endeBis=0;drawWorld();
+}
+function showCelebration(){
+  clearTimeout(toastT);$('worldToast').classList.remove('show');
+  endeBis=performance.now()+12000;
+  $('worldPlace').textContent='Ruhmeshalle';
+  $('worldCap').textContent='Liga der Meister';
+  $('worldHint').textContent='✓ Weiter';
+}
 function championEnding(){
-  state.champion=true;saveGame(true);showScreen('world');startWorldLoop();
-  endeBis=performance.now()+9000;
-  toast('Du bist Champion! Fange weiter für den vollen Katalog. 🎉',4000);
+  if(!state.pendingTitle)return;
+  state.pendingTitle=false;saveGame(true);
+  showCelebration();
 }
 function drawEnding(){
-  const W=VW*TILE,H=VH*TILE;
-  wctx.fillStyle='#1a0f2e';wctx.fillRect(0,0,W,H);
-  wctx.textAlign='center';
-  wctx.fillStyle='#f0d240';wctx.font='bold 19px "Courier New",monospace';
-  wctx.fillText('🏆 CHAMPION! 🏆',W/2,H/2-40);
-  wctx.fillStyle='#fff';wctx.font='bold 11px "Courier New",monospace';
-  wctx.fillText('Du hast die Liga der Meister besiegt!',W/2,H/2-12);
-  wctx.fillText('Arten verbündet: '+state.caught.length+'/'+DEX_ORDER.length,W/2,H/2+8);
-  wctx.fillText('Münzen: '+state.money,W/2,H/2+26);
-  wctx.fillText('Danke fürs Spielen!',W/2,H/2+48);
-  wctx.textAlign='left';
+  const c=wctx,team=state.championTeam||state.team;
+  c.save();
+  const bar=(x,y,w,h,ink)=>{c.fillStyle=ink;c.fillRect(x,y,w,h);};
+  const gold='#f5cb77',cream='#fff0c1',slate='#252241';
+  const label=(txt,y,size,ink,x=176,max=310)=>{
+    c.textAlign='center';c.textBaseline='middle';c.font='bold '+size+'px "Courier New",monospace';
+    c.fillStyle=ink;c.fillText(txt,x,y,max);
+  };
+  const dusk=c.createLinearGradient(0,0,0,352);
+  dusk.addColorStop(0,'#17152e');dusk.addColorStop(.52,'#534172');
+  dusk.addColorStop(.82,'#a26577');dusk.addColorStop(1,'#482f57');
+  bar(0,0,352,352,dusk);
+  for(let i=0;i<94;i++){
+    const x=12+Math.floor(h2(i,3)*327),y=8+Math.floor((h2(4,i)*290+wfx.t*(i%3+1)*1.3)%290);
+    c.globalAlpha=.6+.34*Math.sin(wfx.t*2+i);
+    bar(x,y,2,2,i%5?cream:gold);
+    if(i%11===0){bar(x-2,y,6,1,cream);bar(x,y-2,1,6,cream);}
+  }
+  c.globalAlpha=1;
+  for(let layer=0;layer<2;layer++)for(let x=0;x<352;x+=4){
+    const y=232+layer*32+Math.round(11*Math.sin(x/36+layer)+18*Math.cos(x/57)-Math.abs(x-176)*.45);
+    bar(x,y,4,352-y,layer?'#36294f':'#543d67');
+  }
+  for(const x of [6,332]){
+    bar(x,0,14,352,slate);bar(x+4,0,2,352,'#4d4363');
+    for(const y of [15,22,295,301])bar(x-4,y,22,3,'#b48455');
+    for(let i=0;i<10;i++)bar(x===6?x+14:x-5-i*4,50-i*5,5+i*4,6,slate);
+  }
+  // Kleine Krone aus ganzen Pixeln, unabhängig von der Emoji-Schrift des Geräts.
+  ['.....g.....','g...ggg...g','gg..gcg..gg','gggggcggggg','.ggrgggrgg.','.ggggggggg.','.ccccccccc.'].forEach((row,j)=>{
+    Array.from(row).forEach((v,i)=>{if(v!=='.')bar(154+i*4,12+j*4,4,4,v==='c'?cream:v==='r'?'#ca5462':gold);});
+  });
+  bar(65,30,72,1,gold);bar(215,30,72,1,gold);
+  label('CHAMPION',61,26,'#1d1738');label('CHAMPION',59,26,cream);
+  label(state.championTeam?'Dein Siegerteam gegen Vera':'Dein heutiges Team',81,12,'#fff2e4');
+  const rows=team.length>3?[team.slice(0,3),team.slice(3)]:[team];
+  rows.forEach((row,r)=>{
+    const y=rows.length===2?160+103*r:217;
+    const size=rows.length===2?71:team.length===1?122:91;
+    const span=row.length===3?101:130;
+    bar(20,y-3,312,6,'#685577');bar(20,y+3,312,27,slate);
+    bar(20,y+3,312,2,'#ac8666');bar(20,y+29,312,1,'#83607b');
+    row.forEach((m,i)=>{
+      const x=176+(i-(row.length-1)/2)*span;
+      bar(x-37,y,74,3,'#b09a96');
+      paintMon(c,m.id,Math.floor(x-size/2),y-size,size/12,x<176,m.shiny);
+      label(DEX[m.id].name,y+12,11,cream,x,94);
+      label('Lv. '+m.level,y+23,10,gold,x,90);
+    });
+  });
+  bar(0,304,352,48,'#16162e');bar(0,304,352,2,gold);
+  label('Katalog  '+state.caught.length+' / '+DEX_ORDER.length+' Arten',319,12,cream);
+  label('Ehrung erneut ansehen im Menü unter Liga',338,11,'#ccbddf');
+  c.restore();
 }
 
 // ============================ KAMPF-GRAFIK ============================
@@ -3984,9 +4361,15 @@ function drawDouble(){
   sbox(212,132,ps[0],ps[0]&&ps[0]===sel);
   sbox(212,166,ps[1],ps[1]&&ps[1]===sel);
 
-  bctx.fillStyle='rgba(20,14,30,.5)';rr(bctx,6,74,8+(7+b.enemyTeam.length)*6,14,6);bctx.fill();
+  bctx.fillStyle='rgba(20,14,30,.5)';rr(bctx,6,74,56+b.enemyTeam.length*8,14,6);bctx.fill();
   bctx.fillStyle='#fff';bctx.font='bold 10px "Courier New",monospace';bctx.textBaseline='top';
-  bctx.fillText('DOPPEL '+b.enemyTeam.map(m=>m.hp>0?'●':'○').join(''),10,77);
+  bctx.fillText('DOPPEL',11,77,40);
+  b.enemyTeam.forEach((m,i)=>{
+    const x=61+i*8;
+    bctx.fillStyle=m.hp>0?'#fff8df':'#8c829e';
+    bctx.fillRect(x-2,79,5,5);
+    if(m.hp<=0){bctx.fillStyle='#504660';bctx.fillRect(x-1,80,3,3);}
+  });
 
   const WB=curWeather();
   if(WB){
@@ -4004,6 +4387,18 @@ function drawDouble(){
 }
 function drawBattle(){
   const b=state.battle;if(!b)return;
+  if(fx.evo){
+    const glow=bctx.createRadialGradient(BW/2,BH/2,18,BW/2,BH/2,175);
+    glow.addColorStop(0,'#ffecaf');glow.addColorStop(.52,'#695681');glow.addColorStop(1,'#231b40');
+    bctx.fillStyle=glow;bctx.fillRect(0,0,BW,BH);
+    for(let i=0;i<24;i++){
+      const a=i*2.4+fx.t*.45,r=74+(i*17%43),s=1.5+Math.sin(fx.t*3+i);
+      bctx.fillStyle='#ffecb3';bctx.fillRect(BW/2+r*Math.cos(a),BH/2+r*Math.sin(a),s,s);
+    }
+    kampfFigur({x:BW/2,y:BH/2+74,g:158},fx.evo,Math.sin(fx.t*40)*(fx.evo._shake||0)*.35,0,false);
+    bctx.fillStyle='rgba(255,255,255,'+fx.flash*.6+')';bctx.fillRect(0,0,BW,BH);
+    return;
+  }
   if(b.double&&!fx.evo)return drawDouble();
   const S=areaDef().style;
   // --- Hintergrund mit Ebenen ---
@@ -4047,7 +4442,7 @@ function drawBattle(){
 
   // --- Infoboxen ---
   function box(x,y,m,disp,showNums){
-    const h=showNums?61:34;
+    const h=showNums?61:(m.status?42:34);
     bctx.fillStyle='rgba(20,14,30,.18)';rr(bctx,x+2,y+3,146,h,9);bctx.fill();
     bctx.fillStyle='rgba(255,255,255,.96)';rr(bctx,x,y,146,h,9);bctx.fill();
     bctx.strokeStyle='#33304a';bctx.lineWidth=2;rr(bctx,x,y,146,h,9);bctx.stroke();
@@ -4062,24 +4457,27 @@ function drawBattle(){
     drawBar(x+7,y+21,132,6,pct,pct<=.2?'#d95b43':pct<=.5?'#e8b93c':'#5aa464');
     if(showNums){
       bctx.fillStyle='#33304a';bctx.font='bold 9px "Courier New",monospace';
-      bctx.fillText(Math.max(0,Math.round(disp))+'/'+m.maxHp,x+96,y+30);
+      bctx.save();bctx.textAlign='right';bctx.textBaseline='middle';
+      bctx.fillText(Math.max(0,Math.round(disp))+'/'+m.maxHp+' KP',x+139,y+33,67);
+      bctx.restore();
       // ---- Einsicht-Balken ----
       const xpShown=Math.max(0,Math.min(m.xpNext,fx.dispXp));
       const rest=Math.max(0,Math.ceil(m.xpNext-xpShown));
       bctx.fillStyle='#5a5470';bctx.font='bold 8px "Courier New",monospace';
-      bctx.fillText('EI',x+7,y+40);
-      drawBar(x+22,y+40,117,5,Math.min(1,xpShown/m.xpNext),'#4a9fd8');
+      bctx.fillText('EI',x+7,y+39);
+      drawBar(x+22,y+41,117,5,Math.min(1,xpShown/m.xpNext),'#4a9fd8');
       bctx.fillStyle='#33304a';bctx.font='bold 8px "Courier New",monospace';
-      bctx.fillText(Math.round(xpShown)+'/'+m.xpNext,x+7,y+49);
+      bctx.fillText(Math.round(xpShown)+'/'+m.xpNext,x+7,y+49,47);
       bctx.fillStyle=rest<=0?'#5aa464':'#7a7290';
-      const restTxt=rest<=0?'Level-Up!':'noch '+rest+' bis Lv.'+(m.level+1);
-      bctx.fillText(restTxt,x+139-bctx.measureText(restTxt).width,y+49);
+      const restTxt=m.level>=effectiveCap()?'Limit erreicht':rest<=0?'Levelaufstieg!':'noch '+rest+' bis Lv.'+(m.level+1);
+      bctx.save();bctx.textAlign='right';bctx.fillText(restTxt,x+139,y+49,82);bctx.restore();
     }
     if(m.status){
       const w=42;
-      bctx.fillStyle=STATUS[m.status].color;rr(bctx,x+7,y+(showNums?29:24),w,9,4);bctx.fill();
+      bctx.fillStyle=STATUS[m.status].color;rr(bctx,x+7,y+29,w,10,4);bctx.fill();
       bctx.fillStyle='#fff';bctx.font='bold 8px "Courier New",monospace';
-      bctx.fillText(STATUS[m.status].name.slice(0,7),x+10,y+(showNums?30:25));
+      bctx.textBaseline='middle';bctx.fillText(STATUS[m.status].name.slice(0,7),x+10,y+34,36);
+      bctx.textBaseline='top';
     }
   }
   box(8,10,e,dispOf(e),false);
@@ -4153,14 +4551,39 @@ function pickWildBase(A){
   }
   return A.roster[rnd(0,A.roster.length-1)];
 }
-function startWildBattle(){
+function beforeBattle(){
+  if(!state.team.length)return false;
+  ensureLead();
+  if(lead().hp<=0){
+    returnToInn(false);saveGame(true);enterWorld();toast('Dein erschöpftes Team erholt sich im Rasthaus.');return false;
+  }
+  saveGame(true);
+  $('btnContinue').onclick=null;$('btnContinue').disabled=true;
+  $('actionSub').innerHTML='';setActions('none');
+  return true;
+}
+function trainerLevel(team){
+  return Math.max(0,...team.map(t=>t.lvl).filter(l=>Number.isFinite(l)&&l>0));
+}
+function wildEncounter(){
+  if(state.loc==='proroute')return {id:['grimling','dornkeim','flatterix'][rnd(0,2)],level:rnd(2,4)};
+  // Jungtiere bleiben auch für zurückkehrende, hochstufige Teams auffindbar.
+  if(state.loc==='route'&&state.area===4&&Math.random()<.25)
+    return {id:Math.random()<.5?'kieselknirps':'wuestling',level:rnd(11,12)};
+  if(state.loc==='route'&&state.area===7&&Math.random()<.12)
+    return {id:'dreiwart',level:Math.max(2,Math.min(59,teamLevel()))};
   const sideRoster=(state.loc==='side'&&SIDE_AREAS[state.sideId]&&SIDE_AREAS[state.sideId].roster);
   const A=sideRoster?{roster:sideRoster,cap:AREA_DEFS[state.area].cap}:areaDef();
   const base=pickWildBase(A);
   // orientiert sich am eigenen Team, gedeckelt durch das Gebietslimit
   const lvl=Math.max(2,Math.min(A.cap-1,teamLevel()+rnd(-2,1)));
+  return {id:wildSpecies(base,lvl),level:lvl};
+}
+function startWildBattle(){
+  if(!beforeBattle())return;
+  const {id,level}=wildEncounter();
   const shiny=Math.random()<.005;
-  const mon=makeMonster(speciesForLevel(base,lvl),lvl,shiny);
+  const mon=makeMonster(id,level,shiny);
   markSeen(mon.id);
   ensureLead();resetStages(lead());resetStages(mon);
   const shy=!shiny&&Math.random()<.2;
@@ -4175,6 +4598,7 @@ function startWildBattle(){
   setActions('main');
 }
 function startLegendBattle(L){
+  if(!beforeBattle())return;
   const mon=makeMonster(L.id,L.lvl,false);
   markSeen(mon.id);
   ensureLead();resetStages(lead());resetStages(mon);
@@ -4185,10 +4609,18 @@ function startLegendBattle(L){
   setActions('main');
 }
 function startTrainerBattle(tr,rematch){
+  if(!beforeBattle())return;
   ensureLead();resetStages(lead());
   const scale=rematch?Math.max(0,state.area*2):0;
-  const team=tr.team.map(t=>{const L=t.lvl+scale;const mon=makeMonster(speciesForLevel(FAMILY_OF[t.id],L),L);resetStages(mon);markSeen(mon.id);return mon;});
+  const team=tr.team.map(t=>{
+    const level=rematch?Math.min(AREA_DEFS[7].cap,t.lvl+scale):t.lvl;
+    const mon=makeMonster(speciesForLevel(FAMILY_OF[t.id],level),level);
+    if(t.moves&&!rematch){mon.moves=t.moves.slice();restoreAP(mon);}
+    resetStages(mon);markSeen(mon.id);return mon;
+  });
   const fit=state.team.map((m,i)=>({m,i})).filter(x=>x.m.hp>0);
+  // Der gewählte Anführer behält auch im Doppel den ersten Platz.
+  fit.unshift(...fit.splice(fit.findIndex(x=>x.i===state.leadIdx),1));
   const dbl=!!tr.dbl&&fit.length>=2&&team.length>=2;
   state.battle={kind:tr.kind,trainer:tr,rematch:!!rematch,enemyTeam:team,idx:0,over:false,busy:false,
     double:dbl,orders:[],
@@ -4202,8 +4634,7 @@ function startTrainerBattle(tr,rematch){
     setMsg((rematch?tr.name+': "Nochmal!"':tr.intro)+
       `<br>⚔️ <b>DOPPELKAMPF!</b> ${tr.name} schickt <b>${mName(team[0])}</b> und <b>${mName(team[1])}</b>!`+
       (W2?`<br>${W2.icon} ${W2.name}.`:''));
-    const dieser=state.battle;
-    setTimeout(()=>{if(state.battle===dieser&&!dieser.over&&!dieser.busy&&!dieser.orders.length)startSelection();},1200);
+    nextBattleStep(startSelection,1200);
   }else{
     setMsg((rematch?tr.name+': "Nochmal!"':tr.intro)+`<br>${tr.name} schickt <b>${mName(state.battle.enemy())}</b>!`+
       (W2?`<br>${W2.icon} ${W2.name}.`:''));
@@ -4212,11 +4643,25 @@ function startTrainerBattle(tr,rematch){
 }
 function ensureLead(){if(!lead()||lead().hp<=0){const i=state.team.findIndex(m=>m.hp>0);if(i>=0)state.leadIdx=i;}}
 
+// Genau ein Timer darf dem aktuellen Kampf die Eingabe zurückgeben.
+function nextBattleStep(fn,delay){
+  const b=state.battle;
+  if(!b||b.over||b.busy)return;
+  b.busy=true;setActions('none');
+  clearTimeout(b.stepTimer);
+  const ticket={};
+  b.stepTicket=ticket;
+  b.stepTimer=setTimeout(()=>{
+    if(state.battle!==b||b.over||b.stepTicket!==ticket||state.mode!=='battle')return;
+    b.stepTicket=null;b.busy=false;fn();
+  },delay);
+}
 function setActions(mode){
   $('actionMain').classList.toggle('hidden',mode!=='main');
   $('actionContinue').classList.toggle('hidden',mode!=='continue');
   $('actionSub').classList.toggle('hidden',mode!=='sub');
   if(mode==='main')renderActions();
+  if(mode==='sub')$('actionSub').scrollTop=0;
 }
 function renderActions(){
   const b=state.battle;if(!b)return;
@@ -4231,6 +4676,7 @@ function renderActions(){
   // Drei Aktionen: Beutel · Team · Flucht (bzw. Auswahl zurück)
   const beutelLeer=Object.keys(state.bag).filter(k=>{
     const it=ITEMS[k];if(!it||state.bag[k]<=0)return false;
+    if(b.double)return ['heal','revive','cure'].includes(it.kind);
     if(it.kind==='held'||it.kind==='scroll'||it.kind==='relic')return false;
     if(it.kind==='ball')return !b.double&&b.kind==='wild';
     return true;
@@ -4329,14 +4775,16 @@ function showSelfInfo(idx){
     w.innerHTML='🔄 '+mName(m)+' einwechseln<span class="mv-sub">kostet diesen Zug</span>';
     w.onclick=()=>{
       if(b.double){
+        if(state.battle!==b||b.busy||b.over)return;
         const slot=b.pSlots.indexOf(state.team.indexOf(selectorMon()));
         if(slot<0||b.pSlots.indexOf(idx)>=0)return;   // zweiter Tipp: steht schon im Einsatz
         b.pSlots[slot]=idx;resetStages(m);m._disp=m.hp;
         b.orders.push({m,move:null,target:null,was:'eingewechselt'});
         setMsg(`Los, <b>${mName(m)}</b>!`);
-        setTimeout(promptNext,600);
+        nextBattleStep(promptNext,600);
       }else{
-        state.leadIdx=idx;resetStages(m);fx.dispP=m.hp;fx.dispXp=m.xp;
+        if(b.busy||b.over||state.battle!==b)return;
+        state.leadIdx=idx;resetStages(m);m._disp=m.hp;fx.dispXp=m.xp;
         doRound({type:'switch',run:async()=>{
           setMsg(`Los, <b>${mName(m)}</b>!`);await readPause();return true;}});
       }
@@ -4356,18 +4804,23 @@ function showSelfInfo(idx){
   setActions('sub');
 }
 function continueTo(fn){
-  setActions('continue');$('btnContinue').disabled=false;
-  $('btnContinue').onclick=async()=>{
-    if(state.pendingEvo&&state.pendingEvo.length){
-      lockActions();
-      await playEvolutions();
-    }
-    fn();
+  const b=state.battle,button=$('btnContinue');
+  b.stepTicket=null;clearTimeout(b.stepTimer);
+  setActions('continue');button.disabled=false;
+  button.onclick=async()=>{
+    if(state.mode!=='battle'||state.battle!==b||!b.over||b.leaving)return;
+    b.leaving=true;button.disabled=true;button.onclick=null;
+    if(state.pendingEvo.length){lockActions();await playEvolutions();}
+    if(state.battle!==b)return;
+    ensureLead();fn();
   };
 }
 // Entwicklungen nach dem Kampf: längere Animation, in Ruhe
+function evolveOnce(m){
+  m.id=DEX[m.id].evo;refreshStats(m);markCaught(m.id);restoreAP(m);
+}
 async function playEvolutions(){
-  const liste=state.pendingEvo.slice();state.pendingEvo=[];
+  const liste=state.pendingEvo.slice();
   for(const p of liste){
     while(canEvolve(p)){
       const old=mName(p);
@@ -4379,15 +4832,18 @@ async function playEvolutions(){
         p._shake=3+i*.7;
         await wait(230);
       }
-      p.id=DEX[p.id].evo;refreshStats(p);markCaught(p.id);
-      p.ap=apFor(p.moves);
+      evolveOnce(p);p._shake=0;
+      saveGame(true);
       for(let i=0;i<3;i++){fx.flash=1;fx.flashCol='255,255,255';await wait(180);}
       p._disp=p.hp;fx.texts.push({x:KAMPF.p.x,y:KAMPF.p.y-KAMPF.p.g,txt:'★',col:'#f0d240',life:1.6,size:26});
       setMsg(`🎉 <b>${old}</b> hat sich zu <b>${mName(p)}</b> entwickelt!<br>`+
         `<span style="opacity:.85">KP ${p.maxHp} · ANG ${p.atk} · VER ${p.def} · INI ${p.spd}</span>`);
       await readPause(900);
     }
+    state.pendingEvo=state.pendingEvo.filter(m=>m!==p);
   }
+  fx.evo=null;
+  saveGame(true);
 }
 function lockActions(){setActions('continue');$('btnContinue').disabled=true;}
 
@@ -4421,7 +4877,12 @@ function surviveHit(m){
 const effTxt=m=>m>1?' Sehr effektiv!':m<1?' Nicht sehr effektiv...':'';
 
 const VERZWEIFLER={name:'Verzweifler',type:'Normal',power:12,kind:'dmg',acc:100};
-async function applyMove(att,def,move,attIsPlayer,slot){
+// Haben alle, die gerade kämpfen, keine AP mehr, würde Regeneration den Kampf nie enden lassen.
+// Dann erholt sich niemand mehr, und jeder Verzweifler zieht mindestens ein Zehntel der KP ab.
+function alleOhneAP(){
+  return activesList().every(m=>!m||m.hp<=0||m.moves.every((id,i)=>apOf(m,i)<=0));
+}
+async function applyMove(att,def,move,attIsPlayer,slot,followUp=false){
   const an=mName(att);
   // AP abziehen
   if(slot!=null&&att.ap&&att.ap[slot]!=null){
@@ -4429,11 +4890,11 @@ async function applyMove(att,def,move,attIsPlayer,slot){
     else att.ap[slot]--;
   }
   // Frost/Lähmung: Zug verlieren?
-  if(att.status==='frost'){
+  if(!followUp&&att.status==='frost'){
     if(Math.random()<.3){setMsg(`<b>${an}</b> ist eingefroren und kann sich nicht bewegen!`);await readPause();return{skipped:true};}
     if(Math.random()<.35){att.status=null;setMsg(`<b>${an}</b> ist aufgetaut!`);await readPause();}
   }
-  if(att.status==='laehmung'&&Math.random()<.25){
+  if(!followUp&&att.status==='laehmung'&&Math.random()<.25){
     setMsg(`<b>${an}</b> ist gelähmt und kann nicht angreifen!`);await readPause();return{skipped:true};
   }
   if(move.power>0&&hasAbil(def,'schwebe')&&Math.random()<.25){
@@ -4469,15 +4930,16 @@ async function applyMove(att,def,move,attIsPlayer,slot){
   if(move.kind==='status'){
     if(!canStatus(def)){txt+=hasAbil(def,'felsenfest')
       ?`<br>${mName(def)} ist felsenfest – kein Effekt!`:`<br>Es zeigt keine Wirkung.`;}
-    else if(Math.random()<move.chance){def.status=move.status;def.statusTurns=0;
+    else{def.status=move.status;def.statusTurns=0;
       txt+=`<br>${mName(def)} erleidet ${STATUS[move.status].name}! ${STATUS[move.status].icon}`;}
-    else txt+='<br>Es hat nicht gewirkt!';
+
     setMsg(txt);drawBattle();await readPause();return{};
   }
   // Schadensattacke
-  const{dmg,mult,crit}=calcDamage(att,move,def);
+  let{dmg,mult,crit}=calcDamage(att,move,def);
+  if(move===VERZWEIFLER&&alleOhneAP())dmg=Math.max(dmg,Math.ceil(def.maxHp/10));
   def._wasFull=(def.hp>=def.maxHp);
-  def.hp-=dmg;
+  def.hp=Math.max(0,def.hp-dmg);
   fxHit(def,dmg,crit?3:mult);
   if(crit)txt+=' <b>Volltreffer!</b>';
   txt+=effTxt(mult);
@@ -4489,7 +4951,7 @@ async function applyMove(att,def,move,attIsPlayer,slot){
   }
   // Fähigkeiten des Getroffenen
   if(hasAbil(def,'dornenpanzer')&&def.hp>0){
-    const back=Math.max(1,Math.floor(dmg*.12));att.hp-=back;
+    const back=Math.max(1,Math.floor(dmg*.12));att.hp=Math.max(0,att.hp-back);
     fxHit(att,back,1);txt+=`<br>Dornenpanzer verletzt ${an} um ${back} KP!`;
   }
   if(hasAbil(def,'statik')&&canStatus(att)&&Math.random()<.3){
@@ -4565,7 +5027,7 @@ async function statusTick(list){
   for(const m of list){
     if(!m||m.hp<=0||!m.status)continue;
     if(m.status==='brand'||m.status==='gift'){
-      const d=Math.max(1,Math.floor(m.maxHp/(m.status==='brand'?8:7)));
+      const d=Math.min(m.hp,Math.max(1,Math.floor(m.maxHp/(m.status==='brand'?8:7))));
       m.hp-=d;
       const fp=fxPos(m);
       fx.texts.push({x:fp.x,y:fp.y,txt:'-'+d,col:STATUS[m.status].color,life:1.1,size:12});
@@ -4583,7 +5045,7 @@ async function endOfTurn(){
     if(hasAbil(m,'regenerator'))pct+=.06;
     if(hasAbil(m,'lebenskraft'))pct+=.09;
     if(heldEffect(m)==='regen')pct+=.07;
-    if(pct>0&&m.hp<m.maxHp){
+    if(pct>0&&m.hp<m.maxHp&&!alleOhneAP()){
       const h=Math.min(m.maxHp-m.hp,Math.max(1,Math.floor(m.maxHp*pct)));
       m.hp+=h;fxGain(m,h);
       setMsg(`<b>${mName(m)}</b> erholt sich um ${h} KP.`);
@@ -4616,6 +5078,7 @@ async function doRound(action){
       if(!healed){
         const e2=b.enemy(),ei=aiChooseIdx(e2,lead());
         await applyMove(e2,lead(),mMoves(e2)[ei]||VERZWEIFLER,false,ei);
+        if(b.enemy().hp<=0)return enemyFaint();
         if(lead().hp<=0)return playerFaint();
       }
     }
@@ -4638,12 +5101,14 @@ async function doRound(action){
       const r=await applyMove(lead(),b.enemy(),step[1],true,step[2]);
       if(r&&r.switchAfter)switchOffer=true;
       if(b.enemy().hp<=0)return enemyFaint();
+      if(lead().hp<=0)return playerFaint();
     }else{
       if(b.enemy().hp<=0)continue;
       const healed=await bossMayHeal(b.enemy());
       if(!healed){
         const e2=b.enemy(),ei=aiChooseIdx(e2,lead());
         await applyMove(e2,lead(),mMoves(e2)[ei]||VERZWEIFLER,false,ei);
+        if(b.enemy().hp<=0)return enemyFaint();
         if(lead().hp<=0)return playerFaint();
       }
     }
@@ -4655,7 +5120,7 @@ async function doRound(action){
   if(b.shy&&b.rounds>=2&&!b.over){
     b.over=true;
     setMsg(`Das scheue <b>${mName(b.enemy())}</b> ergreift die Flucht!`);
-    await wait(1000);continueTo(enterWorld);return;
+    saveGame(true);await wait(1000);continueTo(enterWorld);return;
   }
   b.busy=false;
   if(switchOffer&&!b.double&&state.team.some((m,i)=>m.hp>0&&i!==state.leadIdx)){
@@ -4667,8 +5132,10 @@ async function doRound(action){
 
 async function enemyFaint(rundeVorbei){
   const b=state.battle;
+  if(!b||b.over)return;
   // Statusschaden des eigenen Kämpfers wird noch abgerechnet, falls die Runde noch lief
   if(!rundeVorbei)await statusTick([lead()]);
+  if(!state.team.some(m=>m.hp>0))return loseBattle();
   const e=b.enemy(),p=lead();
   const xp=Math.floor(e.level*22*(b.kind==='wild'?1:1.4));
   setMsg(`<b>${mName(e)}</b> wurde besiegt!<br>+${xp} Einsicht für ${mName(p)}`);
@@ -4689,6 +5156,7 @@ async function enemyFaint(rundeVorbei){
     if(lead().hp<=0)return playerFaint();
     b.busy=false;setActions('main');return;
   }
+  ensureLead();
   b.over=true;
   if(b.kind!=='wild'){
     trainerWinRewards();
@@ -4722,15 +5190,22 @@ function grantLegendScroll(){
 }
 function scrollForTrainer(tr){
   if(tr.kind!=='boss')return null;
-  if(state.area<7)return BOSS_SCROLL[state.area]||null;
+  if(state.area<7&&tr.key===state.area+'-boss')return BOSS_SCROLL[state.area]||null;
+  if(!/^7-[0-4]$/.test(tr.key))return null;
   const i=parseInt(tr.key.split('-')[1],10);
   return LEAGUE_SCROLL[i]||null;
 }
 function trainerWinRewards(){
   const b=state.battle,tr=b.trainer;
-  const money=Math.floor(tr.lvl*(tr.kind==='boss'?95:tr.kind==='rival'?120:tr.kind==='story'?150:45)*(b.rematch?.6:1)*(b.double?1.4:1));
+  if(b.rewarded||b.enemyTeam.some(m=>m.hp>0))return;
+  b.rewarded=true;
+  const level=Number.isFinite(tr.lvl)?tr.lvl:trainerLevel(tr.team);
+  const rate={boss:95,rival:120,story:150}[tr.kind]||45;
+  const money=Math.floor(level*rate*(b.rematch?6:10)*(b.double?14:10)/100);
   state.money+=money;
   if(!isDone(tr.key))state.defeated.push(tr.key);
+  if(state.loc==='side'&&SIDE_AREAS[state.sideId]?.guardian?.key===tr.key)
+    checkSidePickup(state.px,state.py);
   let txt=`🏅 ${b.rematch?tr.name+': "Wieder verloren!"':tr.win}<br>💰 +${money} Münzen!`;
   if(b.double)txt+=' (Doppelkampf-Bonus)';
   if(tr.kind==='boss'&&state.area<7&&tr.key.endsWith('-boss'))txt+='<br>🚪 Das Tor ist jetzt offen!';
@@ -4764,7 +5239,11 @@ function trainerWinRewards(){
     addItem('schutzstein',1);
     txt+=`<br>🌫️ Nebelläufer Kaspar: "Der hier hat mich schon oft beschützt. Jetzt beschützt er dich."`;
   }
-  if(state.area===7&&bossCleared())txt+='<br><b>Alle Meister besiegt! Geh zum Tor. 🏆</b>';
+  if(tr.key==='7-3'&&leagueFour())state.leagueProof=true;
+  if(tr.key==='7-4'&&arenaCleared(7)&&!state.champion){
+    state.champion=true;state.pendingTitle=true;state.championTeam=rememberTeam(state.team);
+    txt+='<br><b>🏆 Du bist Champion! Weiter zur Ehrung.</b>';
+  }
   setMsg(txt);
 }
 // Ist die Halle eines Gebiets bezwungen, entfällt dort das Level-Limit (bis zum
@@ -4791,14 +5270,11 @@ function shareXp(xp,active,only){
       const need=m.xpNext-m.xp;
       if(rest<need){m.xp+=rest;rest=0;break;}
       rest-=need;m.level++;m.xp=0;m.xpNext=m.level*45;ups++;
-      const before=m.maxHp,warOhnmaechtig=m.hp<=0;
       refreshStats(m);
-      if(warOhnmaechtig)m.hp=0;                       // bleibt erschöpft
-      else m.hp=Math.min(m.maxHp,m.hp+Math.max(0,m.maxHp-before));
       // Attacken automatisch lernen, solange Platz ist
       (LEARNSETS[FAMILY_OF[m.id]]||[]).forEach(pair=>{
         if(pair[0]===m.level&&m.moves.indexOf(pair[1])<0){
-          if(m.moves.length<4){m.moves.push(pair[1]);m.ap=apFor(m.moves);
+          if(m.moves.length<4){m.moves.push(pair[1]);m.ap.push(moveAP(MOVES[pair[1]]));
             gelernt.push(mName(m)+' → '+MOVES[pair[1]].name);}
           else offen.push({mon:m,move:pair[1]});   // volle Liste: später im Menü
         }
@@ -4876,7 +5352,7 @@ function askReplace(p,newId){
       btn.onclick=async()=>{
         const sicher=await confirmBox(
           `<b>${mo.name}</b> vergessen und <b>${neu.name}</b> erlernen?`,'✓ Ja, tauschen','◀ Doch nicht');
-        if(sicher){p.moves[i]=newId;p.ap=apFor(p.moves);res(mo.name);}
+        if(sicher){p.moves[i]=newId;p.ap[i]=moveAP(neu);res(mo.name);}
         else askReplace(p,newId).then(res);
       };
       g.appendChild(btn);
@@ -4897,7 +5373,7 @@ async function learnAtLevel(p){
     if(pair[0]!==p.level)continue;
     const id=pair[1];if(p.moves.indexOf(id)>=0)continue;
     if(p.moves.length<4){
-      p.moves.push(id);p.ap=apFor(p.moves);
+      p.moves.push(id);p.ap.push(moveAP(MOVES[id]));
       const nm=MOVES[id];
       setMsg(`✨ <b>${mName(p)}</b> erlernt <b>${nm.name}</b>!<br>`+
         `<span class="badge" style="background:${TYPE_COLORS[nm.type]}">${nm.type}</span> `+
@@ -4922,11 +5398,13 @@ function selectorMon(){
 }
 function startSelection(){
   const b=state.battle;
+  if(!b||!b.double||b.busy||b.over)return;
   b.orders=[];
   promptNext();
 }
 function promptNext(){
   const b=state.battle;
+  if(!b||!b.double||b.busy||b.over)return;
   const m=selectorMon();
   if(!m){doRoundDouble();return;}
   const zuletzt=b.orders[b.orders.length-1];   // Items und Wechsel haben keine Attacke
@@ -4939,16 +5417,16 @@ function promptNext(){
 // letzte Auswahl zurücknehmen
 function undoOrder(){
   const b=state.battle;
-  if(!b||!b.double||!b.orders||!b.orders.length)return;
-  if(!b.orders[b.orders.length-1].move){setMsg('Item und Wechsel lassen sich nicht zurücknehmen.');setTimeout(promptNext,900);return;}
+  if(!b||!b.double||b.busy||b.over||!b.orders||!b.orders.length)return;
+  if(!b.orders[b.orders.length-1].move){setMsg('Item und Wechsel lassen sich nicht zurücknehmen.');nextBattleStep(promptNext,900);return;}
   const weg=b.orders.pop();
   setMsg(`Auswahl von <b>${mName(weg.m)}</b> zurückgenommen.`);
-  setTimeout(promptNext,500);
+  nextBattleStep(promptNext,500);
 }
 function chooseDoubleMove(i){
   const b=state.battle,m=selectorMon();
-  if(!m)return;
-  const mv=mMoves(m)[i];if(!mv)return;
+  if(!m||b.busy||b.over)return;
+  const mv=apOf(m,i)<=0?VERZWEIFLER:mMoves(m)[i];if(!mv)return;
   const foes=eActive().filter(x=>x.hp>0);
   if(foes.length===0)return;
   if(mv.hitsAll||foes.length===1){b.orders.push({m,move:mv,target:foes.length===1?foes[0]:null,slot:i});promptNext();return;}
@@ -4958,7 +5436,7 @@ function chooseDoubleMove(i){
     const btn=document.createElement('button');
     btn.innerHTML=mName(f)+'<span class="mv-sub">Lv'+f.level+' · '+Math.max(0,f.hp)+'/'+f.maxHp+' KP</span>';
     btn.style.background=TYPE_COLORS[mType(f)];btn.style.boxShadow='0 3px 0 rgba(0,0,0,.32)';
-    btn.onclick=()=>{b.orders.push({m,move:mv,target:f,slot:i});promptNext();};
+    btn.onclick=()=>{if(b.busy||b.over||selectorMon()!==m)return;b.orders.push({m,move:mv,target:f,slot:i});promptNext();};
     g.appendChild(btn);
   });
   const c=document.createElement('button');c.className='secondary span2';c.textContent='◀ Andere Attacke';
@@ -4998,14 +5476,14 @@ function showBagDoubleTarget(k){
   else passend=[];
   if(!passend.length){
     setMsg(it.kind==='heal'?'Niemand im Team ist verletzt.':it.kind==='cure'?'Niemand hat ein Statusproblem.':'Kein Gefährte ist erschöpft.');
-    setTimeout(()=>showBagDouble(),900);return;
+    nextBattleStep(()=>showBagDouble(),900);return;
   }
   setMsg(`<b>${it.name}</b> bei wem einsetzen?`);
   passend.forEach(({mm})=>{
     const btn=document.createElement('button');
     btn.innerHTML=mName(mm)+'<span class="mv-sub">'+Math.max(0,mm.hp)+'/'+mm.maxHp+' KP '+statusIcon(mm)+'</span>';
     btn.onclick=()=>{
-      if(selectorMon()!==m)return;   // zweiter Tipp: der Zug ist schon vergeben
+      if(state.battle!==b||b.busy||b.over||selectorMon()!==m||!(state.bag[k]>0))return;   // zweiter Tipp: der Zug ist schon vergeben
       if(it.kind==='heal'){
         const h=Math.min(it.amount,mm.maxHp-mm.hp);
         mm.hp+=h;fxGain(mm,h);useItemCount(k);
@@ -5017,8 +5495,8 @@ function showBagDoubleTarget(k){
         mm.hp=Math.floor(mm.maxHp/2);mm._disp=mm.hp;useItemCount(k);
         setMsg(`<b>${mName(mm)}</b> wurde wiederbelebt!`);
       }
-      b.orders.push({m,move:null,target:null});
-      setTimeout(promptNext,700);
+      b.orders.push({m,move:null,target:null,was:it.name});
+      nextBattleStep(promptNext,700);
     };
     g.appendChild(btn);
   });
@@ -5038,6 +5516,8 @@ function aiTarget(e,foes){
 }
 async function resolveFaints(){
   const b=state.battle;
+  if(!b||b.over)return true;
+  if(!state.team.some(m=>m.hp>0)){await loseBattle();return true;}
   // Gegner ersetzen
   for(let sIdx=0;sIdx<b.eSlots.length;sIdx++){
     const i=b.eSlots[sIdx];
@@ -5072,7 +5552,7 @@ async function resolveFaints(){
       setMsg(`${b.trainer.name} schickt <b>${mName(nm)}</b>!`);await readPause();
     }else b.eSlots[sIdx]=null;
   }
-  if(b.eSlots.every(i=>i==null)){
+  if(!b.enemyTeam.some(m=>m.hp>0)){
     b.over=true;trainerWinRewards();saveGame(true);continueTo(enterWorld);return true;
   }
   // Eigene ersetzen
@@ -5099,19 +5579,14 @@ async function resolveFaints(){
     setMsg(`Los, <b>${mName(state.team[b.pSlots[sIdx]])}</b>!`);await wait(600);
   }
   if(b.pSlots.every(i=>i==null)){
-    b.over=true;
-    setMsg('Deine ganze Gefährten-Riege ist erschöpft... Du wachst im Rasthaus auf.');
-    healAll();
-    state.loc='stadt';state.px=CITY_DEFS[state.area].doorH[0];state.py=CITY_DEFS[state.area].doorH[1]+1;
-    const lost=Math.floor(state.money*.15);state.money-=lost;
-    await wait(900);
-    setMsg(`Dein Team wurde geheilt. (💰 -${lost} Münzen für die Pflege)`);
-    saveGame(true);continueTo(enterWorld);return true;
+    await loseBattle();return true;
   }
   return false;
 }
 async function doRoundDouble(){
   const b=state.battle;
+  if(!b||!b.double||b.over||b.busy||selectorMon())return;
+  b.rounds=(b.rounds||0)+1;
   b.busy=true;lockActions();
   const acts=b.orders.filter(o=>o.m&&o.m.hp>0&&o.move)
     .map(o=>({att:o.m,move:o.move,target:o.target,side:'p',slot:o.slot}));
@@ -5134,6 +5609,8 @@ async function doRoundDouble(){
   for(const a of acts){
     if(b.over)return;
     if(a.att.hp<=0)continue;
+    // Ersatz vor der Zielauswahl: Ohne AP gibt es niemals einen Flächentreffer.
+    if(a.slot!=null&&apOf(a.att,a.slot)<=0)a.move=VERZWEIFLER;
     if(a.move.hitsAll){
       const foes=(a.side==='p'?eActive():pActive()).filter(m=>m.hp>0);
       if(!foes.length)continue;
@@ -5142,8 +5619,9 @@ async function doRoundDouble(){
       let sl=a.slot;   // AP nur einmal abziehen, nicht je Ziel
       for(const f of foes){
         if(a.att.hp<=0)break;
-        await applyMove(a.att,f,mv,a.side==='p',sl);sl=null;
+        const result=await applyMove(a.att,f,mv,a.side==='p',sl,sl===null);sl=null;
         if(await resolveFaints())return;
+        if(result?.skipped)break;
       }
       continue;
     }
@@ -5163,19 +5641,37 @@ async function doRoundDouble(){
   startSelection();
 }
 
+function positionAtInn(){
+  const door=state.loc==='protown'?[6,5]:CITY_DEFS[state.area].doorH;
+  state.px=door[0];state.py=door[1]+1;
+}
+function returnToInn(charge=true){
+  const early=state.loc==='protown'||state.loc==='proroute'||state.sideId==='bindungswiese';
+  const reset=inLeague()&&resetLeagueRun();
+  state.loc=early?'protown':'stadt';state.sideId=null;
+  state.arenaPuzzle=null;arenaGateOpen=false;trainerCache=null;
+  if(!early&&!state.citiesVisited.includes(state.area))state.citiesVisited.push(state.area);
+  healAll();positionAtInn();ensureLead();
+  const lost=charge?Math.floor(state.money*.15):0;
+  state.money-=lost;
+  return {lost,reset};
+}
+async function loseBattle(){
+  const b=state.battle;
+  if(b.over)return;
+  b.over=true;
+  const {lost,reset}=returnToInn();
+  saveGame(true);
+  setMsg('Dein Team ist erschöpft. Du wachst im Rasthaus von '+locName()+' auf.');
+  await wait(900);
+  setMsg('Dein Team ist wieder fit. Pflege: −'+lost+' Münzen.'+
+    (reset?'<br>Beim nächsten Versuch beginnt die Liga-Serie von vorn.':''));
+  continueTo(enterWorld);
+}
 async function playerFaint(){
   const b=state.battle;
   setMsg(`<b>${mName(lead())}</b> ist erschöpft!`);drawBattle();await readPause();
-  if(state.team.filter(m=>m.hp>0).length===0){
-    setMsg('Deine ganze Gefährten-Riege ist erschöpft... Du wachst im Rasthaus auf.');
-    healAll();
-    state.loc='stadt';state.px=CITY_DEFS[state.area].doorH[0];state.py=CITY_DEFS[state.area].doorH[1]+1;
-    const lost=Math.floor(state.money*.15);state.money-=lost;
-    b.over=true;
-    await wait(600);
-    setMsg(`Dein Team wurde geheilt. (💰 -${lost} Münzen für die Pflege)`);
-    saveGame(true);continueTo(enterWorld);return;
-  }
+  if(!state.team.some(m=>m.hp>0))return loseBattle();
   showSwitch(true);
 }
 
@@ -5211,7 +5707,7 @@ function showMoves(){
     : `Welche Attacke soll <b>${mName(p)}</b> einsetzen?`);
   // Ohne AP bleibt der Verzweifler (applyMove setzt ihn ein), sonst säße man im Trainerkampf fest
   const leer=mv.every((m,i)=>apOf(p,i)<=0);
-  if(leer)setMsg(`<b>${mName(p)}</b> hat keine AP mehr und kann nur noch verzweifelt angreifen.`);
+  if(leer)setMsg(`<b>${mName(p)}</b> hat keine AP mehr und kann nur noch verzweifelt angreifen.`+(alleOhneAP()?' Auch dein Gegner ist am Ende. Niemand erholt sich mehr.':''));
   mv.forEach((m,i)=>{
     const ap=apOf(p,i),apMax=maxAPof(p,i),acc=moveAcc(m);
     const btn=document.createElement('button');
@@ -5235,10 +5731,10 @@ function showMoves(){
 function showBag(inBattle){
   const b=state.battle;
   const g=$('actionSub');g.innerHTML='';
-  const fangbar=b&&b.kind==='wild'&&!b.double&&
-    !(state.team.length>=6&&state.box.length>=30);
+  const fangbar=b&&b.kind==='wild'&&!b.double;
   const keys=Object.keys(state.bag).filter(k=>{
     const it=ITEMS[k];if(!it||state.bag[k]<=0)return false;
+    if(b.double)return ['heal','revive','cure'].includes(it.kind);
     if(it.kind==='held'||it.kind==='scroll'||it.kind==='relic')return false;
     if(it.kind==='ball')return fangbar;
     return true;
@@ -5267,7 +5763,7 @@ function useItem(k){
       it.kind==='heal' ? (x.m.hp>0&&x.m.hp<x.m.maxHp) : (x.m.hp>0&&x.m.status));
     if(!passend.length){
       setMsg(it.kind==='heal'?'Niemand im Team ist verletzt.':'Niemand hat ein Statusproblem.');
-      setTimeout(()=>showBag(true),900);return;
+      nextBattleStep(()=>showBag(true),900);return;
     }
     setMsg(`<b>${it.name}</b> bei wem einsetzen?`);
     passend.forEach(({m})=>{
@@ -5293,7 +5789,7 @@ function useItem(k){
   if(it.kind==='revive'){
     const g=$('actionSub');g.innerHTML='';
     const fainted=state.team.map((m,i)=>({m,i})).filter(x=>x.m.hp<=0);
-    if(!fainted.length){setMsg('Kein Gefährte ist erschöpft.');setTimeout(()=>showBag(true),900);return;}
+    if(!fainted.length){setMsg('Kein Gefährte ist erschöpft.');nextBattleStep(()=>showBag(true),900);return;}
     fainted.forEach(({m,i})=>{
       const b=document.createElement('button');b.textContent=mName(m)+' Lv'+m.level;
       b.onclick=()=>doRound({type:'item',run:async()=>{
@@ -5301,14 +5797,16 @@ function useItem(k){
         setMsg(`<b>${mName(m)}</b> wurde wiederbelebt!`);await wait(900);return true;}});
       g.appendChild(b);
     });
-    setMsg('Welches Monster wiederbeleben?');setActions('sub');return;
+    const back=document.createElement('button');back.className='secondary span2';back.textContent='◀ Zurück';
+    back.onclick=()=>showBag(true);g.appendChild(back);
+    setMsg('Welchen Gefährten möchtest du wiederbeleben?');setActions('sub');return;
   }
   if(it.kind==='levelmax'){
     const g=$('actionSub');g.innerHTML='';
     const cap=effectiveCap();
     const passend=state.team.map((m,i)=>({m,i})).filter(x=>x.m.level<cap);
     if(!passend.length){
-      setMsg('Alle Gefährten sind schon auf dem aktuellen Level-Limit.');setTimeout(()=>showBag(true),900);return;
+      setMsg('Alle Gefährten sind schon auf dem aktuellen Level-Limit.');nextBattleStep(()=>showBag(true),900);return;
     }
     setMsg(`<b>${it.name}</b> bei wem einsetzen?`);
     passend.forEach(({m})=>{
@@ -5342,7 +5840,7 @@ function useItem(k){
     const g=$('actionSub');g.innerHTML='';
     const passend=state.team.map((m,i)=>({m,i})).filter(x=>x.m.hp>0&&mMoves(x.m).some((mv,mi)=>apOf(x.m,mi)<maxAPof(x.m,mi)));
     if(!passend.length){
-      setMsg('Bei niemandem fehlt gerade AP.');setTimeout(()=>showBag(true),900);return;
+      setMsg('Bei niemandem fehlt gerade AP.');nextBattleStep(()=>showBag(true),900);return;
     }
     setMsg(`<b>${it.name}</b> bei wem einsetzen?`);
     passend.forEach(({m})=>{
@@ -5431,7 +5929,7 @@ function tryCatch(ballKey){
 function tryFlee(){
   doRound({type:'flee',run:async()=>{
     const b=state.battle;
-    if(Math.random()<.85){setMsg('Du bist entkommen!');b.over=true;await wait(600);continueTo(enterWorld);return false;}
+    if(Math.random()<.85){setMsg('Du bist entkommen!');b.over=true;saveGame(true);await wait(600);continueTo(enterWorld);return false;}
     setMsg('Flucht gescheitert!');await wait(700);return true;
   }});
 }
@@ -5498,7 +5996,7 @@ function renderDetail(){
   const col=pct<=.2?'#d95b43':pct<=.5?'#e8b93c':'#5aa464';
   const xp=Math.min(1,m.xp/m.xpNext);
   const ab=abilOf(m),dx=DEX[m.id];
-  const evo=dx.evo?`Entwickelt sich ab Lv.${dx.evoLvl}`:'Voll entwickelt';
+  const evo=dx.evoItem?'Entwicklung mit '+ITEMS[dx.evoItem].name:dx.evo?`Entwickelt sich ab Lv.${dx.evoLvl}`:'Voll entwickelt';
   box.innerHTML=
     `<div class="dtop"><div id="detSprite"></div><div style="flex:1">
       <b style="font-size:13px">${mName(m)}</b> ${typeBadges(m)}<br>
@@ -5543,13 +6041,13 @@ function renderDetail(){
   const nSave=document.createElement('button');nSave.textContent='✏️ Übernehmen';
   nSave.onclick=()=>{
     const v=Array.from(($('nickInput').value||'').replace(/[<>&]/g,'').trim()).slice(0,12).join('');
-    m.nick=v||null;
+    m.nick=v||null;saveGame(true);
     renderDetail();
     saveStatus(v?'✏️ Heißt jetzt '+v+'.':'✏️ Wieder '+artName(m)+'.');
   };
   ng.appendChild(nSave);
   const nReset=document.createElement('button');nReset.textContent='Zurücksetzen';nReset.className='secondary';
-  nReset.onclick=()=>{m.nick=null;renderDetail();saveStatus('✏️ Wieder '+artName(m)+'.');};
+  nReset.onclick=()=>{m.nick=null;saveGame(true);renderDetail();saveStatus('✏️ Wieder '+artName(m)+'.');};
   ng.appendChild(nReset);
   list.appendChild(ng);
 
@@ -5557,17 +6055,19 @@ function renderDetail(){
   if(inTeam){
     if(d.idx!==state.leadIdx&&m.hp>0){
       const b=document.createElement('button');b.textContent='⭐ Anführer';
-      b.onclick=()=>{state.leadIdx=d.idx;renderDetail();};g.appendChild(b);
+      b.onclick=()=>{state.leadIdx=d.idx;saveGame(true);renderDetail();};g.appendChild(b);
     }
     const bi=document.createElement('button');bi.textContent='🎽 Tragitem';bi.className='secondary';
     bi.onclick=()=>{state._equip=d.idx;renderMenu();};g.appendChild(bi);
     if(state.team.length>1){
       const bb=document.createElement('button');bb.textContent='📦 In die Box';bb.className='secondary';
+      bb.disabled=m.hp>0&&!state.team.some(other=>other!==m&&other.hp>0);
+      if(bb.disabled)bb.textContent='Ein fitter Gefährte muss bleiben';
       bb.onclick=()=>{
         const mon=state.team.splice(d.idx,1)[0];state.box.push(mon);
         if(d.idx<state.leadIdx)state.leadIdx--;
         if(state.leadIdx>=state.team.length)state.leadIdx=state.team.length-1;
-        state._detail=null;state._tab='team';renderMenu();
+        state._detail=null;state._tab='team';ensureLead();saveGame(true);renderMenu();
         saveStatus('📦 '+mName(mon)+' in die Box gelegt.');
       };g.appendChild(bb);
     }
@@ -5576,7 +6076,7 @@ function renderDetail(){
     bt.disabled=state.team.length>=6;
     bt.onclick=()=>{
       const mon=state.box.splice(d.idx,1)[0];state.team.push(mon);
-      state._detail=null;state._tab='team';renderMenu();
+      state._detail=null;state._tab='team';ensureLead();saveGame(true);renderMenu();
       saveStatus('✓ '+mName(mon)+' ist jetzt im Team!');
     };g.appendChild(bt);
   }
@@ -5607,7 +6107,10 @@ function renderEquip(){
     r.onclick=()=>{
       if(m.held)addItem(m.held,1);
       useItemCount(k);m.held=k;state._equip=null;
-      renderMenu();saveStatus('🎽 '+mName(m)+' trägt jetzt '+ITEMS[k].name+'.');
+      const old=artName(m),evolves=DEX[m.id].evoItem===k&&canEvolve(m);
+      if(evolves)evolveOnce(m);
+      saveGame(true);renderMenu();
+      saveStatus(evolves?'✨ '+old+' entwickelt sich zu '+artName(m)+'!':'🎽 '+mName(m)+' trägt jetzt '+ITEMS[k].name+'.');
     };
     list.appendChild(r);
   });
@@ -5615,7 +6118,7 @@ function renderEquip(){
   if(m.held){
     const off=document.createElement('button');off.textContent='Ablegen';off.className='secondary';
     off.onclick=()=>{addItem(m.held,1);const n=ITEMS[m.held].name;m.held=null;state._equip=null;
-      renderMenu();saveStatus('🎽 '+n+' zurück in den Beutel.');};
+      saveGame(true);renderMenu();saveStatus('🎽 '+n+' zurück in den Beutel.');};
     g.appendChild(off);
   }
   const c=document.createElement('button');c.textContent='◀ Zurück';c.className='secondary';
@@ -5624,12 +6127,50 @@ function renderEquip(){
 }
 
 // ---- Hauptmenü ----
+function apMenu(list,key,member=null){
+  list.innerHTML='';list.scrollTop=0;
+  const item=ITEMS[key],head=document.createElement('div');
+  head.className='sect';head.textContent=item.name+' · '+(member?mName(member):'Für wen?');
+  list.appendChild(head);
+  const spend=(m,i)=>{
+    if(!state.bag[key]||state._useItem!==key)return;
+    if(i==null)restoreAP(m);
+    else m.ap[i]=maxAPof(m,i);
+    useItemCount(key);state._useItem=null;
+    saveGame(true);renderMenu();
+    saveStatus('✓ '+mName(m)+' · '+(i==null?'Alle Attacken':MOVES[m.moves[i]].name)+' wieder einsatzbereit.');
+  };
+  if(member){
+    mMoves(member).forEach((mv,i)=>{
+      const btn=document.createElement('button');
+      btn.className='ap-choice';
+      btn.textContent=mv.name+' · '+apOf(member,i)+'/'+maxAPof(member,i)+' AP';
+      btn.disabled=apOf(member,i)>=maxAPof(member,i);
+      btn.onclick=()=>spend(member,i);list.appendChild(btn);
+    });
+  }else{
+    for(const m of state.team){
+      const missing=mMoves(m).map((move,i)=>maxAPof(m,i)-apOf(m,i));
+      if(!missing.some(n=>n>0))continue;
+      const {row,cv}=monRow(m,{onClick:()=>item.scope==='all'?spend(m):apMenu(list,key,m)});
+      const info=document.createElement('span');info.className='ap-info';
+      info.textContent='−'+missing.reduce((total,x)=>total+x,0)+' AP';row.appendChild(info);
+      list.appendChild(row);monCanvas(cv,m.id,m.shiny);
+    }
+    if(list.children.length===1)head.textContent='Alle Attacken haben volle AP.';
+  }
+  const back=document.createElement('button');
+  back.className='secondary ap-choice';back.textContent='◀ Zurück';
+  back.onclick=()=>{if(member)return apMenu(list,key);state._useItem=null;renderMenu();};
+  list.appendChild(back);showScreen('team');
+}
 function renderMenu(){
   const A=areaDef(),W=curWeather();
   $('menuHead').innerHTML=
     `<b>${locName()}</b> · Gebiet ${state.area+1}/8${state.champion?' 🏆':''}<br>`+
     `Limit Lv.${effectiveCap()}${W?' · '+W.icon+' '+W.name:''} · 💰 ${state.money}<br>`+
     `Gefährten ${state.team.length}/6 · Box ${state.box.length} · Katalog ${state.caught.length}/${DEX_ORDER.length}`;
+  $('btnLeague').classList.toggle('hidden',!state.champion);
   const tab=state._tab||'team';
   document.querySelectorAll('#menuTabs button').forEach(b=>
     b.classList.toggle('on',b.dataset.tab===tab));
@@ -5646,6 +6187,9 @@ function renderMenu(){
     const hint=document.createElement('div');
     hint.style.cssText='font-size:10px;opacity:.6;margin-top:4px';
     hint.textContent='Antippen für Details, Anführer, Tragitem und Box.';
+    const training=state.team.filter(m=>relearnPool(m).some(id=>MOVES[id].power>=20&&
+      MOVES[id].power>Math.max(...mMoves(m).filter(mv=>mv.type===MOVES[id].type).map(mv=>mv.power),0)));
+    if(training.length)hint.textContent+=' Beim Lehrer im Rasthaus gibt es stärkere Attacken für '+training.map(m=>mName(m)).join(', ')+'.';
     list.appendChild(hint);
   }
   else if(tab==='box'){
@@ -5664,6 +6208,7 @@ function renderMenu(){
     // Anwendung außerhalb des Kampfes
     if(state._useItem){
       const k=state._useItem,it=ITEMS[k];
+      if(it.kind==='ap')return apMenu(list,k);
       const h=document.createElement('div');h.className='sect';
       h.innerHTML=it.name.toUpperCase()+' – bei wem einsetzen?';
       list.appendChild(h);
@@ -5711,7 +6256,7 @@ function renderMenu(){
     const shown={};
     const hinw=document.createElement('div');
     hinw.style.cssText='font-size:10px;opacity:.65;margin-bottom:5px';
-    hinw.textContent='Tränke, Gegenmittel und Beleber lassen sich hier direkt benutzen.';
+    hinw.textContent='Hier kannst du heilen, wiederbeleben und die AP deiner Attacken auffüllen.';
     list.appendChild(hinw);
     [['HEILUNG',['heal','cure','revive']],['AP-AUFFRISCHUNG',['ap']],['BINDUNGSSTEINE',['ball']],['TRAGITEMS',['held']],
      ['SCHRIFTROLLEN',['scroll']],['RELIKTE',['relic']]].forEach(([title,kinds])=>{
@@ -5721,7 +6266,7 @@ function renderMenu(){
       list.appendChild(h);
       ks.forEach(k=>{
         const it=ITEMS[k];
-        const nutzbar=['heal','cure','revive'].indexOf(it.kind)>=0;
+        const nutzbar=['heal','cure','revive','ap'].includes(it.kind);
         const r=document.createElement('div');r.className='row';
         if(!nutzbar)r.style.cursor='default';
         r.innerHTML=`<div class="rn"><b>${it.name}</b> ×${state.bag[k]}<br>
@@ -5771,7 +6316,7 @@ function renderMenu(){
     visited.forEach(a=>{
       const r=document.createElement('div');r.className='row';
       r.innerHTML=`<div class="rn"><b>${CITY_NAMES[a]}</b><br>
-        <span style="opacity:.7;font-size:9px">Gebiet ${a+1}/8</span></div><span>›</span>`;
+        <span style="opacity:.7;font-size:9px">${inLeague()&&!state.champion?'Beendet die Liga-Serie':'Gebiet '+(a+1)+'/8'}</span></div><span>›</span>`;
       r.onclick=()=>{
         gotoLoc('stadt',a,SPAWN_SUED,'🗺️ Schnellreise nach '+CITY_NAMES[a]);
       };
@@ -5781,7 +6326,7 @@ function renderMenu(){
     h2.textContent='BESONDERER ORT';
     const rk=document.createElement('div');rk.className='row';
     rk.innerHTML=`<div class="rn"><b>Der Pfad der Krone</b><br>
-      <span style="opacity:.7;font-size:9px">Direkt zu Hera</span></div><span>›</span>`;
+      <span style="opacity:.7;font-size:9px">Direkt zu Hera${inLeague()&&!state.champion?' · beendet die Liga-Serie':''}</span></div><span>›</span>`;
     rk.onclick=()=>{
       state.sideId='pfad_der_krone';
       gotoLoc('side',7,SIDE_AREAS.pfad_der_krone.spawn,'🗺️ Direkt zum Pfad der Krone.');
@@ -5831,6 +6376,10 @@ function showMenu(){
 }
 document.querySelectorAll('#menuTabs button').forEach(b=>{
   b.addEventListener('click',()=>{
+    if(b.dataset.tab==='liga'){
+      if(state.champion){enterWorld();showCelebration();}
+      return;
+    }
     state._tab=b.dataset.tab;state._detail=null;state._equip=null;
     $('saveStatus').innerHTML='';
     renderMenu();
@@ -5885,7 +6434,7 @@ document.getElementById('btnDexDetailClose').addEventListener('click',()=>{
 
 // ---- Shop ----
 const SHOP_TABS={
-  pflege:{title:'🧪 PFLEGE',sub:'Tränke, Beleber und Gegenmittel',kinds:['heal','cure','revive','levelmax']},
+  pflege:{title:'🧪 PFLEGE',sub:'Tränke, Beleber, Gegenmittel und AP-Auffrischung',kinds:['heal','cure','revive','ap','levelmax']},
   fang:{title:'🔴 BINDUNG',sub:'Steine, um freilebenden Kryptiden dein Bündnis anzubieten',kinds:['ball']},
   ausruest:{title:'🎽 AUSRÜSTUNG',sub:'Tragitems – eines pro Kryptide',kinds:['held']}
 };
@@ -5913,17 +6462,17 @@ function teachMove(m,moveId,cost,scrollKey){
   const learn=()=>{
     if(cost)state.money-=cost;
     if(scrollKey)useItemCount(scrollKey);
-    state._teachAsk=null;renderShop();
+    state._teachAsk=null;saveGame(true);renderShop();
     const el=$('shopNote');
     if(el)el.innerHTML=`✓ <b>${mName(m)}</b> beherrscht jetzt <b>${MOVES[moveId].name}</b>!`;
   };
-  if(m.moves.length<4){m.moves.push(moveId);learn();return;}
+  if(m.moves.length<4){m.moves.push(moveId);m.ap.push(moveAP(MOVES[moveId]));learn();return;}
   state._teachAsk={mon:m,move:moveId,cost:cost,scroll:scrollKey};
   renderShop();
 }
 function openShop(){
   healAll();
-  state.px=CITY_DEFS[state.area].doorH[0];state.py=CITY_DEFS[state.area].doorH[1]+1;
+  positionAtInn();
   state._shopTab='pflege';state._teachMon=null;state._teachAsk=null;
   renderShop();
   showScreen('shop');
@@ -5936,6 +6485,7 @@ function buy(k,n){
     if(state.money<it.price)break;
     state.money-=it.price;addItem(k,1);bought++;
   }
+  if(bought)saveGame(true);
   renderShop();
   const el=$('shopNote');
   if(el)el.innerHTML=bought
@@ -5957,10 +6507,10 @@ function renderTeacher(){
         <span style="opacity:.75"> · ${mo.power?'St.'+mo.power:'Effekt'} · ${moveAcc(mo)}% · AP ${moveAP(mo)}</span>
         <div style="opacity:.8;margin-top:2px">${moveDesc(mo)}</div></div><div class="chev">›</div>`;
       r.onclick=()=>{
-        m.moves[i]=a.move;
+        m.moves[i]=a.move;m.ap[i]=moveAP(MOVES[a.move]);
         if(a.cost)state.money-=a.cost;
         if(a.scroll)useItemCount(a.scroll);
-        state._teachAsk=null;renderShop();
+        state._teachAsk=null;saveGame(true);renderShop();
         const el=$('shopNote');
         if(el)el.innerHTML=`✓ <b>${mName(m)}</b> vergisst <b>${mo.name}</b> und lernt <b>${MOVES[a.move].name}</b>!`;
       };
@@ -6054,7 +6604,7 @@ function renderTeacher(){
 function renderShop(){
   const tab=state._shopTab||'pflege',T=SHOP_TABS[tab];
   $('shopMoney').innerHTML=
-    `<b>⛺ Rasthaus · ${CITY_NAMES[state.area]}</b><br>`+
+    `<b>⛺ Rasthaus · ${locName()}</b><br>`+
     `Dein Team wurde geheilt ✓<br>`+
     `💰 <b>${state.money}</b> Münzen`;
   document.querySelectorAll('#shopTabs button').forEach(b=>
@@ -6112,7 +6662,7 @@ document.querySelectorAll('#shopTabs button').forEach(b=>{
 
 // ============================ NAVIGATION ============================
 $('btnMenu').addEventListener('click',()=>{
-  if(state.mode==='world')showMenu();
+  if(state.mode==='world'&&!dialogAktiv&&!moveLock&&endeBis<=performance.now())showMenu();
   else if(state.mode==='team'||state.mode==='dex'||state.mode==='shop')enterWorld();
 });
 $('btnBackWorld').addEventListener('click',enterWorld);
@@ -6133,14 +6683,13 @@ $('btnCodeCopy').addEventListener('click',async()=>{
 });
 $('btnCodeClose').addEventListener('click',()=>$('codeBox').classList.add('hidden'));
 $('btnCodeLoad').addEventListener('click',()=>{
-  if(fromCode($('codeArea').value)){repairCatalog();showMenu();saveStatus('✓ Spielstand geladen!');}
+  if(fromCode($('codeArea').value))return resumeGame('✓ Spielstand geladen!',true);
   else saveStatus('⚠️ Code ungültig.');
 });
-$('btnTitleCode').addEventListener('click',()=>{$('titleCodeBox').classList.toggle('hidden');$('titleCodeArea').focus();});
+$('btnTitleCode').addEventListener('click',()=>{$('titleCodeBox').classList.remove('hidden');$('titleCodeArea').focus();});
 $('btnTitleCodeCancel').addEventListener('click',()=>$('titleCodeBox').classList.add('hidden'));
 $('btnTitleCodeLoad').addEventListener('click',()=>{
-  if(fromCode($('titleCodeArea').value)){state.healed=false;enterWorld();
-    toast('✓ Spielstand geladen – willkommen zurück in '+areaDef().name+'!',3200);}
+  if(fromCode($('titleCodeArea').value))return resumeGame('✓ Willkommen zurück in '+locName()+'!');
   else $('storageNote').innerHTML='⚠️ Code ungültig – bitte den vollständigen Code einfügen.';
 });
 
@@ -6159,6 +6708,7 @@ function navScreenRoot(){
   return scr;
 }
 function navIsVisible(el){
+  if(el.getClientRects&&!el.getClientRects().length)return false;
   let cur=el;
   while(cur){
     if(cur.classList&&cur.classList.contains('hidden'))return false;
@@ -6174,7 +6724,7 @@ function navButtons(){
   }
   const root=navScreenRoot();
   if(!root)return [];
-  return Array.from(root.querySelectorAll('button')).filter(b=>!b.disabled&&navIsVisible(b));
+  return Array.from(root.querySelectorAll('button,.row,.dexcell:not(.unknown)')).filter(b=>(!b.classList.contains('row')||b.onclick)&&!b.disabled&&navIsVisible(b));
 }
 function navSetFocus(el){
   if(navEl&&navEl!==el)navEl.classList.remove('nav-focus');
@@ -6191,9 +6741,14 @@ function navMove(dir){
 function navConfirm(){
   const items=navButtons();
   if(navEl&&items.includes(navEl)){navEl.click();return;}
+  if(items.length===1){items[0].click();return;}
   if(items.length)navSetFocus(items[0]);
 }
 function navCancel(){
+  if(state.mode==='world'&&endeBis>performance.now()){closeCelebration();return;}
+  if(state.mode==='title'&&!$('titleCodeBox').classList.contains('hidden')){$('btnTitleCodeCancel').click();return;}
+  if(state.mode==='team'&&!$('codeBox').classList.contains('hidden')){$('btnCodeClose').click();return;}
+  if(state.mode==='dex'&&!$('dexDetail').classList.contains('hidden')){$('btnDexDetailClose').click();return;}
   const items=navButtons();
   const back=items.find(b=>(b.textContent||'').trim().startsWith('◀'));
   if(back){back.click();return;}
@@ -6216,6 +6771,9 @@ document.querySelectorAll('.dpad [data-dir]').forEach(btn=>{
 });
 $('btnConfirm').addEventListener('pointerdown',e=>{
   e.preventDefault();
+  if(state.mode==='intro'){finishIntro();return;}
+  if(state.mode==='battle'&&skipFn){skipFn();return;}
+  if(state.mode==='world'&&endeBis>performance.now()){closeCelebration();return;}
   if(state.mode==='world'){
     const npcBox=$('npcBox');
     if(npcBox&&!npcBox.classList.contains('hidden')){$('npcNext').click();return;}
@@ -6232,20 +6790,26 @@ $('btnCancel').addEventListener('pointerdown',e=>{
   navCancel();
 });
 document.addEventListener('keydown',e=>{
+  if(e.target?.matches?.('input,textarea,[contenteditable]')||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(state.mode==='intro'&&['Enter',' ','Escape'].includes(e.key)){e.preventDefault();finishIntro();return;}
   const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'};
   const dd=map[e.key];
   if(dd){
     if(state.mode==='world'){e.preventDefault();movePlayer(DIRS[dd][0],DIRS[dd][1]);}
     else{e.preventDefault();navMove(DIRS[dd][1]!==0?DIRS[dd][1]:DIRS[dd][0]);}
   }
-  if(e.key==='Enter'){e.preventDefault();
+  if(e.key==='Enter'){e.preventDefault();if(e.repeat)return;
+    if(state.mode==='battle'&&skipFn){skipFn();return;}
+    if(state.mode==='world'&&endeBis>performance.now()){closeCelebration();return;}
     if(state.mode==='world'){
       const npcBox=$('npcBox');
       if(npcBox&&!npcBox.classList.contains('hidden'))$('npcNext').click();
+      else if(!moveLock&&!dialogAktiv)movePlayer(...(state.facing||[0,1]));
     }else navConfirm();
   }
   if(e.key==='Escape'||e.key==='m'){
-    if(state.mode==='world')showMenu();
+    if(state.mode==='world'){if(dialogAktiv)navCancel();else if(!moveLock&&endeBis<=performance.now())showMenu();}
+    else if(e.key==='Escape')navCancel();
     else if(state.mode!=='battle'&&state.mode!=='title'&&state.mode!=='intro')enterWorld();
   }
 });
