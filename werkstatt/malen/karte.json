@@ -1,0 +1,257 @@
+{
+ "rows": [
+  "TTTTTTTTTTTTTTTTTTTTTT",
+  "T.........NN.........T",
+  "T.........PP.........T",
+  "T..BBBBB..PP...BBBBB.T",
+  "T..BBBBB..PP...BBBBB.T",
+  "T..BBHBB..PP...BABBB.T",
+  "T....PP...PP....PP...T",
+  "T....PP...PP....PP...T",
+  "T...UPP...PP....PU...T",
+  "T....PP...PP....PP...T",
+  "T.PPPPPPPPPPPPPPPPPPPT",
+  "T.PPPPPPPPPPPPPPPPPP.T",
+  "T.WWWWWWWWKKWWWWWWWW.T",
+  "T.........PP.........T",
+  "T.....M..MPPM..M.....T",
+  "T..U......PP......U..T",
+  "T.........SS.........T",
+  "TTTTTTTTTTTTTTTTTTTTTT"
+ ],
+ "city": {
+  "rows": [
+   "TTTTTTTTTTTTTTTTTTTTTT",
+   "T.........NN.........T",
+   "T.........PP.........T",
+   "T..BBBBB..PP...BBBBB.T",
+   "T..BBBBB..PP...BBBBB.T",
+   "T..BBHBB..PP...BABBB.T",
+   "T....PP...PP....PP...T",
+   "T....PP...PP....PP...T",
+   "T...UPP...PP....PU...T",
+   "T....PP...PP....PP...T",
+   "T.PPPPPPPPPPPPPPPPPPPT",
+   "T.PPPPPPPPPPPPPPPPPP.T",
+   "T.WWWWWWWWKKWWWWWWWW.T",
+   "T.........PP.........T",
+   "T.....M..MPPM..M.....T",
+   "T..U......PP......U..T",
+   "T.........SS.........T",
+   "TTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "doorH": [
+   5,
+   5
+  ],
+  "doorA": [
+   16,
+   5
+  ],
+  "npcs": [
+   [
+    4,
+    9
+   ],
+   [
+    17,
+    9
+   ],
+   [
+    7,
+    14
+   ],
+   [
+    14,
+    14
+   ]
+  ]
+ },
+ "npc": [
+  {
+   "n": "Alte Marta",
+   "t": [
+    "Willkommen in Mooshain!",
+    "Im Rasthaus links wirst du geheilt – und kannst einkaufen.",
+    "Die Halle rechts prüft, ob du zum Weiterziehen bereit bist."
+   ],
+   "quest": "q9",
+   "chat": [
+    "Wenn du mal Hunger hast, klopf einfach – ich hab immer Suppe auf dem Herd.",
+    "Ich lebe schon mein ganzes Leben in Mooshain. Hier ändert sich wenig, und das ist auch gut so."
+   ]
+  },
+  {
+   "n": "Junge Nele",
+   "t": [
+    "Feuer schlägt Pflanze, Wasser schlägt Feuer, Pflanze schlägt Wasser.",
+    "Merk dir das, dann gewinnst du fast jeden Kampf am Anfang."
+   ],
+   "quest": "q0",
+   "chat": [
+    "Ich übe jeden Tag die Typen-Tabelle, bis ich sie im Schlaf kann.",
+    "Manchmal wünsche ich mir, mutiger zu sein wie du."
+   ]
+  },
+  {
+   "n": "Händler Kurt",
+   "t": [
+    "Nimm das, für den Anfang.",
+    "Halt den Stein erst hin, wenn der Gegner kaum noch Kraft hat."
+   ],
+   "gift": "vertrauensstein",
+   "n2": 3,
+   "chat": [
+    "Ware kommt und geht, aber gute Preise bleiben.",
+    "Ich habe schon in jeder Stadt der Region gehandelt – Mooshain ist mein Lieblingsplatz."
+   ]
+  },
+  {
+   "n": "Wanderer Ove",
+   "t": [
+    "Auf dem Weg nach Norden warten Trainer.",
+    "Sie sind stärker als das, was im Gras herumläuft."
+   ],
+   "chat": [
+    "Ich ziehe nie lange an einem Ort. Aber Mooshain hat es mir angetan.",
+    "Pack genug Tränke ein, bevor du losziehst."
+   ]
+  }
+ ],
+ "tr": [],
+ "pro": [
+  {
+   "n": "Dorfältester Ruben",
+   "pos": [
+    15,
+    9
+   ],
+   "t": [
+    "Willkommen in Lichthausen, Reisende·r.",
+    "Im hohen Gras unterwegs können dir freilebende Kryptiden begegnen – und wachsen, je mehr sie mit dir erleben.",
+    "Fabian kennt sich mit alten Bräuchen hier besser aus als ich. Sprich am besten mit ihm."
+   ]
+  },
+  {
+   "n": "Fabian",
+   "key": "fabian-intro",
+   "pos": [
+    9,
+    7
+   ],
+   "t": [
+    "Oh – hallo! Du bist wohl neu hier. Ich bin Fabian.",
+    "Ich beschäftige mich schon lange mit der Bindung zwischen uns und Kryptiden. Es ist... mehr als nur Zähmen, weißt du?",
+    "Es gibt eine alte Tradition hier: die Bindungswiese, im Osten des Dorfes. Dort warten junge Kryptiden, die noch keinen Weggefährten gefunden haben.",
+    "Man wählt dort nicht wirklich selbst – man lässt sich finden. Das Ritual entscheidet, nicht du allein.",
+    "Komm, ich zeig dir den Weg. Es ist nicht weit."
+   ]
+  }
+ ],
+ "prorows": [
+  "TTTTTTTTTTTTTTTTTTTTTT",
+  "T.........NN.........T",
+  "T.........PP.........T",
+  "T...BBBBB.PP.........T",
+  "T...BBBBB.PP.........T",
+  "T...BBHBB.PP.........T",
+  "T....PPPPPPP.........T",
+  "T....PP...PP.........T",
+  "T.........PP.........T",
+  "T.........PPPPPPPPPPCT",
+  "T.........PP.........T",
+  "T.........PP.........T",
+  "T.........PP.........T",
+  "T.........PP.........T",
+  "T.........PP.........T",
+  "T.........PP.........T",
+  "T.........PP.........T",
+  "TTTTTTTTTTTTTTTTTTTTTT"
+ ],
+ "route": [
+  "TTTTTTTTTTTTTTTTTTTTTT",
+  "T.........NN.........T",
+  "T...VV,,,.PP.....VV..T",
+  "T.TT..,,,.PP.........T",
+  "T.TT......PP..WW..O..T",
+  "T.T...MMM.PP..WW.....T",
+  "TCPPPPPPPPPPP.WW.....T",
+  "T.....MOM.PPP.WWWW...T",
+  "T.........PPPPPKKPW..T",
+  "T.TT.P....PP..WW.WW..T",
+  "T.TTUPM..PPP..WWWWW..T",
+  "T.T..P...PP...WW.,,,.T",
+  "T....CVV.PP...WW.,,,.T",
+  "T...TTU..PP..........T",
+  "T..,T,...PPP.........T",
+  "T..,,,...PPP.........T",
+  "T.........SS.........T",
+  "TTTTTTTTTTTTTTTTTTTTTT"
+ ],
+ "rtr": [
+  {
+   "key": "0-0",
+   "name": "Schüler Tim",
+   "kind": "normal",
+   "pos": [
+    4,
+    4
+   ]
+  },
+  {
+   "key": "0-1",
+   "name": "Wanderin Lea",
+   "kind": "normal",
+   "pos": [
+    17,
+    4
+   ]
+  },
+  {
+   "key": "0-2",
+   "name": "Angler Udo",
+   "kind": "normal",
+   "pos": [
+    5,
+    9
+   ]
+  },
+  {
+   "key": "0-3",
+   "name": "Sammlerin Fee",
+   "kind": "normal",
+   "pos": [
+    16,
+    9
+   ]
+  },
+  {
+   "key": "0-4",
+   "name": "Azubi Nils",
+   "kind": "normal",
+   "pos": [
+    8,
+    13
+   ]
+  },
+  {
+   "key": "rival-0",
+   "name": "Rivale Kai",
+   "kind": "rival",
+   "pos": [
+    13,
+    13
+   ]
+  },
+  {
+   "key": "fabian-0",
+   "name": "Fabian",
+   "kind": "rival",
+   "pos": [
+    3,
+    8
+   ]
+  }
+ ],
+ "facing": "down"
+}
