@@ -183,7 +183,19 @@
   #worldPlace,#worldHint{overflow-wrap:anywhere}
   #worldHint[data-window="go"]{color:#235829}
   #worldHint[data-window="wait"]{color:#9e3941}
+  #worldHint[data-window="rematch"]{color:#235829}
   #npcNext{position:sticky;bottom:1px}
+  #npcBox.rematch{grid-area:2/1;bottom:2px;display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+  #npcBox.rematch[data-edge="top"]{top:2px;bottom:auto}
+  #npcBox.rematch #npcName,#npcBox.rematch #npcText{grid-column:1/-1}
+  #npcBox.rematch #npcName{color:#94354e}
+  #npcBox.rematch #npcText{min-height:0}
+  #npcBox.rematch button{position:static;min-height:44px;letter-spacing:0}
+  #npcBox.rematch #npcNext{background:#356e46;box-shadow:0 3px #204a2d}
+  @media(max-height:440px){
+    #npcBox.rematch{padding:5px 8px 8px}
+    #npcBox.rematch #npcText{line-height:1.2;margin:2px 0 3px}
+  }
   .ap-choice{display:block;width:100%;margin:7px 0;min-height:38px}
   .ap-info{flex:none;color:#8f364c;font-size:11px;font-weight:bold}
   #btnLeague{color:#573621;background:#ffdd85;box-shadow:0 2px #af843f}
@@ -322,6 +334,7 @@
           <div id="npcText"></div>
           <div id="starterPickRow" class="starter-row hidden"></div>
           <button id="npcNext">Weiter ▶</button>
+          <button id="rematchBack" class="hidden">✕ Weitergehen</button>
         </div>
       </div>
 
@@ -2370,6 +2383,7 @@ function validSave(s){
 }
 function applySave(s){
   if(!validSave(s))throw Error('Spielstand ist unvollständig oder ungültig.');
+  closeRematch();
   state.championTeam=s.championTeam?rememberTeam(s.championTeam):null;
   state.lostBalance=s.money===null&&s.defeated?.includes('hera');
   state.battle=null;state.healed=false;moveLock=false;dialogAktiv=false;trainerCache=null;endeBis=0;sighting=null;
@@ -2705,6 +2719,7 @@ function checkTideCatch(){
   }
   if(glut&&t==='F'&&state.py<12)p.stein=[state.px,state.py];
   if((t==='Q'||t==='R'||t==='q'||t==='r'||t==='s')&&tideWet(t)){
+    closeRematch();
     const label=p.kind==='tide'?'Die Flut erwischt dich!':'Die Lava erwischt dich!';
     if(glut)lavaBrand++;
     // Nach zehn Versuchen geht es am letzten sicheren Stein weiter.
@@ -3976,6 +3991,10 @@ function drawWorldStatus(rows){
       zusatz=arrow+(wait?(heat?'Lava · Warten':'Flut · Warten'):(crossing?'Weiter!':heat?'Abgekühlt':'Ebbe')+' · '+Math.ceil(seconds)+' s');
     }
   }
+  // Warnungen vor Flut und Lava haben Vorrang vor dem Hinweis zur Revanche.
+  if(!phase&&!moveLock&&!dialogAktiv&&rematchAhead()){
+    phase='rematch';zusatz='✓ / Enter · Revanche';
+  }
   if(hint.dataset&&hint.dataset.window!==phase)hint.dataset.window=phase;
   const bar={worldPlace:(state.champion?'🏆 ':'')+locName()+(WW?' '+WW.icon:''),
     worldMoney:String(state.money),worldCap:'Limit Lv. '+effectiveCap(),worldHint:zusatz.trim()};
@@ -4209,7 +4228,47 @@ function ligaWarnung(){
   btn.onclick=()=>{box.classList.add('hidden');dialogAktiv=false;halleBetreten();};
   box.classList.remove('hidden');box.scrollTop=0;
 }
-async function movePlayer(dx,dy){
+// Nur eine bewusste Interaktion (✓ oder Enter) öffnet das Angebot.
+// Die laufende Anfrage gehört zum Gespräch, nie zum Spielstand.
+let rematchOffer=null;
+function canRematch(tr){
+  return tr.kind!=='boss'&&!(tr.name==='Fabian'&&state.champion);
+}
+function rematchAhead(){
+  if(!state.team.length||!state.defeated.length)return null;
+  const [dx,dy]=state.facing,tr=trainerAt(state.px+dx,state.py+dy);
+  return tr&&isDone(tr.key)&&canRematch(tr)?tr:null;
+}
+function closeRematch(){
+  if(!rematchOffer)return;
+  rematchOffer=null;dialogAktiv=false;
+  $('npcBox').classList.add('hidden');
+  $('npcBox').classList.remove('rematch');
+  $('rematchBack').classList.add('hidden');
+  $('npcNext').onclick=null;
+}
+function offerRematch(tr){
+  rematchOffer=tr;dialogAktiv=true;
+  const box=$('npcBox'),btn=$('npcNext');
+  // Am unteren Kartenrand (z. B. bei Ben) beide Figuren sichtbar lassen.
+  box.dataset.edge=Math.min(state.py,tr.pos[1])>=locRows().length/2?'top':'bottom';
+  $('npcName').textContent=tr.name;
+  $('npcText').textContent='Lust auf eine Revanche?';
+  btn.textContent='✓ Kämpfen';
+  btn.onclick=()=>{
+    const ready=state.mode==='world'&&rematchOffer===tr&&rematchAhead()===tr;
+    closeRematch();
+    if(ready)startTrainerBattle(tr,true);
+  };
+  $('rematchBack').classList.remove('hidden');
+  box.classList.add('rematch');box.classList.remove('hidden');box.scrollTop=0;
+}
+$('rematchBack').addEventListener('click',closeRematch);
+async function movePlayer(dx,dy,interact=false){
+  if(rematchOffer){
+    if(dx===state.facing[0]&&dy===state.facing[1])return;  // gehaltene Taste
+    closeRematch();  // Beim Abbiegen gleich weiterlaufen
+  }
   if(dx||dy)state.facing=[dx,dy];
   if(state.mode!=='world'||moveLock||dialogAktiv)return;
   if(endeBis>performance.now()){closeCelebration();return;}   // Schlussbild wegdrücken
@@ -4251,9 +4310,12 @@ async function movePlayer(dx,dy){
       }
     }
     if(!isDone(tr.key)){startTrainerBattle(tr);return;}
+    if(canRematch(tr)){
+      if(interact)offerRematch(tr);
+      return;
+    }
     if(tr.key==='7-4'&&state.champion){toast('Vera: „Dein Platz in der Liga ist dir sicher. Wen hast du seit unserem Kampf noch ins Team geholt?“',4200);return;}
     if(tr.name==='Fabian'&&state.champion){toast('Fabian: „Vom ersten Schritt auf der Bindungswiese bis zum Titel. Ich hätte euch gern dort oben gesehen!“',4200);return;}
-    if(tr.kind!=='boss'){startTrainerBattle(tr,true);return;}
     toast(tr.name+': "Ich brauche eine Pause – komm später wieder."');return;
   }
   const LG=activeLegend2();
@@ -4498,6 +4560,7 @@ function resetLeagueRun(){
 function leagueFour(){return AREAS[7].trainers.slice(0,4).every(t=>isDone(t.key));}
 function inLeague(){return state.loc==='arena'&&state.area===7;}
 function gotoLoc(loc,area,pos,hinweis){
+  closeRematch();
   if(inLeague()&&(loc!=='arena'||area!==7)&&resetLeagueRun())hinweis='Die Liga-Serie ist beendet. Beim nächsten Versuch treten alle fünf wieder an.';
   trainerCache=null;
   if(loc!=='side')state.sideId=null;
@@ -7138,6 +7201,7 @@ document.querySelectorAll('#shopTabs button').forEach(b=>{
 
 // ============================ NAVIGATION ============================
 $('btnMenu').addEventListener('click',()=>{
+  closeRematch();
   if(state.mode==='world'&&!dialogAktiv&&!moveLock&&endeBis<=performance.now())showMenu();
   else if(state.mode==='team'||state.mode==='dex'||state.mode==='shop')enterWorld();
 });
@@ -7221,6 +7285,7 @@ function navConfirm(){
   if(items.length)navSetFocus(items.find(b=>!b.dataset.figur)||items[0]);
 }
 function navCancel(){
+  if(rematchOffer){closeRematch();return;}
   if(state.mode==='world'&&endeBis>performance.now()){closeCelebration();return;}
   if(state.mode==='title'&&!$('titleCodeBox').classList.contains('hidden')){$('btnTitleCodeCancel').click();return;}
   if(state.mode==='team'&&!$('codeBox').classList.contains('hidden')){$('btnCodeClose').click();return;}
@@ -7245,21 +7310,19 @@ document.querySelectorAll('.dpad [data-dir]').forEach(btn=>{
   document.addEventListener('visibilitychange',()=>{clearInterval(rep);rep=null;});
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>{clearInterval(rep);rep=null;}));
 });
-$('btnConfirm').addEventListener('pointerdown',e=>{
-  e.preventDefault();
+function confirmAction(){
   if(state.mode==='intro'){finishIntro();return;}
   if(state.mode==='battle'&&skipFn){skipFn();return;}
   if(state.mode==='world'&&endeBis>performance.now()){closeCelebration();return;}
   if(state.mode==='world'){
     const npcBox=$('npcBox');
     if(npcBox&&!npcBox.classList.contains('hidden')){$('npcNext').click();return;}
-    if(!dialogAktiv&&!moveLock){
-      const f=state.facing||[0,1];
-      const np=npcAt(state.px+f[0],state.py+f[1]);
-      if(np){weltDreht(state.px+f[0],state.py+f[1]);talkTo(np);}
-      else movePlayer(f[0],f[1]);
-    }
+    if(!dialogAktiv&&!moveLock)movePlayer(...(state.facing||[0,1]),true);
   }else navConfirm();
+}
+$('btnConfirm').addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  confirmAction();
 });
 $('btnCancel').addEventListener('pointerdown',e=>{
   e.preventDefault();
@@ -7275,13 +7338,8 @@ document.addEventListener('keydown',e=>{
     else{e.preventDefault();navMove(DIRS[dd][1]!==0?DIRS[dd][1]:DIRS[dd][0]);}
   }
   if(e.key==='Enter'){e.preventDefault();if(e.repeat)return;
-    if(state.mode==='battle'&&skipFn){skipFn();return;}
-    if(state.mode==='world'&&endeBis>performance.now()){closeCelebration();return;}
-    if(state.mode==='world'){
-      const npcBox=$('npcBox');
-      if(npcBox&&!npcBox.classList.contains('hidden'))$('npcNext').click();
-      else if(!moveLock&&!dialogAktiv)movePlayer(...(state.facing||[0,1]));
-    }else navConfirm();
+    if(rematchOffer&&e.target===$('rematchBack'))closeRematch();
+    else confirmAction();
   }
   if(e.key==='Escape'||e.key==='m'){
     if(state.mode==='world'){if(dialogAktiv)navCancel();else if(!moveLock&&endeBis<=performance.now())showMenu();}
