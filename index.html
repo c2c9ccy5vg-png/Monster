@@ -152,8 +152,8 @@
   .dpad button:active{box-shadow:0 1px 0 #12151a;}
   .dpad .up{grid-area:1/2;}.dpad .left{grid-area:2/1;}.dpad .right{grid-area:2/3;}.dpad .down{grid-area:3/2;}
   .dpad .center{grid-area:2/2;background:transparent;box-shadow:none;pointer-events:none;}
-  .side-btns{display:flex;flex-direction:column;gap:8px;align-items:stretch;}
-  .ab-btns{display:flex;gap:8px;justify-content:center;}
+  .side-btns{display:grid;grid-template-columns:1fr;gap:8px;align-items:stretch;}
+  .ab-btns{display:grid;grid-template-columns:repeat(2,auto);gap:8px;justify-content:center;}
   .ab-btn{width:52px;height:52px;border-radius:50%;font-size:20px;padding:0;flex-shrink:0;}
   .ab-btn.confirm{background:var(--green);box-shadow:0 3px 0 #3e7449;}
   .ab-btn.confirm:active{box-shadow:0 1px 0 #3e7449;}
@@ -167,7 +167,8 @@
   #fatal{padding:12px;font-size:11px;color:var(--red);white-space:pre-wrap;}
 
   /* Hoch- und Querformat, auch bei eingeblendeten Browserleisten */
-  .console{--key:clamp(44px,min(15.6vw,8vh),72px);--key:clamp(44px,min(15.6vw,8dvh),72px)}
+  .console{--key:clamp(44px,min(15.6vw,8vh),72px)}
+  @supports(height:100dvh){.console{--key:clamp(44px,min(15.6vw,8dvh),72px)}}
   .console-top,.console-bottom,.sticky-bottom,.tabs,.mhead{flex:none}
   .dpad{grid-template-columns:repeat(3,var(--key));grid-template-rows:repeat(3,var(--key))}
   .dpad button,.ab-btn{touch-action:none;-webkit-touch-callout:none}
@@ -181,7 +182,7 @@
   .side-btns #btnMenu{letter-spacing:1px}
   .screen button.sticky-top{background:#5c5470;color:#fffbef}
   #worldPlace,#worldHint{overflow-wrap:anywhere}
-  #worldHint[data-window="go"]{color:#235829}
+  #worldHint[data-window="go"],#worldHint[data-window="hold"]{color:#235829}
   #worldHint[data-window="wait"]{color:#9e3941}
   #worldHint[data-window="rematch"]{color:#235829}
   #npcNext{position:sticky;bottom:1px}
@@ -199,7 +200,6 @@
   .ap-choice{display:block;width:100%;margin:7px 0;min-height:38px}
   .ap-info{flex:none;color:#8f364c;font-size:11px;font-weight:bold}
   #btnLeague{color:#573621;background:#ffdd85;box-shadow:0 2px #af843f}
-  #screen-battle .action-grid{align-content:start}
   @media(max-width:325px){.controls{margin-inline:0}.ab-btns{gap:4px}.side-btns #btnMenu{min-width:90px}}
   @media(orientation:landscape) and (max-height:350px){.console .controls{justify-content:center;gap:6px}.console .side-btns{gap:6px}}
   .screen button,.rn,.dexcell{overflow-wrap:anywhere;min-width:0}
@@ -245,16 +245,33 @@
   #worldToast.hallentext{top:48px;bottom:auto;z-index:2}
   @media(max-height:500px){#hallenTipp{padding-block:4px;min-height:26px}#worldToast.hallentext{top:38px}}
   #worldToast{bottom:38px}
-  #screen-battle{overflow:hidden;padding-bottom:2px}
-  #battleCanvas{height:0;flex:1 1 0;min-height:0;object-fit:contain;background:#302943}
-  .msg-box{flex:0 1 auto;min-height:52px;max-height:34%;overflow-wrap:anywhere}
-  #actionMain,#actionSub,#actionContinue{flex:none;min-height:0;max-height:39%;overflow-y:auto;padding:2px 2px 5px;overscroll-behavior:contain}
+  /* Feste Plätze für Bild, Text und Aktionen. Nur lange Listen scrollen im Bedienfeld. */
+  #screen-battle{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;overflow:hidden;
+    grid-template-rows:minmax(0,1fr) clamp(58px,15%,90px) clamp(160px,35%,196px)}
+  .kampfbild{grid-area:1/1;position:relative;overflow:hidden}
+  #battleCanvas{position:absolute;top:0;left:0;height:100%;object-fit:contain;background:#302943}
+  #msgBox{grid-area:2/1;margin:0;min-height:0;max-height:none;overflow-wrap:anywhere}
+  #screen-battle[data-mode="none"] #msgBox,#screen-battle[data-mode="continue"] #msgBox{grid-row:2/4}
+  #screen-battle[data-mode="continue"] #msgBox{margin-bottom:56px}
+  #screen-battle[data-mode="info"] #msgBox{grid-row:1/3;z-index:1}
+  #screen-battle .action-grid{grid-area:3/1;margin:0;min-height:0;min-width:0;align-content:start;
+    overflow-y:auto;overflow-x:hidden;padding:2px 2px 5px;overscroll-behavior:contain;touch-action:pan-y}
+  #actionMain,#actionSub.moves{grid-template-rows:repeat(2,minmax(44px,1fr)) 44px}
+  #actionSub.moves.kurz .attacke{grid-row:1/3}
+  #actionSub.moves.kurz .attacke:first-child:nth-last-child(2){grid-column:1/3}
+  #actionMain button,#actionSub button,#btnContinue{min-height:44px}
+  #actionMain button{padding:3px;font-size:13px}
+  #actionSub:not(.moves){grid-auto-rows:max-content}
+  #actionSub.moves button{padding:2px 3px;letter-spacing:0;font-size:12px;line-height:1.13}
+  #actionSub.moves .span2,#kampfZiel{grid-row:3}
+  #kampfZiel{display:flex;flex-direction:column;justify-content:center;text-align:center;white-space:pre-line;
+    background:#e9e1d1;border:1px solid #d6cbb6;border-radius:8px;font-size:11px;line-height:1.25;font-weight:bold}
+  #actionContinue{align-self:end}
+  #actionMain .mv-sub,#actionSub button .mv-sub{font-size:10px;line-height:1.2;letter-spacing:0;opacity:1}
+  #actionSub.moves button:disabled{opacity:.68}
+  #actionSub.moves .mv-sub{margin-top:1px}
+  #actionSub:not(.moves) button{min-height:44px;white-space:normal;line-height:1.25;padding:7px 4px}
   .msg-box.waiting::after{pointer-events:none}
-  #actionSub button{min-height:39px}
-  #actionSub button .mv-sub{font-size:10px;line-height:1.22}
-  #actionMain button{min-height:42px;padding:8px 4px}
-  #actionContinue:not(.hidden)~div{min-height:0}
-  #screen-battle:has(#actionContinue:not(.hidden)) .msg-box{max-height:45%}
   #menuTabs,#shopTabs{grid-template-columns:repeat(4,minmax(0,1fr))}
   .tabs button{min-height:32px;letter-spacing:0}
   #shopNote{position:sticky;bottom:0;background:#f8f4e6}
@@ -274,12 +291,12 @@
     .console-top{display:none}.console{--key:44px}
     #screen-title button{min-height:37px;padding:7px}
     #screen-title{gap:7px}#titleArt{width:76%;align-self:center}
-    #actionMain button{font-size:12px;min-height:35px;padding:5px 2px}
+    #actionMain button{font-size:12px}
     .action-grid{gap:5px}.msg-box{min-height:43px}
-    #actionSub button{min-height:34px}
+    #actionSub.moves button{font-size:11px}
   }
   @media(orientation:landscape) and (max-height:550px) and (min-width:520px){
-    .console{flex-direction:row;align-items:stretch;max-width:810px;gap:12px;--key:clamp(38px,min(7vw,14vh),58px)}
+    .console{flex-direction:row;align-items:stretch;max-width:810px;gap:12px;--key:clamp(44px,min(7vw,14vh),58px)}
     .screen-frame{flex:1 1 0}
     #shopTabs button{font-size:9px}
     #screen-team .mhead{font-size:10px;line-height:1.2}
@@ -291,11 +308,19 @@
     #screen-title>*{grid-column:1/-1}#screen-title>#titleArt{grid-column:1;width:auto}#screen-title>#figurwahl{grid-column:2}
     #screen-title:has(#figurwahl.hidden)>#titleArt{grid-column:1/-1;justify-self:center;width:255px}
     #screen-world{gap:2px}#worldBar,#worldInfo{padding:3px 6px}
-    #screen-battle{display:grid!important;grid-template-columns:1.15fr 1fr;grid-template-rows:minmax(0,1fr) auto;gap:6px}
-    #screen-battle.hidden{display:none!important}
-    #battleCanvas{height:100%;grid-row:1;grid-column:1}
-    #actionMain,#actionSub,#actionContinue{grid-column:2;grid-row:1/3;max-height:100%;align-content:start;margin:0}
-    .msg-box,#screen-battle:has(#actionContinue:not(.hidden)) .msg-box{grid-column:1;grid-row:2;max-height:95px;margin:0}
+    #screen-battle{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) clamp(62px,29%,106px)}
+    #screen-battle .action-grid{grid-column:2;grid-row:1/3}
+    #screen-battle[data-mode="none"] #msgBox,#screen-battle[data-mode="continue"] #msgBox{grid-column:2;grid-row:1/3}
+    #screen-battle[data-mode="continue"] #msgBox{margin-bottom:56px}
+    #actionSub.moves button{font-size:12px}
+  }
+  @media(orientation:landscape) and (max-height:550px) and (min-width:520px) and (max-width:710px){
+    #actionMain,#actionSub.moves{grid-template-columns:1fr;grid-template-rows:repeat(5,minmax(44px,1fr));gap:4px}
+    #actionMain .span2,#actionSub.moves .span2{grid-column:1;grid-row:5}
+    #actionSub.moves.kurz .attacke{grid-row:span 2}
+    #actionSub.moves.kurz .attacke:first-child:nth-last-child(2){grid-column:1;grid-row:1/5}
+    #actionMain button,#actionSub.moves button{font-size:11.5px}
+    #kampfZiel{font-size:10px}
   }
 </style>
 </head>
@@ -353,8 +378,8 @@
         </div>
       </div>
 
-      <div id="screen-battle" class="hidden" style="flex:1;display:flex;flex-direction:column;">
-        <canvas id="battleCanvas" width="332" height="232"></canvas>
+      <div id="screen-battle" class="hidden" style="flex:1;">
+        <div class="kampfbild"><canvas id="battleCanvas" width="332" height="232"></canvas></div>
         <div class="msg-box" id="msgBox" aria-live="polite"></div>
         <div class="action-grid hidden" id="actionMain">
           <button id="btnFight">⚔️ Rufen</button>
@@ -362,6 +387,7 @@
           <button id="btnCatch">👥 Gefährten</button>
           <button id="btnSwitch" class="secondary">💨 Rückzug</button>
           <button id="btnFlee" class="secondary hidden">↩ Auswahl zurück</button>
+          <div id="kampfZiel" class="span2"></div>
         </div>
         <div class="action-grid hidden" id="actionContinue">
           <button id="btnContinue" class="span2">Weiter ▶</button>
@@ -473,14 +499,14 @@ const TYPE_COLORS={Normal:'#9a9285',Feuer:'#d95b43',Wasser:'#4a7fc1',Pflanze:'#5
   Kampf:'#c25a3a',Flug:'#8fb4e0',Drache:'#5a4ab0',Metall:'#8a94a8'};
 const CHART={
   Normal:{Stein:.5,Metall:.5,Geist:0},
-  Feuer:{Pflanze:2,Eis:2,Metall:2,Wasser:.5,Stein:.5,Feuer:.5,Drache:.5},
+  Feuer:{Pflanze:2,Eis:2,Metall:2,Geist:2,Wasser:.5,Stein:.5,Feuer:.5,Drache:.5},
   Wasser:{Feuer:2,Stein:2,Pflanze:.5,Wasser:.5,Drache:.5},
   Pflanze:{Wasser:2,Stein:2,Feuer:.5,Pflanze:.5,Gift:.5,Eis:.5,Flug:.5,Drache:.5,Metall:.5},
   Elektro:{Wasser:2,Flug:2,Stein:.5,Elektro:.5,Drache:.5,Pflanze:.5},
   Stein:{Feuer:2,Elektro:2,Eis:2,Flug:2,Wasser:.5,Pflanze:.5,Kampf:.5,Metall:.5},
   Geist:{Geist:2,Gift:2,Normal:0},
   Eis:{Pflanze:2,Gift:2,Flug:2,Drache:2,Feuer:.5,Wasser:.5,Stein:.5,Eis:.5,Metall:.5},
-  Gift:{Pflanze:2,Stein:.5,Gift:.5,Geist:.5,Metall:0},
+  Gift:{Pflanze:2,Kampf:2,Stein:.5,Gift:.5,Geist:.5,Metall:0},
   Kampf:{Normal:2,Stein:2,Eis:2,Metall:2,Flug:.5,Geist:.5,Gift:.5},
   Flug:{Pflanze:2,Kampf:2,Elektro:.5,Stein:.5,Metall:.5},
   Drache:{Drache:2,Metall:.5},
@@ -495,6 +521,7 @@ function multVs(moveType,defTypes){
 }
 // Gedeckelt: Doppelschwäche max. 2.6x, Doppelresistenz min. 0.34x
 function softMult(v){
+  if(v===0)return 0;
   if(v>2)return 2.6;
   if(v<1)return Math.max(.34,Math.pow(v,.78));
   return v;
@@ -541,6 +568,7 @@ function moveDesc(m){
   else{
     p.push(m.power>=24?'Sehr starker Angriff':m.power>=18?'Starker Angriff':
            m.power>=14?'Solider Angriff':'Schwacher, verlässlicher Angriff');
+    if(m.sicher)p.push('trifft auch Geist und verfehlt nie');
     if(m.drain)p.push('heilt um '+Math.round(m.drain*100)+'% des Schadens');
     if(m.status)p.push('verursacht '+STATUS[m.status].name+' ('+Math.round(m.chance*100)+'%)');
     if(m.debuff)p.push('senkt '+foe(m.debuff)+' des Ziels');
@@ -557,7 +585,7 @@ const ABILITIES={
   dornenpanzer:{name:'Dornenpanzer',desc:'Angreifer erleidet 12% zurück'},
   statik:{name:'Statik',desc:'Berührung lähmt manchmal'},
   robust:{name:'Robust',desc:'Übersteht aus voller Gesundheit einen tödlichen Treffer'},
-  schwebe:{name:'Schwebe',desc:'25% Chance auszuweichen'},
+  schwebe:{name:'Schwebe',desc:'Erster Treffer pro Kampf verursacht 30% weniger Schaden'},
   eisschild:{name:'Eisschild',desc:'Erleidet 20% weniger Schaden'},
   giftdorn:{name:'Giftdorn',desc:'Berührung vergiftet manchmal'},
   flink:{name:'Flink',desc:'Initiative +25%'},
@@ -658,7 +686,7 @@ const MOVES={
   erzsturm:M('Erzsturm','Metall',26),
   stahlpanzer:{name:'Stahlpanzer',type:'Metall',power:0,kind:'buff',stat:'def',stages:2},
   // --- Attacken der Schriftrollen ---
-  lichtlanze:M('Lichtlanze','Normal',22,{acc:100}),
+  lichtlanze:M('Lichtlanze','Normal',22,{acc:100,sicher:true}),
   sturmruf:{name:'Sturmruf',type:'Flug',power:0,kind:'buff',stat:'spd',stages:2},
   aderlass:M('Aderlass','Geist',20,{drain:.6}),
   urfaust:M('Berserkerschlag','Kampf',27),
@@ -709,7 +737,7 @@ const MOVES={
   erdstoss:M('Erdstoß','Stein',26,{debuff:'def',stages:1}),
   frostnova:M('Frostnova','Eis',26,{status:'frost',chance:.28}),
   urgewalt:M('Urgewalt','Normal',29),
-  giftstachel:M('Giftstachel','Gift',15), saeurewelle:M('Säurewelle','Gift',20), toxinflut:M('Toxinflut','Gift',27),
+  giftstachel:M('Giftstachel','Gift',15), saeurewelle:M('Säurewelle','Gift',20), toxinflut:M('Toxinflut','Gift',27,{status:'gift',chance:.25}),
   gifthieb:M('Gifthieb','Gift',12,{status:'gift',chance:.4}),
   giftwolke:{name:'Giftwolke',type:'Gift',power:0,kind:'status',status:'gift',chance:.9}
 };
@@ -1162,12 +1190,12 @@ const DEX={
   firnling:{name:'Firnling',type:'Drache',type2:'Eis',base:[11,11,10,11],evo:'firndrake',evoLvl:16},
   firndrake:{name:'Firndrake',type:'Drache',type2:'Eis',base:[17,18,15,16]},
   lichthirsch:{name:'Lichthirsch',type:'Normal',base:[14,12,12,14]},
-  nesselqualle:{name:'Nesselqualle',type:'Wasser',type2:'Gift',base:[13,13,10,13]},
+  nesselqualle:{name:'Nesselqualle',type:'Wasser',type2:'Gift',base:[15,15,13,13]},
   grimling:{name:'Grimling',type:'Normal',type2:'Kampf',base:[9,10,8,11],evo:'grimmwolf',evoLvl:14},
   grimmwolf:{name:'Grimmwolf',type:'Normal',type2:'Kampf',base:[13,15,11,16],evo:'alphagrimm',evoLvl:32},
   alphagrimm:{name:'Alphagrimm',type:'Normal',type2:'Kampf',base:[17,20,14,20]},
   schlingling:{name:'Schlingling',type:'Gift',base:[9,9,8,12],evo:'nattrax',evoLvl:16},
-  nattrax:{name:'Nattrax',type:'Gift',base:[15,16,13,19]},
+  nattrax:{name:'Nattrax',type:'Gift',base:[15,18,14,19]},
   wuestling:{name:'Wüstling',type:'Stein',type2:'Normal',base:[10,11,12,8],evo:'wuestenfuerst',evoLvl:16},
   wuestenfuerst:{name:'Wüstenfürst',type:'Stein',type2:'Normal',base:[16,17,18,12]},
   rotfell:{name:'Rotfell',type:'Geist',type2:'Normal',base:[10,9,9,13],evo:'neunschweif',evoLvl:18},
@@ -1421,7 +1449,7 @@ const ARENA_DEFS=[
   pos:[[6,14],[15,14],[6,3],[15,3],[10,12]],boss:[10,2]},
  {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BBBBBBBBBBFBBBBBBBBBBB','BF>>>>BF>>F>>>>BF>>>FB','B^BBBvB^BBBB^BvBBBBBvB','BF>>>F>F>F>>FB>>>F>>FB','B^BBBvBBBBB^BBBB^BBBvB','BF>>F>>>F>>FB>>>F>>>FB','B^BBBBBBvBBBBB^BBBBBvB','BF>>>>F>>>F>>>F>>>F>FB','B^BBBBBBBBBBBBBBBBBBvB','BFBBBBBBBBBBBBBBBBBBFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFDDFFFFFFFFFB','BBBBBBBBBBBBBBBBBBBBBB'],
   pos:[[2,11],[14,10],[8,7],[20,6],[10,1]],boss:[10,2]},
- {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFBBBFFFFBBBFFFFBBBFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BLLssqqqqqqssLLssqqssB','BLLssqqqqqqssLLssqqssB','BFFqqrrssssqqFFqqssqqB','BFFqqrrssssqqFFqqssqqB','BssrrssFFqqrrssFFrrFFB','BssrrssFFqqrrssFFrrFFB','BqqLLqqLLssssqqrrrrrrB','BqqLLqqLLssssqqrrrrrrB','BBFFFFFFFFFFFFFFFFFFBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BBFFFFFFFFDDFFFFFFFFBB','BBBBBBBBBBBBBBBBBBBBBB'],
+ {rows:['BBBBBBBBBBBBBBBBBBBBBB','BFBBBFFFFBBBFFFFBBBFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BLLssqqqqqqssLLssqqssB','BLLssqqqqqqssLLssqqssB','BFFqqrrssssqqFFqqssssB','BFFqqrrssssqqFFqqssssB','BssrrssFFqqrrssFFrrFFB','BssrrssFFqqrrssFFrrFFB','BqqLLqqLLssssqqrrrrrrB','BqqLLqqLLssssqqrrrrrrB','BBFFFFFFFFFFFFFFFFFFBB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BFFFFFFFFFFFFFFFFFFFFB','BBFFFFFFFFDDFFFFFFFFBB','BBBBBBBBBBBBBBBBBBBBBB'],
   pos:[[6,14],[15,14],[6,3],[15,3],[10,12]],boss:[10,2]},
  {rows:['BBBBBBBBBBBBBBBBBBBBBB','BBBBBBBBBBBBBBBBBBBBBB','BBBBBFFFFFFFFFFFFBBBBB','BBBBBFFFFFFFOFFFFBBBBB','BBBBBFFFFFFFFFFFFBBBBB','BBBBBOOEOOOOFFFOOBBBBB','BBBBBFFFFFFFFFFFFBBBBB','BBBBBFFFFFFFFFFFFBBBBB','BBBBBOOOEOOFFFFFFBBBBB','BBBBBFFFFFFOOFFFOBBBBB','BBBBBFFFFFFFFFFFFBBBBB','BBBBBFFFFFFFFFFFFBBBBB','BBBBBOOEOOOFFFOOOBBBBB','BBBBBFFFFFFFFFFFFBBBBB','BBBBBFFFFFFFFFFFFBBBBB','BBBBBFFFFFFFFFFFFBBBBB','BBBBBBBBBBDDBBBBBBBBBB','BBBBBBBBBBBBBBBBBBBBBB'],
   pos:[[7,14],[9,10],[6,3],[14,11],[15,8]],boss:[13,3]},
@@ -1729,7 +1757,7 @@ const typeBadges=m=>mTypes(m).map(t=>badge(t)).join(' ');
 const mMoves=m=>m.moves.map(i=>MOVES[i]).filter(Boolean);
 
 // ============================ ZUSTAND ============================
-const state={team:[],box:[],leadIdx:0,bag:{bindungsstein:5,trank:2},money:600,
+const state={team:[],box:[],leadIdx:0,partner:null,bag:{bindungsstein:5,trank:2},money:600,
   seen:[],caught:[],defeated:[],rivals:[],legends:[],found:[],scrolls:[],npcGifts:[],
   events:[],npcSeen:[],legendClues:[],quests:{},sideId:null,legendCluePity:{},citiesVisited:[],facing:[0,1],
   pendingLearn:[],pendingEvo:[],area:0,loc:'stadt',px:10,py:15,
@@ -1768,7 +1796,7 @@ function readPause(extra){
 const lead=()=>state.team[state.leadIdx];
 
 function showScreen(n){
-  if(state.mode!==n){navSetFocus(null);$('screenBox').scrollTop=0;}
+  if(state.mode!==n){loslassen();navSetFocus(null);$('screenBox').scrollTop=0;}
   ['intro','title','world','battle','team','dex','shop'].forEach(s=>$('screen-'+s).classList.toggle('hidden',s!==n));
   state.mode=n;
 }
@@ -2354,7 +2382,8 @@ function restorePuzzle(saved){
   if(p.revealed&&Array.isArray(data.revealed))p.revealed=new Set(data.revealed);
 }
 function snapshot(){
-  return{v:7,team:state.team,box:state.box,leadIdx:state.leadIdx,bag:state.bag,money:state.money,
+  return{v:7,team:state.team,box:state.box,leadIdx:state.leadIdx,
+    partnerIdx:state.partner?state.team.indexOf(state.partner):undefined,bag:state.bag,money:state.money,
     seen:state.seen,caught:state.caught,defeated:state.defeated,rivals:state.rivals,
     legends:state.legends,found:state.found,scrolls:state.scrolls,npcGifts:state.npcGifts,
     events:state.events,npcSeen:state.npcSeen,legendClues:state.legendClues,quests:state.quests,sideId:state.sideId,legendCluePity:state.legendCluePity,citiesVisited:state.citiesVisited,
@@ -2385,7 +2414,7 @@ function fixMon(m){
   refreshStats(m);
   m.hp=pct===0?0:Math.max(1,Math.round(m.maxHp*pct));
   m.ap=m.moves.map((id,i)=>Number.isFinite(m.ap[i])?Math.min(moveAP(MOVES[id]),Math.max(0,m.ap[i])):moveAP(MOVES[id]));
-  if(m.status===undefined)m.status=null;
+  if(m.status===undefined||(m.status==='gift'&&giftfest(m)))m.status=null;
   if(m.nick)m.nick=Array.from(String(m.nick).replace(/[<>&]/g,'')).slice(0,12).join('')||null;
   return m;
 }
@@ -2416,8 +2445,8 @@ function validSave(s){
   if(s.bag&&Object.values(s.bag).some(n=>!Number.isSafeInteger(n)||n<0))return false;
   return s.team.concat(s.box||[]).every(m=>m&&DEX_ORDER.includes(m.id)&&Number.isInteger(m.level)&&m.level>0&&
     (m.xp==null||Number.isFinite(m.xp)&&m.xp>=0)&&
-    (!m.moves||Array.isArray(m.moves)&&m.moves.length<=4&&m.moves.every(id=>Object.hasOwn(MOVES,id)))&&
-    (!m.status||Object.hasOwn(STATUS,m.status))&&(!m.held||Object.hasOwn(ITEMS,m.held)));
+    (!m.moves||Array.isArray(m.moves)&&m.moves.length<=4&&m.moves.every(id=>Object.prototype.hasOwnProperty.call(MOVES,id)))&&
+    (!m.status||Object.prototype.hasOwnProperty.call(STATUS,m.status))&&(!m.held||Object.prototype.hasOwnProperty.call(ITEMS,m.held)));
 }
 function applySave(s){
   if(!validSave(s))throw Error('Spielstand ist unvollständig oder ungültig.');
@@ -2427,6 +2456,7 @@ function applySave(s){
   state.battle=null;state.healed=false;moveLock=false;dialogAktiv=false;trainerCache=null;endeBis=0;sighting=null;
   $('npcBox').classList.add('hidden');
   state.team=(s.team||[]).map(fixMon);state.box=(s.box||[]).map(fixMon);
+  state.partner=Number.isInteger(s.partnerIdx)?state.team[s.partnerIdx]||null:null;
   state.leadIdx=Number.isInteger(s.leadIdx)&&s.leadIdx>=0?s.leadIdx:0;state.bag=s.bag||{bindungsstein:5};state.money=s.money??600;
   state.seen=s.seen||[];state.caught=s.caught||[];state.defeated=s.defeated||[];state.rivals=s.rivals||[];
   state.legends=s.legends||[];state.found=s.found||[];state.scrolls=s.scrolls||[];
@@ -2647,7 +2677,7 @@ async function initTitle(){
       return;
     }
     state.spielerName=saubererName(nameFeld.value);
-    state.starter=null;state.team=[];state.box=[];state.leadIdx=0;
+    state.starter=null;state.team=[];state.box=[];state.leadIdx=0;state.partner=null;
     state.bag={};state.money=0;state.seen=[];state.caught=[];
     state.defeated=[];state.rivals=[];state.legends=[];state.found=[];state.scrolls=[];state.npcGifts=[];
     state.pendingLearn=[];state.pendingEvo=[];state._equip=null;state.champion=false;state.dexRewards=[];
@@ -2878,23 +2908,23 @@ function initArenaPuzzle(area){
 function revealFog(px,py){
   const p=state.arenaPuzzle;
   if(!p||p.kind!=='fog')return;
-  for(let y=py-2;y<=py+2;y++)for(let x=px-2;x<=px+2;x++){
-    if(Math.abs(x-px)+Math.abs(y-py)<=2)p.seen.add(x+','+y);
-  }
+  // Der betretene Pfad bleibt sichtbar. Auch beim Laden keine früher erkundeten Felder verlieren.
+  p.seen.add(px+','+py);
+  for(const [dx,dy] of HALLEN_WEGE)p.seen.add((px+dx)+','+(py+dy));
 }
 // Kraterhalle: Wer die Lava einmal überquert hat, findet sie danach erkaltet vor.
 // Zählt auch für ältere Spielstände, in denen der dritte Herausforderer im Norden schon besiegt ist.
 let lavaBrand=0;
-const LAVA_TIPPS={3:'Tipp: Betritt ein Feld, sobald es erlischt. Dann trägt es dich vier Sekunden.',
-  6:'Tipp: Plane von Stein zu Stein. Die hellen Steine glühen nie.',
+const LAVA_TIPPS={3:'Tipp: Bleib rechts und halte ↑ gedrückt, sobald die Spur vor dir abkühlt.',
+  6:'Tipp: Ganz rechts zum hellen Stein laufen. Warte dort, bis die Spur zum Nordufer abkühlt.',
   10:'Von jetzt an rettest du dich auf den letzten Stein.'};
 function lavaKalt(){return (state.events||[]).includes('lava-kalt')||isDone('arena-4-2');}
 // Gezeiten/Lava-Timing: Zone Q ist bei Phase 0-1 geflutet, Zone R bei Phase 1-2.
 // Beide gleichzeitig trocken nur bei Phase 3.
-function tidePhase(){return Math.floor(wfx.t/2)%4;}
-function tideWet(zoneChar){
+function tidePhase(zeit=wfx.t){return Math.floor(zeit/2)%4;}
+function tideWet(zoneChar,zeit=wfx.t){
   if('qrs'.includes(zoneChar)&&state.arenaPuzzle?.kind!=='glut')return false;
-  const ph=tidePhase();
+  const ph=tidePhase(zeit);
   if(zoneChar==='Q'||zoneChar==='q')return ph===0||ph===1;
   if(zoneChar==='R'||zoneChar==='r')return ph===1||ph===2;
   if(zoneChar==='s')return ph===2||ph===3;
@@ -3818,7 +3848,10 @@ function weltWahr(b){
 function weltLeute(){
   const L=[],B=WELT.leute[state.area]||{},n=state.npcGifts||[];
   const dazu=(name,p,pal,zeichen,weg)=>{if(p&&!WELT.dinglich.includes(name))L.push({n:name,x:p[0],y:p[1],b:B[name],pal,z:zeichen,weg});};
+  const nebel=state.loc==='arena'&&state.arenaPuzzle?.kind==='fog'&&!arenaBossDone();
   hierTrainers().forEach(t=>{
+    // Die gerasterte Nebelkante darf weder Köpfe noch Schatten verraten.
+    if(nebel&&!state.arenaPuzzle.seen.has(t.pos.join(',')))return;
     const weg=isDone(t.key),z=[];
     if(!weg){if(t.kind==='rival')z.push('rivale');else if(t.kind!=='normal')z.push('krone');if(t.dbl)z.push('doppel');}
     dazu(t.name,t.pos,t.pal,z,weg);
@@ -3920,12 +3953,13 @@ function weltMalen(ppx,ppy){
     alles();
   }
   if(o.glut){                                                 // Lavaplatten: kalt, Risse leuchten kurz vorher, glühend
-    const w=o.glut.bild,f=Math.floor(t*1.8)%2,an=raetsel&&raetsel.kind==='glut',P={q:[0,1],r:[1,2],s:[2,3]};
-    const heiss=(c,z)=>an&&P[c].includes(Math.floor(z/2)%4);
-    for(const [x,y,c] of o.glut.felder){
+    const w=o.glut.bild,f=Math.floor(t*1.8)%2;
+    // Das Raster bestimmt den Takt für Bild, Anzeige und Begehbarkeit gemeinsam.
+    for(const [x,y] of o.glut.felder){
+      const c=ARENA_DEFS[4].rows[y][x];
       if(c==='F')continue;
       const v=((x-1)/2+(y-4)/2)%2;
-      mal(c==='L'?w.L[geloest?4+v:2*v+f]:w[c][4*v+(heiss(c,t)?2+f:heiss(c,t+.8)?1:0)],x*TILE-cx,y*TILE-cy);
+      mal(c==='L'?w.L[geloest?4+v:2*v+f]:w[c][4*v+(tideWet(c,t)?2+f:tideWet(c,t+.8)?1:0)],x*TILE-cx,y*TILE-cy);
     }
     alles();
   }
@@ -4036,7 +4070,22 @@ function weltSuchnebel(p,cx,cy){
   if(welt.seen!==p.seen||welt.seenZahl!==p.seen.size){
     welt.seen=p.seen;welt.seenZahl=p.seen.size;
     const c=welt.nebel=welt.nebel||document.createElement('canvas');c.width=WELT_B;c.height=18*TILE;
-    const x=c.getContext('2d');x.fillStyle='#0f1512';x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='destination-out';
+    // Kühle Nebelbänke in ruhigen Pixelstufen. Einmal zeichnen, unabhängig von Wegen und Gegnern.
+    if(!welt.nebelGrund){
+      const grund=welt.nebelGrund=document.createElement('canvas');
+      grund.width=c.width;grund.height=c.height;
+      const g=grund.getContext('2d'),farben=['#101c20','#142429','#182c30','#1e3537','#254041'];
+      for(let j=0;j<c.height;j+=2){
+        const welle=Math.sin(j*.071)*1.6;
+        for(let i=0;i<c.width;i+=4){
+          const hoehe=j*.058+Math.sin(i*.027+welle*.2)*.62+Math.sin(i*.075-j*.024)*.17;
+          const dichte=1.6+Math.sin(hoehe)+Math.sin(i*.013+j*.018)+Math.cos(hoehe*.43-i*.01)*.6;
+          g.fillStyle=farben[Math.max(0,Math.min(4,Math.floor(dichte+h2(i,j)*.4)))];
+          g.fillRect(i,j,4,2);
+        }
+      }
+    }
+    const x=c.getContext('2d');x.drawImage(welt.nebelGrund,0,0);x.globalCompositeOperation='destination-out';
     p.seen.forEach(s=>{const [a,b]=s.split(',');x.drawImage(welt.pinsel,a*TILE-7,b*TILE-7);});
   }
   wctx.drawImage(welt.nebel,-cx,-cy);
@@ -4376,14 +4425,23 @@ function drawWorldStatus(rows){
   }
   if(state.loc==='arena'&&state.area===0&&!isDone('arena-0-0')&&state.team.filter(m=>m.hp>0).length<3)
     zusatz='Tipp · Auf Route 1 zu dritt trainieren';
+  if(state.loc==='arena'&&state.arenaPuzzle?.kind==='fog'&&!arenaBossDone()){
+    const ziel=hallenZiel();
+    if(ziel){
+      const [x,y]=ziel.pos;
+      const nahe=Math.abs(state.px-x)+Math.abs(state.py-y);
+      if(nahe===1)zusatz=ziel.name;
+      else if(nahe<=3&&!state.arenaPuzzle.seen.has(x+','+y))zusatz='Im Nebel knackt ein Ast …';
+    }
+  }
   if(state.loc==='route'&&!arenaCleared(state.area))zusatz+='  🔒 Nord';
   if(state.loc==='protown')zusatz=state.team.length?'Norden · Mooshain':'Sprich mit Fabian';
   if(state.loc==='side'&&state.sideId==='bindungswiese')zusatz=state.team.length?'Ausgang im Süden':'Wähle deinen Partner';
   if(state.loc==='side'&&!zusatz)zusatz='Kronensplitter '+(state.bag.kronensplitter||0)+'/4';
   const hint=$('worldHint');
   let phase='';
-  if(state.loc==='arena'&&['tide','lava'].includes(state.arenaPuzzle?.kind)&&!arenaBossDone()){
-    const heat=state.arenaPuzzle.kind==='lava';
+  if(state.loc==='arena'&&['tide','glut'].includes(state.arenaPuzzle?.kind)&&!arenaBossDone()){
+    const heat=state.arenaPuzzle.kind==='glut';
     const zones=heat?'qrs':'QR';
     const step=state.facing?.[1]||-1;
     const here=rows[state.py]?.[state.px];
@@ -4391,10 +4449,16 @@ function drawWorldStatus(rows){
     const zone=[here,step>0?south:north,step>0?north:south].find(t=>t&&zones.includes(t));
     if(zone){
       const seconds=tideRemaining(zone), crossing=here===zone;
-      const wait=tideWet(zone)||(!crossing&&seconds<(heat ? 0.9 : 1.3));
+      // Die Anzeige berücksichtigt auch einzelne, langsam getippte Schritte bis zum nächsten Wechsel.
+      const richtung=north===zone?-1:1;
+      let strecke=0;
+      if(!crossing)while(rows[state.py+richtung*(strecke+1)]?.[state.px]===zone)strecke++;
+      const wait=tideWet(zone)||(!crossing&&seconds<strecke*.165+.7);
+      const halten=!crossing&&seconds<strecke*.85+.25;
       const arrow=crossing?'':(north===zone?'↑ ':'↓ ');
-      phase=wait?'wait':'go';
-      zusatz=arrow+(wait?(heat?'Lava · Warten':'Flut · Warten'):(crossing?'Weiter!':heat?'Abgekühlt':'Ebbe')+' · '+Math.ceil(seconds)+' s');
+      phase=wait?'wait':halten?'hold':'go';
+      const text=crossing?'Weiter!':halten?'Gedrückt halten':heat?'Abgekühlt':'Ebbe';
+      zusatz=arrow+(wait?(heat?'Lava · Warten':'Flut · Warten'):text+' · '+Math.ceil(seconds)+' s');
     }
   }
   const raetsel=aktivesHallenraetsel();
@@ -4624,7 +4688,8 @@ function halleBetreten(){
   arenaGateOpen=false;
   initArenaPuzzle(state.area);
   gotoLoc('arena',state.area,[10,15],'⚔️ '+ARENA_NAMES[state.area]+
-    (state.area===2&&!arenaGateOpen?' · Betritt ein Rad. Mit ✓ / Enter bewegst du Wasser bis zur Goldlinie.':
+    (state.area===1&&!arenaBossDone()?' · Du siehst nur einen Schritt weit. Erkundete Wege bleiben sichtbar.':
+     state.area===2&&!arenaGateOpen?' · Betritt ein Rad. Mit ✓ / Enter bewegst du Wasser bis zur Goldlinie.':
      state.area===5&&!arenaBossDone()?' · Du gehst links, dein Spiegelbild rechts. Folge den Irrlichtern.':
      state.area===7?' · Prüfe deine AP!':state.area===0&&!isDone('arena-0-0')?' · Ben hat zwei Kryptiden auf Level 6 und 7. Fang und trainiere Gefährten auf Route 1.':state.area===4&&state.arenaPuzzle?' · Dunkle Kruste trägt dich, glühende nicht. Jedes Feld hat seinen eigenen Takt.':' · '+arenaCount()+' Herausforderer, dann der Meister'));
 }
@@ -4637,6 +4702,7 @@ function ligaWarnung(){
   $('npcText').innerHTML='Fünf Kämpfe, kein Rasthaus dazwischen. Verlierst du oder gehst du hinaus, beginnt alles von vorn.<br>'+
     `Du hast <b>${s} ${s===1?'Supertrank':'Supertränke'}</b> und <b>${b} Beleber</b> dabei. `+
     (s>=35&&b>=8?'Das sollte reichen. Viel Glück!':'Wer es geschafft hat, nahm meist rund <b>40</b> und <b>10</b> mit.');
+  $('npcText').innerHTML+='<br>Vega und Vera kämpfen im Doppel. Bei deinen Gefährten kannst du den Doppelpartner wählen.';
   btn.textContent='Eintreten ▶';
   btn.onclick=()=>{box.classList.add('hidden');dialogAktiv=false;halleBetreten();};
   box.classList.remove('hidden');box.scrollTop=0;
@@ -5589,6 +5655,12 @@ function startLegendBattle(L){
   setMsg(L.intro+`<br>(Lv.${mon.level} · ${L.title})`);
   setActions('main');
 }
+// Die Auswahl gilt für den Kampfbeginn. Auswechseln verändert die bevorzugte Besetzung nicht.
+function doppelPartner(){
+  const bereit=m=>m!==lead()&&m.hp>0;
+  if(state.partner&&state.team.includes(state.partner)&&bereit(state.partner))return state.partner;
+  return state.team.find(bereit);
+}
 function startTrainerBattle(tr,rematch){
   if(!beforeBattle())return;
   ensureLead();resetStages(lead());
@@ -5603,6 +5675,11 @@ function startTrainerBattle(tr,rematch){
   // Der gewählte Anführer behält auch im Doppel den ersten Platz.
   fit.unshift(...fit.splice(fit.findIndex(x=>x.i===state.leadIdx),1));
   const dbl=!!tr.dbl&&fit.length>=2&&team.length>=2;
+  if(dbl){
+    const zweiter=doppelPartner();
+    const pos=fit.findIndex(x=>x.m===zweiter);
+    if(pos>1)fit.splice(1,0,...fit.splice(pos,1));
+  }
   state.battle={kind:tr.kind,trainer:tr,rematch:!!rematch,enemyTeam:team,idx:0,over:false,busy:false,
     double:dbl,orders:[],
     pSlots:dbl?[fit[0].i,fit[1].i]:null,
@@ -5637,7 +5714,11 @@ function nextBattleStep(fn,delay){
     b.stepTicket=null;b.busy=false;fn();
   },delay);
 }
-function setActions(mode){
+function setActions(mode,ansicht){
+  const attacken=ansicht==='moves',feld=$('actionSub');
+  $('screen-battle').dataset.mode=ansicht||mode;
+  feld.classList.toggle('moves',attacken);
+  feld.classList.toggle('kurz',attacken&&feld.children.length<4);
   $('actionMain').classList.toggle('hidden',mode!=='main');
   $('actionContinue').classList.toggle('hidden',mode!=='continue');
   $('actionSub').classList.toggle('hidden',mode!=='sub');
@@ -5648,12 +5729,12 @@ function renderActions(){
   const b=state.battle;if(!b)return;
   const p=b.double?(selectorMon()||lead()):lead();
   const mv=mMoves(p);
-  // Kampf-Knopf zeigt, wie viele Attacken noch AP haben
-  const frei=mv.filter((m,i)=>apOf(p,i)>0).length;
+  const gegner=b.double?eActive().filter(m=>m.hp>0):[b.enemy()];
+  $('kampfZiel').textContent=gegner.map(m=>mName(m)+' · '+mTypes(m).join(' / ')).join('\n');
+  const frei=mv.filter((m,i)=>apOf(p,i)>0&&gegner.some(z=>!wirkungslos(m,z))).length;
   $('btnFight').innerHTML='⚔️ Rufen<span class="mv-sub">'+
-    (b.double?mName(p)+' · ':'')+frei+' von '+mv.length+' Attacken bereit</span>';
-  $('btnFight').style.background=TYPE_COLORS[mType(p)];
-  $('btnFight').style.boxShadow='0 3px 0 rgba(0,0,0,.32)';
+    (b.double?mName(p)+' · ':'')+(frei?frei+' von '+mv.length+' bereit':'Verzweifler')+'</span>';
+  kampfFarbe($('btnFight'),mType(p));
   // Drei Aktionen: Beutel · Team · Flucht (bzw. Auswahl zurück)
   const beutelLeer=Object.keys(state.bag).filter(k=>{
     const it=ITEMS[k];if(!it||state.bag[k]<=0)return false;
@@ -5734,7 +5815,7 @@ function showSelfInfo(idx){
   // Auswahl: ein Knopf je Teammitglied
   const g=$('actionSub');g.innerHTML='';
   const backBtn=document.createElement('button');backBtn.className='secondary span2 sticky-top';backBtn.textContent='◀ Zurück zum Kampf';
-  backBtn.onclick=()=>{setActions('main');if(b.double)promptNext();};
+  backBtn.onclick=zurueckZurWahl;
   g.appendChild(backBtn);
   state.team.forEach((mm,i)=>{
     const btn=document.createElement('button');
@@ -5782,7 +5863,7 @@ function showSelfInfo(idx){
     hin.innerHTML='erschöpft – braucht erst Ruhe';
     g.appendChild(hin);
   }
-  setActions('sub');
+  setActions('sub','info');
 }
 function continueTo(fn){
   const b=state.battle,button=$('btnContinue');
@@ -5828,8 +5909,15 @@ async function playEvolutions(){
 }
 function lockActions(){setActions('continue');$('btnContinue').disabled=true;}
 
-function calcDamage(att,move,def){
+// Lichtlanze und der AP-Notangriff treffen auch Geister. Andere Resistenzen bleiben erhalten.
+function angriffsFaktor(move,def){
   const mult=multVs(move.type,mTypes(def));
+  return move.sicher&&mult===0?1:mult;
+}
+function schwebt(m){return hasAbil(m,'schwebe')&&!state.battle?.abgefedert?.has(m);}
+function calcDamage(att,move,def){
+  const mult=angriffsFaktor(move,def);
+  if(!mult)return {dmg:0,mult:0,crit:false};
   const eff=softMult(mult);
   const stab=mTypes(att).indexOf(move.type)>=0?1.5:1;
   const crit=Math.random()<.0625?1.8:1;
@@ -5841,12 +5929,20 @@ function calcDamage(att,move,def){
   if(heldEffect(att)==='macht')bonus*=1.15;
   if(hasAbil(def,'eisschild')||hasAbil(def,'panzerhaut'))bonus*=.8;
   if(heldEffect(def)==='schutz')bonus*=.85;
+  if(schwebt(def))bonus*=.7;
   const raw=((2*att.level/5+2)*move.power*effAtk(att)/Math.max(1,effDef(def)))/16+2;
   const dmg=Math.max(1,Math.floor(raw*eff*stab*crit*bonus*(.87+Math.random()*.13)));
   return{dmg,mult,crit:crit>1};
 }
 // Statusprobleme: Felsenfest blockt alles
-function canStatus(m){return !m.status&&!hasAbil(m,'felsenfest');}
+function giftfest(m){return mTypes(m).some(t=>t==='Gift'||t==='Metall');}
+function canStatus(m,status){
+  return !m.status&&!hasAbil(m,'felsenfest')&&!(status==='gift'&&giftfest(m));
+}
+function wirkungslos(move,def){
+  return move.power>0?angriffsFaktor(move,def)===0:
+    move.kind==='status'&&!canStatus(def,move.status);
+}
 // Tödlichen Treffer überstehen?
 function surviveHit(m){
   if(m.hp>0)return null;
@@ -5857,11 +5953,14 @@ function surviveHit(m){
 }
 const effTxt=m=>m>1?' Sehr effektiv!':m<1?' Nicht sehr effektiv...':'';
 
-const VERZWEIFLER={name:'Verzweifler',type:'Normal',power:12,kind:'dmg',acc:100};
-// Haben alle, die gerade kämpfen, keine AP mehr, würde Regeneration den Kampf nie enden lassen.
+const VERZWEIFLER={name:'Verzweifler',type:'Normal',power:12,kind:'dmg',acc:100,sicher:true};
+// Ohne einsetzbare Attacken (AP leer oder immunes Gegenüber) könnte Regeneration einen Kampf endlos verlängern.
 // Dann erholt sich niemand mehr, und jeder Verzweifler zieht mindestens ein Zehntel der KP ab.
 function alleOhneAP(){
-  return activesList().every(m=>!m||m.hp<=0||m.moves.every((id,i)=>apOf(m,i)<=0));
+  const spieler=pActive(),gegner=eActive();
+  const erschoepft=(team,ziele)=>team.every(m=>m.hp<=0||mMoves(m).every((mv,i)=>
+    apOf(m,i)<=0||ziele.every(z=>z.hp<=0||wirkungslos(mv,z))));
+  return erschoepft(spieler,gegner)&&erschoepft(gegner,spieler);
 }
 async function applyMove(att,def,move,attIsPlayer,slot,followUp=false){
   const an=mName(att);
@@ -5878,12 +5977,12 @@ async function applyMove(att,def,move,attIsPlayer,slot,followUp=false){
   if(!followUp&&att.status==='laehmung'&&Math.random()<.25){
     setMsg(`<b>${an}</b> ist gelähmt und kann nicht angreifen!`);await readPause();return{skipped:true};
   }
-  if(move.power>0&&hasAbil(def,'schwebe')&&Math.random()<.25){
-    setMsg(`<b>${an}</b> setzt <b>${move.name}</b> ein – <b>${mName(def)}</b> schwebt beiseite und weicht aus!`);
+  // Auch Nebeneffekte, Rückschaden und Schwebe setzen einen wirklichen Treffer voraus.
+  if(move.power>0&&wirkungslos(move,def)){
+    setMsg(`<b>${an}</b> setzt <b>${move.name}</b> ein. <b>${mName(def)}</b> ist immun!`);
     await readPause();return{};
   }
-  // Genauigkeit
-  const treffer=Math.random()*100<moveAcc(move)*(att.status==='frost'?.9:1);
+  const treffer=move.sicher||Math.random()*100<moveAcc(move)*(att.status==='frost'?.9:1);
   if(!treffer&&move.kind!=='buff'&&move.kind!=='heal'){
     setMsg(`<b>${an}</b> setzt <b>${move.name}</b> ein – daneben!`);
     await readPause();return{};
@@ -5909,7 +6008,7 @@ async function applyMove(att,def,move,attIsPlayer,slot,followUp=false){
     setMsg(txt);drawBattle();await readPause();return{};
   }
   if(move.kind==='status'){
-    if(!canStatus(def)){txt+=hasAbil(def,'felsenfest')
+    if(!canStatus(def,move.status)){txt+=hasAbil(def,'felsenfest')
       ?`<br>${mName(def)} ist felsenfest – kein Effekt!`:`<br>Es zeigt keine Wirkung.`;}
     else{def.status=move.status;def.statusTurns=0;
       txt+=`<br>${mName(def)} erleidet ${STATUS[move.status].name}! ${STATUS[move.status].icon}`;}
@@ -5918,6 +6017,13 @@ async function applyMove(att,def,move,attIsPlayer,slot,followUp=false){
   }
   // Schadensattacke
   let{dmg,mult,crit}=calcDamage(att,move,def);
+  if(schwebt(def)){
+    // Am Kampf merken, damit Wechsel keinen neuen Schutz und Spielstände keine Zusatzdaten erhalten.
+    const b=state.battle;
+    if(!b.abgefedert)b.abgefedert=new Set();
+    b.abgefedert.add(def);
+    txt+='<br>Schwebe federt den ersten Treffer ab!';
+  }
   if(move===VERZWEIFLER&&alleOhneAP())dmg=Math.max(dmg,Math.ceil(def.maxHp/10));
   def._wasFull=(def.hp>=def.maxHp);
   def.hp=Math.max(0,def.hp-dmg);
@@ -5926,7 +6032,7 @@ async function applyMove(att,def,move,attIsPlayer,slot,followUp=false){
   txt+=effTxt(mult);
   if(move.drain){const h=Math.floor(dmg*move.drain);att.hp=Math.min(att.maxHp,att.hp+h);
     fxGain(att,h);txt+=`<br>${an} saugt ${h} KP ab!`;}
-  if(move.status&&canStatus(def)&&Math.random()<move.chance){
+  if(move.status&&canStatus(def,move.status)&&Math.random()<move.chance){
     def.status=move.status;def.statusTurns=0;
     txt+=`<br>${mName(def)} erleidet ${STATUS[move.status].name}! ${STATUS[move.status].icon}`;
   }
@@ -5935,10 +6041,10 @@ async function applyMove(att,def,move,attIsPlayer,slot,followUp=false){
     const back=Math.max(1,Math.floor(dmg*.12));att.hp=Math.max(0,att.hp-back);
     fxHit(att,back,1);txt+=`<br>Dornenpanzer verletzt ${an} um ${back} KP!`;
   }
-  if(hasAbil(def,'statik')&&canStatus(att)&&Math.random()<.3){
+  if(hasAbil(def,'statik')&&canStatus(att,'laehmung')&&Math.random()<.3){
     att.status='laehmung';txt+=`<br>Statik lähmt ${an}! ⚡`;
   }
-  if(hasAbil(def,'giftdorn')&&canStatus(att)&&Math.random()<.28){
+  if(hasAbil(def,'giftdorn')&&canStatus(att,'gift')&&Math.random()<.28){
     att.status='gift';txt+=`<br>Giftdorn vergiftet ${an}! ☠️`;
   }
   if(hasAbil(att,'seelenraub')){
@@ -5972,12 +6078,12 @@ async function bossMayHeal(e){
   return true;
 }
 function aiChooseIdx(e,p){
-  const mv=mMoves(e);let best=0,bs=-1;
+  const mv=mMoves(e);let best=-1,bs=-1;
   mv.forEach((m,i)=>{
-    if(e.ap&&e.ap[i]<=0)return;           // keine AP mehr
+    if(apOf(e,i)<=0||wirkungslos(m,p))return;
     let sc;
     if(m.kind==='dmg'){const{dmg}=calcDamage(e,m,p);sc=dmg*(m.drain?1.15:1);}
-    else if(m.kind==='status'){sc=p.status?0:effDef(p)*.55;}
+    else if(m.kind==='status'){sc=effDef(p)*.55;}
     else if(m.kind==='heal'){sc=e.hp<e.maxHp*.28?e.maxHp*.3:0;}
     else if(m.kind==='buff'){sc=(e.stAtk||0)<2&&e.hp>e.maxHp*.5?effAtk(e)*.4:0;}
     else if(m.kind==='debuff'){sc=(p.stAtk||0)>-2?effAtk(p)*.35:0;}
@@ -5988,19 +6094,7 @@ function aiChooseIdx(e,p){
   return best;
 }
 function aiChoose(e,p){
-  const mv=mMoves(e);let best=mv[0],bs=-1;
-  mv.forEach(m=>{
-    let sc;
-    if(m.kind==='dmg'){
-      const{dmg}=calcDamage(e,m,p);sc=dmg*(m.drain?1.15:1);
-    }else if(m.kind==='status'){sc=p.status?0:effDef(p)*.55;}
-    else if(m.kind==='heal'){sc=e.hp<e.maxHp*.4?e.maxHp*.45:0;}
-    else if(m.kind==='buff'){sc=(e.stAtk||0)<2&&e.hp>e.maxHp*.5?effAtk(e)*.4:0;}
-    else if(m.kind==='debuff'){sc=(p.stAtk||0)>-2?effAtk(p)*.35:0;}
-    else sc=0;
-    if(sc>bs){bs=sc;best=m;}
-  });
-  return best;
+  return mMoves(e)[aiChooseIdx(e,p)]||VERZWEIFLER;
 }
 
 // Statusschaden – greift auch dann, wenn der Vergiftete den Gegner besiegt
@@ -6070,7 +6164,7 @@ async function doRound(action){
   }
 
   // Attacke: Reihenfolge nach Initiative
-  const move=mMoves(p)[action.idx];
+  const move=action.idx===-1?VERZWEIFLER:mMoves(p)[action.idx];
   const slot=action.idx;
   const playerFirst=effSpd(p)>=effSpd(e);
   const seq=playerFirst?[['p',move,slot],['e',null,null]]:[['e',null,null],['p',move,slot]];
@@ -6407,7 +6501,7 @@ function undoOrder(){
 function chooseDoubleMove(i){
   const b=state.battle,m=selectorMon();
   if(!m||b.busy||b.over)return;
-  const mv=apOf(m,i)<=0?VERZWEIFLER:mMoves(m)[i];if(!mv)return;
+  const mv=i===-1||apOf(m,i)<=0?VERZWEIFLER:mMoves(m)[i];if(!mv)return;
   const foes=eActive().filter(x=>x.hp>0);
   if(foes.length===0)return;
   if(mv.hitsAll||foes.length===1){b.orders.push({m,move:mv,target:foes.length===1?foes[0]:null,slot:i});promptNext();return;}
@@ -6415,9 +6509,10 @@ function chooseDoubleMove(i){
   setMsg(`<b>${mName(m)}</b> setzt <b>${mv.name}</b> ein – auf wen?`);
   foes.forEach(f=>{
     const btn=document.createElement('button');
-    btn.innerHTML=mName(f)+'<span class="mv-sub">Lv'+f.level+' · '+Math.max(0,f.hp)+'/'+f.maxHp+' KP</span>';
+    btn.disabled=wirkungslos(mv,f);
+    btn.innerHTML=mName(f)+'<span class="mv-sub">'+(btn.disabled?'ohne Wirkung':'Lv'+f.level+' · '+Math.max(0,f.hp)+'/'+f.maxHp+' KP')+'</span>';
     btn.style.background=TYPE_COLORS[mType(f)];btn.style.boxShadow='0 3px 0 rgba(0,0,0,.32)';
-    btn.onclick=()=>{if(b.busy||b.over||selectorMon()!==m)return;b.orders.push({m,move:mv,target:f,slot:i});promptNext();};
+    btn.onclick=()=>{if(btn.disabled||b.busy||b.over||selectorMon()!==m)return;b.orders.push({m,move:mv,target:f,slot:i});promptNext();};
     g.appendChild(btn);
   });
   const c=document.createElement('button');c.className='secondary span2';c.textContent='◀ Andere Attacke';
@@ -6574,8 +6669,11 @@ async function doRoundDouble(){
   const chosen=[];
   eActive().forEach(e=>{
     if(e.hp<=0)return;
-    const foes=pActive().filter(m=>m.hp>0);
-    if(!foes.length)return;
+    const lebend=pActive().filter(m=>m.hp>0);
+    if(!lebend.length)return;
+    // Auch die KI darf den Notangriff nicht an einer Immunität vorbei auf ein einzelnes Ziel lenken.
+    const treffbar=lebend.filter(z=>mMoves(e).some((mv,i)=>mv.power&&apOf(e,i)>0&&!wirkungslos(mv,z)));
+    const foes=treffbar.length?treffbar:lebend;
     let tgt=aiTarget(e,foes);
     // Nicht beide Gegner auf dasselbe Ziel – sonst fällt es vor seinem Zug
     if(chosen.indexOf(tgt)>=0&&foes.length>1&&Math.random()<.7){
@@ -6671,43 +6769,55 @@ function showSwitch(forced){
   });
   if(!forced){
     const c=document.createElement('button');c.className='secondary span2';c.textContent='Abbrechen';
-    c.onclick=()=>setActions('main');g.appendChild(c);
+    c.onclick=zurueckZurWahl;g.appendChild(c);
     setMsg('Wen einwechseln? (Der Gegner greift danach an!)');
   }else setMsg('Wähle dein nächstes Monster!');
   setActions('sub');
 }
 
 // Attackenauswahl
+// Kontrastreiche Tasten mit der bekannten Typfarbe am Rand.
+function kampfFarbe(btn,typ){
+  btn.style.background='#443c58';
+  btn.style.boxShadow='inset 5px 0 '+TYPE_COLORS[typ]+', 0 3px 0 #29233d';
+}
+function zurueckZurWahl(){
+  if(state.battle.double)return promptNext();
+  setMsg(`Was soll <b>${mName(lead())}</b> tun?`);
+  setActions('main');
+}
 function showMoves(){
   const b=state.battle;if(!b)return;
   const p=b.double?(selectorMon()||lead()):lead();
-  const mv=mMoves(p);
+  const mv=mMoves(p),ziele=b.double?eActive().filter(m=>m.hp>0):[b.enemy()];
   const g=$('actionSub');g.innerHTML='';
-  setMsg(b.double
-    ? `Welche Attacke soll <b>${mName(p)}</b> einsetzen?`
-    : `Welche Attacke soll <b>${mName(p)}</b> einsetzen?`);
-  // Ohne AP bleibt der Verzweifler (applyMove setzt ihn ein), sonst säße man im Trainerkampf fest
+  const bereit=(m,i)=>apOf(p,i)>0&&ziele.some(z=>!wirkungslos(m,z));
   const leer=mv.every((m,i)=>apOf(p,i)<=0);
-  if(leer)setMsg(`<b>${mName(p)}</b> hat keine AP mehr und kann nur noch verzweifelt angreifen.`+(alleOhneAP()?' Auch dein Gegner ist am Ende. Niemand erholt sich mehr.':''));
-  mv.forEach((m,i)=>{
-    const ap=apOf(p,i),apMax=maxAPof(p,i),acc=moveAcc(m);
-    const btn=document.createElement('button');
-    btn.innerHTML=m.name+'<span class="mv-sub">'+m.type+' · '+
-      (m.power>0?'St. '+m.power:'Effekt')+(acc<100?' · '+acc+'%':'')+' · AP '+ap+'/'+apMax+'</span>';
-    btn.style.background=TYPE_COLORS[m.type];
-    btn.style.boxShadow='0 3px 0 rgba(0,0,0,.32)';
-    if(ap<=0){btn.style.background='#8a8298';btn.disabled=!leer;}
+  const notfall=!mv.some((m,i)=>m.power&&bereit(m,i));
+  setMsg(leer?`<b>${mName(p)}</b> hat keine AP mehr. Verzweifler bleibt einsetzbar.`:
+    notfall?'Keine Schadensattacke trifft. Verzweifler ist verfügbar.':
+    `Welche Attacke soll <b>${mName(p)}</b> einsetzen?`);
+  const knopf=(m,i)=>{
+    const notzug=i===-1,ap=notzug?0:apOf(p,i),acc=moveAcc(m);
+    const btn=document.createElement('button');btn.className='attacke';
+    const gesperrt=!notzug&&!bereit(m,i);
+    const info=gesperrt&&ap>0?'ohne Wirkung':(m.power?'St. '+m.power:'Effekt')+(acc<100?' · '+acc+'%':'');
+    btn.innerHTML=m.name+'<span class="mv-sub">'+m.type+(notzug?' · ohne AP':' · AP '+ap+'/'+maxAPof(p,i))+'<br>'+info+'</span>';
+    kampfFarbe(btn,m.type);
+    btn.disabled=gesperrt;
     btn.onclick=()=>{
-      if(b.busy||b.over)return;
+      if(b.busy||b.over||b!==state.battle||gesperrt)return;
       if(b.double)return chooseDoubleMove(i);
       doRound({type:'move',idx:i});
     };
     g.appendChild(btn);
-  });
+  };
+  if(notfall)knopf(VERZWEIFLER,-1);
+  // Bei Immunität bleiben alle einsetzbaren Heil- und Hilfsattacken erreichbar.
+  mv.forEach((m,i)=>{if(!notfall||bereit(m,i))knopf(m,i);});
   const c=document.createElement('button');c.className='secondary span2';c.textContent='◀ Zurück';
-  c.onclick=()=>{setActions('main');};
-  g.appendChild(c);
-  setActions('sub');
+  c.onclick=zurueckZurWahl;g.appendChild(c);
+  setActions('sub','moves');
 }
 function showBag(inBattle){
   const b=state.battle;
@@ -6732,7 +6842,7 @@ function showBag(inBattle){
     g.appendChild(btn);
   });
   const c=document.createElement('button');c.className='secondary span2';c.textContent='◀ Zurück';
-  c.onclick=()=>setActions('main');g.appendChild(c);
+  c.onclick=zurueckZurWahl;g.appendChild(c);
   setActions('sub');
 }
 function useItem(k){
@@ -6954,7 +7064,7 @@ function monRow(m,opts){
   info.className='rn';
   info.innerHTML=
     `<b>${mName(m)}</b> ${typeBadges(m)} <span style="opacity:.75">Lv.${m.level}</span>`+
-    `${opts.lead?' ⭐':''}${statusIcon2(m)}${held}`+
+    `${opts.lead?' ⭐':opts.partner?' · Doppel':''}${statusIcon2(m)}${held}`+
     `<div class="mini"><div style="width:${pct*100}%;background:${col}"></div></div>`+
     `<span style="opacity:.7">${Math.max(0,m.hp)}/${m.maxHp} KP</span>`;
   row.appendChild(info);
@@ -7036,7 +7146,17 @@ function renderDetail(){
   if(inTeam){
     if(d.idx!==state.leadIdx&&m.hp>0){
       const b=document.createElement('button');b.textContent='⭐ Anführer';
-      b.onclick=()=>{state.leadIdx=d.idx;saveGame(true);renderDetail();};g.appendChild(b);
+      b.onclick=()=>{
+        if(state.partner===m)state.partner=lead();
+        state.leadIdx=d.idx;saveGame(true);renderDetail();
+      };g.appendChild(b);
+      const duo=document.createElement('button');
+      duo.textContent=state.partner===m?'Doppel · Automatik':'Als Doppelpartner';
+      duo.onclick=()=>{
+        state.partner=state.partner===m?null:m;
+        saveGame(true);renderDetail();
+        saveStatus(state.partner?mName(m)+' startet im Doppel neben '+mName(lead())+'.':'Im Doppel startet wieder der nächste fitte Gefährte.');
+      };g.appendChild(duo);
     }
     const bi=document.createElement('button');bi.textContent='🎽 Tragitem';bi.className='secondary';
     bi.onclick=()=>{state._equip=d.idx;renderMenu();};g.appendChild(bi);
@@ -7046,6 +7166,7 @@ function renderDetail(){
       if(bb.disabled)bb.textContent='Ein fitter Gefährte muss bleiben';
       bb.onclick=()=>{
         const mon=state.team.splice(d.idx,1)[0];state.box.push(mon);
+        if(state.partner===mon)state.partner=null;
         if(d.idx<state.leadIdx)state.leadIdx--;
         if(state.leadIdx>=state.team.length)state.leadIdx=state.team.length-1;
         state._detail=null;state._tab='team';ensureLead();saveGame(true);renderMenu();
@@ -7160,14 +7281,16 @@ function renderMenu(){
   const list=$('menuList');list.innerHTML='';
 
   if(tab==='team'){
+    const zweiter=doppelPartner();
     state.team.forEach((m,i)=>{
-      const{row,cv}=monRow(m,{lead:i===state.leadIdx,
+      const{row,cv}=monRow(m,{lead:i===state.leadIdx,partner:m===zweiter,
         onClick:()=>{state._detail={kind:'team',idx:i};renderMenu();}});
       list.appendChild(row);monCanvas(cv,m.id,m.shiny);
     });
     const hint=document.createElement('div');
     hint.style.cssText='font-size:10px;opacity:.6;margin-top:4px';
-    hint.textContent='Antippen für Details, Anführer, Tragitem und Box.';
+    hint.textContent='Antippen für Details, Anführer, Doppelpartner, Tragitem und Box.';
+    if(zweiter)hint.textContent+=' Im Doppel starten '+mName(lead())+' und '+mName(zweiter)+'.';
     const training=state.team.filter(m=>relearnPool(m).some(id=>MOVES[id].power>=20&&
       MOVES[id].power>Math.max(...mMoves(m).filter(mv=>mv.type===MOVES[id].type).map(mv=>mv.power),0)));
     if(training.length)hint.textContent+=' Beim Lehrer im Rasthaus gibt es stärkere Attacken für '+training.map(m=>mName(m)).join(', ')+'.';
@@ -7263,19 +7386,19 @@ function renderMenu(){
     h.textContent='WIRKUNG DER TYPEN';list.appendChild(h);
     const note=document.createElement('div');
     note.style.cssText='font-size:10px;opacity:.7;margin-bottom:5px;line-height:1.4';
-    note.textContent='Angriffe eigenen Typs richten 50% mehr Schaden an.';
+    note.textContent='Eigener Typ gibt 50 % mehr Schaden. Beide Typen des Ziels zählen. Gift und Metall sind vor Vergiftung geschützt. Lichtlanze und Verzweifler treffen auch Geister.';
     list.appendChild(note);
     Object.keys(TYPE_COLORS).forEach(t=>{
-      const strong=[],weak=[];
-      Object.keys(TYPE_COLORS).forEach(d=>{
-        const v=typeMult(t,d);
-        if(v>1)strong.push(d);else if(v<1)weak.push(d);
-      });
+      const typen=Object.keys(TYPE_COLORS);
+      const zeile=(name,liste)=>liste.length?`<br>${name} · ${liste.join(', ')}`:'';
       const r=document.createElement('div');r.className='row';r.style.cursor='default';
-      r.innerHTML=`<div class="rn">
-        <span class="badge" style="background:${TYPE_COLORS[t]}">${t}</span><br>
-        <span style="opacity:.85">stark gegen: ${strong.length?strong.join(', '):'—'}</span><br>
-        <span style="opacity:.65">schwach gegen: ${weak.length?weak.join(', '):'—'}</span>
+      r.innerHTML=`<div class="rn" style="line-height:1.55">
+        <span class="badge" style="background:${TYPE_COLORS[t]}">${t}</span>
+        ${zeile('Stark gegen',typen.filter(d=>typeMult(t,d)>1))}
+        ${zeile('Reduzierter Schaden gegen',typen.filter(d=>typeMult(t,d)===.5))}
+        ${zeile('Kein Schaden gegen',typen.filter(d=>typeMult(t,d)===0))}
+        ${zeile('Anfällig für',typen.filter(a=>typeMult(a,t)>1))}
+        ${zeile('Immun gegen',typen.filter(a=>typeMult(a,t)===0))}
       </div>`;
       list.appendChild(r);
     });
@@ -7742,15 +7865,31 @@ function navCancel(){
 }
 
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+let laufTaste=null,laufTimer=null,ts=null;
+function loslassen(){
+  clearInterval(laufTimer);laufTimer=null;laufTaste=null;ts=null;
+}
+window.addEventListener('blur',loslassen);
+window.addEventListener('pagehide',loslassen);
+document.addEventListener('visibilitychange',loslassen);
 document.querySelectorAll('.dpad [data-dir]').forEach(btn=>{
-  let rep=null;const d=DIRS[btn.dataset.dir];
+  const d=DIRS[btn.dataset.dir];
   const step=()=>{
     if(state.mode==='world')movePlayer(d[0],d[1]);
     else navMove(d[1]!==0?d[1]:d[0]);
   };
-  btn.addEventListener('pointerdown',e=>{e.preventDefault();clearInterval(rep);step();rep=setInterval(step,165);});
-  document.addEventListener('visibilitychange',()=>{clearInterval(rep);rep=null;});
-  ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,()=>{clearInterval(rep);rep=null;}));
+  btn.addEventListener('pointerdown',e=>{
+    if(e.isPrimary===false||e.button>0)return;
+    e.preventDefault();loslassen();laufTaste=btn;
+    const mode=state.mode,ort=state.loc,gebiet=state.area;
+    laufTimer=setInterval(()=>{
+      if(state.mode!==mode||state.loc!==ort||state.area!==gebiet||dialogAktiv)return loslassen();
+      step();
+    },165);
+    step();
+  });
+  for(const ev of ['pointerup','pointerleave','pointercancel','lostpointercapture'])
+    btn.addEventListener(ev,()=>{if(laufTaste===btn)loslassen();});
 });
 function confirmAction(){
   if(state.mode==='intro'){finishIntro();return;}
@@ -7794,10 +7933,15 @@ document.addEventListener('keydown',e=>{
     else if(state.mode!=='battle'&&state.mode!=='title'&&state.mode!=='intro')enterWorld();
   }
 });
-let ts=null;
-$('worldCanvas').addEventListener('touchstart',e=>{ts={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
+$('worldCanvas').addEventListener('touchcancel',()=>{ts=null;},{passive:true});
+$('worldCanvas').addEventListener('touchstart',e=>{
+  const t=e.touches[0];
+  ts=e.touches.length===1&&(!dialogAktiv||rematchOffer)?{x:t.clientX,y:t.clientY,id:t.identifier}:null;
+},{passive:true});
 $('worldCanvas').addEventListener('touchend',e=>{
-  if(!ts)return;const dx=e.changedTouches[0].clientX-ts.x,dy=e.changedTouches[0].clientY-ts.y;ts=null;
+  const t=e.changedTouches[0],start=ts;ts=null;
+  if(!start||state.mode!=='world'||(dialogAktiv&&!rematchOffer)||e.touches?.length||t.identifier!==start.id)return;
+  const dx=t.clientX-start.x,dy=t.clientY-start.y;
   if(Math.abs(dx)<16&&Math.abs(dy)<16)return;
   if(Math.abs(dx)>Math.abs(dy))movePlayer(dx>0?1:-1,0);else movePlayer(0,dy>0?1:-1);
 },{passive:true});

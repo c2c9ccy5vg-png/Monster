@@ -48,3 +48,43 @@ Seit dem 28.12.2026 nutzen beide Hallen die Böden aus `welt/1` mit beweglichen 
 - Spielstandformat 7 bleibt gültig. `spielerName`, `puzzle.stand` und `puzzle.bild` sind optional. In der alten, noch offenen Moorhalle beginnt das neue Rätsel am Eingang. Siege bleiben erhalten.
 
 Die Prüfung `hallen.js` untersucht die Wege aller acht Hallen vor und nach dem Sieg. Hinzu kommen alle 85 Wasserverteilungen, die erreichbaren Paare aus Figur und Bild, Wege nach Umwegen und die Tippfolge bis zu beiden Meistern. Bei der Tippfolge werden Kampfergebnisse simuliert und zwischendurch Codes geladen. `anfang.js` prüft auch die Namenswahl, das Umbenennen und ältere Spielstände ohne Namen.
+
+## Kampf, Waldhalle und Kraterhalle
+
+Die Kampfansicht reserviert feste Flächen für Bild, Nachricht und Aktionen. Im Hauptmenü steht an der Stelle der Zurück-Taste der Name des Gegners mit seinen Typen. Bei langen Listen scrollt nur die Liste. Auf schmalen Geräten im Querformat stehen die Attacken untereinander.
+
+- Im Menü **Gefährten** lässt sich neben dem Anführer ein **Doppelpartner** wählen. Über **Doppel · Automatik** gilt wieder die Reihenfolge im Team. Ist der Partner erschöpft oder selbst Anführer, startet der nächste fitte Gefährte. Beim Ablegen in der Box erlischt die Auswahl. Das optionale Feld `partnerIdx` im Spielstandformat 7 speichert die Position zum Zeitpunkt des Sicherns. Im Spiel bleibt die Auswahl beim Gefährten, auch wenn ein anderes Teammitglied in die Box wechselt.
+- Die Waldhalle zeigt beim Eintritt das eigene Feld und die vier Nachbarfelder. Erkundete Wege bleiben während des Besuchs erhalten, auch nach dem Laden. Der Nebel wird aus der Sichtmaske und einem einmal gezeichneten Hintergrund zusammengesetzt. Verborgene Trainer und ihre Schatten kommen erst nach der Entdeckung auf die Karte.
+- In der Kraterhalle liegt am rechten Rand ein durchgehender Weg über einen Zwischenstein. Der obere Abschnitt kühlt vier Sekunden lang gemeinsam ab. Die Anzeige unterscheidet Warten, einzelne Schritte und Gedrückthalten. Bild und Kollision verwenden die Zonen aus `ARENA_DEFS` und denselben Takt. In der Liga gilt die Anzeige auch für die Flut.
+
+### Kampfregeln
+
+Gift trifft Kampf und Pflanze besonders stark. Toxinflut kann mit 25 % Wahrscheinlichkeit vergiften. Gift und Metall schützen auch als Zweittyp vor Vergiftung. Nesselqualle erhält mehr KP, Angriff und Verteidigung, Nattrax mehr Angriff und Verteidigung. Beim Laden bleibt der bisherige KP-Anteil erhalten.
+
+Geist ist anfällig für Feuer und Geist. Schwebe verringert den ersten erlittenen Treffer eines Gefährten pro Kampf um 30 %. Fehlschläge, Immunität, Schadensvorschau und Auswechseln verbrauchen oder erneuern den Schutz nicht.
+
+Normal und Geist verursachen gegeneinander keinen direkten Schaden. Gift verursacht gegen Metall keinen Schaden. Die Begrenzung für Doppelresistenzen greift erst oberhalb von null. Lichtlanze und Verzweifler treffen auch Geister. Wenn alle verfügbaren Schadensattacken an Immunitäten oder fehlenden AP scheitern, steht Verzweifler zur Verfügung. Nutzbare Hilfsattacken lassen sich weiterhin wählen.
+
+### Prüfstand vom 28.12.2026
+
+Nach dem Erstellen der Testkopie oben startet `node kampf-und-wald.js` im Ordner `pruefen` die zusätzlichen Prüfungen mit dem vorhandenen Playwright-Startskript. Sie decken neun Fenstergrößen, Ein- und Doppelkampf, Touch-Abbruch, Wischgesten, Sicht, Lava, Typen, Schwebe und Partnerwahl ab. Die Browserprüfungen liefen für diesen Stand lokal mit Qt WebEngine (Chromium) und simulierten Eingaben. Ein Test auf einem physischen iPhone steht aus.
+
+Zusätzlich liefen Simulationen mit dem Spielcode. Sie überspringen Wartezeiten und steuern Entscheidungen automatisch. Die Zahlen beschreiben diese Teststrategie.
+
+| Prüfung | Beobachtung |
+|---|---|
+| Neun Reisen mit je drei Starts pro Partner | 2.396 Kämpfe zusammen. Alle Reisen erreichten die Meisterschaft, vier Kronensplitter und Hera. Danach wurden das Laden und der Codeimport geprüft. |
+| Spielbeginn | Je 2.000 Kämpfe pro Starter gegen Milo. Gegen Ben verlor ein einzelner Starter auf Level 5 immer. Mit Flatterix und Dornkeim gewann das Trio auf Level 5 in allen 1.500 Versuchen. |
+| Kraterhalle und Liga | Je 800 Startzeiten pro Schrittintervall von 165, 400, 600 und 850 ms. Alle 3.200 Querungen am rechten Kraterrand und alle 3.200 Flutquerungen gelangen nach der Warteanzeige. |
+| Vera | In einem schwierigen Lauf gab es 13 Niederlagen gegen Vera. Eine Wiederholung mit bewusster Partnerwahl nach der ersten Niederlage benötigte drei Anläufe. Das ist ein Einzelfall. |
+
+Für den Typenvergleich traten 28 reguläre Endformen paarweise je 60-mal an, zur Hälfte auf Level 36 und zur Hälfte auf Level 50. Beide Seiten nutzten die Attackenauswahl der KI ohne Tragitems. Ein Unentschieden zählt halb, eine Kryptide mit zwei Typen zu beiden Gruppen. Je Stand ergaben sich 22.680 Duelle.
+
+| Gruppe | Vorher | Nachher |
+|---|---:|---:|
+| Gift | 34,0 % | 42,6 % |
+| Geist | 52,3 % | 48,9 % |
+| Spuktyrann allein | 76,7 % | 68,9 % |
+| Metall | 68,5 % | 70,2 % |
+
+Metall bleibt auffällig stark. Die zufälligen Liga-Teams und die Reihenfolge beim Einwechseln können die Schwierigkeit deutlich verändern. Die Tests ersetzen keine Spielrunden mit unterschiedlichen menschlichen Strategien.

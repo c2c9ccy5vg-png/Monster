@@ -260,7 +260,10 @@ function weltWahr(b){
 function weltLeute(){
   const L=[],B=WELT.leute[state.area]||{},n=state.npcGifts||[];
   const dazu=(name,p,pal,zeichen,weg)=>{if(p&&!WELT.dinglich.includes(name))L.push({n:name,x:p[0],y:p[1],b:B[name],pal,z:zeichen,weg});};
+  const nebel=state.loc==='arena'&&state.arenaPuzzle?.kind==='fog'&&!arenaBossDone();
   hierTrainers().forEach(t=>{
+    // Die gerasterte Nebelkante darf weder Köpfe noch Schatten verraten.
+    if(nebel&&!state.arenaPuzzle.seen.has(t.pos.join(',')))return;
     const weg=isDone(t.key),z=[];
     if(!weg){if(t.kind==='rival')z.push('rivale');else if(t.kind!=='normal')z.push('krone');if(t.dbl)z.push('doppel');}
     dazu(t.name,t.pos,t.pal,z,weg);
@@ -362,12 +365,13 @@ function weltMalen(ppx,ppy){
     alles();
   }
   if(o.glut){                                                 // Lavaplatten: kalt, Risse leuchten kurz vorher, glühend
-    const w=o.glut.bild,f=Math.floor(t*1.8)%2,an=raetsel&&raetsel.kind==='glut',P={q:[0,1],r:[1,2],s:[2,3]};
-    const heiss=(c,z)=>an&&P[c].includes(Math.floor(z/2)%4);
-    for(const [x,y,c] of o.glut.felder){
+    const w=o.glut.bild,f=Math.floor(t*1.8)%2;
+    // Das Raster bestimmt den Takt für Bild, Anzeige und Begehbarkeit gemeinsam.
+    for(const [x,y] of o.glut.felder){
+      const c=ARENA_DEFS[4].rows[y][x];
       if(c==='F')continue;
       const v=((x-1)/2+(y-4)/2)%2;
-      mal(c==='L'?w.L[geloest?4+v:2*v+f]:w[c][4*v+(heiss(c,t)?2+f:heiss(c,t+.8)?1:0)],x*TILE-cx,y*TILE-cy);
+      mal(c==='L'?w.L[geloest?4+v:2*v+f]:w[c][4*v+(tideWet(c,t)?2+f:tideWet(c,t+.8)?1:0)],x*TILE-cx,y*TILE-cy);
     }
     alles();
   }
@@ -478,7 +482,22 @@ function weltSuchnebel(p,cx,cy){
   if(welt.seen!==p.seen||welt.seenZahl!==p.seen.size){
     welt.seen=p.seen;welt.seenZahl=p.seen.size;
     const c=welt.nebel=welt.nebel||document.createElement('canvas');c.width=WELT_B;c.height=18*TILE;
-    const x=c.getContext('2d');x.fillStyle='#0f1512';x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='destination-out';
+    // Kühle Nebelbänke in ruhigen Pixelstufen. Einmal zeichnen, unabhängig von Wegen und Gegnern.
+    if(!welt.nebelGrund){
+      const grund=welt.nebelGrund=document.createElement('canvas');
+      grund.width=c.width;grund.height=c.height;
+      const g=grund.getContext('2d'),farben=['#101c20','#142429','#182c30','#1e3537','#254041'];
+      for(let j=0;j<c.height;j+=2){
+        const welle=Math.sin(j*.071)*1.6;
+        for(let i=0;i<c.width;i+=4){
+          const hoehe=j*.058+Math.sin(i*.027+welle*.2)*.62+Math.sin(i*.075-j*.024)*.17;
+          const dichte=1.6+Math.sin(hoehe)+Math.sin(i*.013+j*.018)+Math.cos(hoehe*.43-i*.01)*.6;
+          g.fillStyle=farben[Math.max(0,Math.min(4,Math.floor(dichte+h2(i,j)*.4)))];
+          g.fillRect(i,j,4,2);
+        }
+      }
+    }
+    const x=c.getContext('2d');x.drawImage(welt.nebelGrund,0,0);x.globalCompositeOperation='destination-out';
     p.seen.forEach(s=>{const [a,b]=s.split(',');x.drawImage(welt.pinsel,a*TILE-7,b*TILE-7);});
   }
   wctx.drawImage(welt.nebel,-cx,-cy);
