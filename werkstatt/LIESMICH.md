@@ -37,3 +37,14 @@ cp -r ../../welt /tmp/test/ && (cd /tmp/test && python3 -m http.server 8130 &)
 NODE_PATH=$(npm root -g) node orte.js                            # 37 Orte in vier Spielständen
 ```
 Weitere: `hallen` (Rutschregeln, Erreichbarkeit), `reise` (einmal durch die Welt), `zufall`, `kaempfe` (alle Trainer), `netz` (fehlende Bilder), `raster` (gleich große Pixel), `anfang` (neues Spiel per Tipp), `umstieg` (in der vorigen Fassung speichern, in der neuen weiterspielen, mit den echten Dateien). `staende` und `start_alt` brauchen eine Testkopie der vorherigen Fassung, der Pfad steht in `start_alt.js`. Alle Prüfungen laufen in WebKit am Rechner und ersetzen keinen Test auf dem iPhone.
+
+## Küstenhalle und Moorhalle
+
+Seit dem 28.12.2026 nutzen beide Hallen die Böden aus `welt/1` mit beweglichen Elementen im Spiel. `hallenKulissen()` ersetzt die alten Flutrinnen und Wandpositionen. Die Blöcke 978 bis 981 sind die vier Spiegel im Atlas. Bei einem neuen Atlas diese Nummern, die Karten in `ARENA_DEFS` und die zwei Prüfsummen gemeinsam kontrollieren. Die Version in `einbau/weltgrafik.js` und der entsprechende Abschnitt in `index.html` müssen übereinstimmen.
+
+- In der Küstenhalle überträgt jedes Rad eine Stufe im Uhrzeigersinn. Der Steg bleibt nach der Lösung offen. Ein alter Spielstand am anderen Ufer behält den Zugang.
+- In der Moorhalle folgt das Bild nur ausgeführten Schritten. Waagerechte Schritte sind gespiegelt. Die drei Durchgänge links erkennt man an den Irrlichtern. Für die Gegner rechts das Bild neben die Person führen und mit Häkchen oder Enter bestätigen. Nach Nebulas Niederlage ist die Trennung aufgehoben.
+- Tipp oder Taste T erklärt erst die Regel. Schritt errechnet danach einen Zug ab der aktuellen Position. Die Suche läuft nur beim Anfordern des Hinweises.
+- Spielstandformat 7 bleibt gültig. `spielerName`, `puzzle.stand` und `puzzle.bild` sind optional. In der alten, noch offenen Moorhalle beginnt das neue Rätsel am Eingang. Siege bleiben erhalten.
+
+Die Prüfung `hallen.js` untersucht die Wege aller acht Hallen vor und nach dem Sieg. Hinzu kommen alle 85 Wasserverteilungen, die erreichbaren Paare aus Figur und Bild, Wege nach Umwegen und die Tippfolge bis zu beiden Meistern. Bei der Tippfolge werden Kampfergebnisse simuliert und zwischendurch Codes geladen. `anfang.js` prüft auch die Namenswahl, das Umbenennen und ältere Spielstände ohne Namen.

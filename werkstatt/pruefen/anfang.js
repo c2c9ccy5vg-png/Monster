@@ -3,7 +3,9 @@ const {los,auf}=require('./start.js');(async()=>{const b=await los(),p=await auf
 await p.evaluate(()=>{localStorage.clear();});await p.reload();await p.waitForFunction(()=>window.G);await p.waitForTimeout(300);
 await p.locator('#btnIntroSkip').tap();await p.waitForFunction(()=>!document.getElementById('figurwahl').classList.contains('hidden'));
 await p.locator('#figurwahl [data-figur="maedchen"]').tap();ok('Maedchen gewaehlt',await p.evaluate(()=>G.state.figur==='maedchen'&&document.querySelector('[data-figur="maedchen"]').getAttribute('aria-pressed')==='true'));
+await p.locator('#spielerName').fill(' Zoë ');
 await p.screenshot({path:'/tmp/a1.png'});await p.locator('#starterRow button').tap();await p.waitForTimeout(700);
+ok('Name beim Start',await p.evaluate(()=>G.state.spielerName==='Zoë'));
 ok('Spiel beginnt in Lichthausen',await p.evaluate(()=>G.state.loc==='protown'&&G.welt.offen));await p.screenshot({path:'/tmp/a2.png'});
 const halt=async(r,ms)=>{const k=p.locator('.dpad [data-dir="'+r+'"]');await k.dispatchEvent('pointerdown');await p.waitForTimeout(ms);await k.dispatchEvent('pointerup');await p.waitForTimeout(260);};
 await halt('up',1320);const s1=await p.evaluate(()=>[G.state.px,G.state.py]);while(await p.evaluate(()=>G.state.py>7)){await halt('up',40);}
@@ -19,8 +21,17 @@ await geh(16,2);await p.waitForTimeout(300);await p.screenshot({path:'/tmp/a5.pn
 for(let i=0;i<12&&await p.evaluate(()=>!G.state.team.length);i++){await p.locator('#npcNext').tap();await p.waitForTimeout(250);}
 await p.waitForTimeout(1200);ok('Blattli gewaehlt',await p.evaluate(()=>G.state.starter),await p.evaluate(()=>[G.state.starter,G.weltOrt(),G.state.mode]));await p.screenshot({path:'/tmp/a6.png'});
 await p.evaluate(()=>G.saveGame(true));await p.reload();await p.waitForFunction(()=>window.G);await p.evaluate(()=>G.finishIntro());await p.waitForSelector('#btnResume');await p.waitForFunction(()=>!document.getElementById('figurwahl').classList.contains('hidden'));
+ok('Name nach Neuladen',await p.locator('#spielerName').inputValue()==='Zoë');
 ok('nach dem Neuladen ist das Maedchen vorgewaehlt',await p.evaluate(()=>document.querySelector('[data-figur="maedchen"]').getAttribute('aria-pressed')==='true'));
 await p.locator('#btnResume').tap();await p.waitForTimeout(500);ok('Weiterspielen als Maedchen',await p.evaluate(()=>G.state.figur==='maedchen'&&G.state.mode==='world'));
 await p.reload();await p.waitForFunction(()=>window.G);await p.evaluate(()=>G.finishIntro());await p.waitForSelector('#btnResume');await p.waitForFunction(()=>!document.getElementById('figurwahl').classList.contains('hidden'));
+await p.locator('#spielerName').fill('Léo');
 await p.locator('#figurwahl [data-figur="junge"]').tap();await p.locator('#btnResume').tap();await p.waitForTimeout(400);ok('auf dem Titelbild umentschieden: Junge',await p.evaluate(()=>G.state.figur==='junge'&&JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>localStorage.getItem(k).includes('"team"')))).figur==='junge'));
+ok('Umbenennen und Code',await p.evaluate(()=>{
+  const code=G.toCode(),s=G.snapshot();
+  if(s.spielerName!=='Léo')return false;
+  delete s.spielerName;
+  G.applySave(s);
+  return G.state.spielerName===''&&G.fromCode(code)&&G.state.spielerName==='Léo';
+}));
 console.log(p.meldungen);await b.close();})();

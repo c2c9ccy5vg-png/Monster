@@ -5,6 +5,182 @@
 // Beides baut der Sprite-Chat. Wer eine Karte ändert, sagt ihm Bescheid, dann passt auch das Bild wieder.
 const WELT_ORDNER='welt/1/';
 const WELT=/*WELT*/{};
+// Beide Umbauten verwenden die gezeichneten Böden und den Atlas aus welt/1.
+// Auf dem Schiff ersetzen Schleusen die Flut. Im Moor bleiben Giebel und Leuchter,
+// die Spiegelblöcke folgen der neuen Karte. Die Prüfsummen gehören zu ARENA_DEFS.
+function hallenKulissen(){
+  const deck=WELT.orte.halle2,moor=WELT.orte.halle5;
+  deck.k=2349897993;delete deck.flut;
+  moor.k=3639915785;delete moor.wenn;
+  const alt=moor.dinge;
+  moor.dinge=[];
+  for(let i=0;i<alt.length;i+=4)if(alt[i]<978)moor.dinge.push(...alt.slice(i,i+4));
+  for(let y=2;y<=15;y++)for(let x=4;x<=17;x++){
+    const t=ARENA_DEFS[5].rows[y][x];
+    if(x===4||x===17||t==='O'||t==='E')
+      moor.dinge.push(978+(x+y)%4,x*TILE,y*TILE-3,(y+1)*TILE-1);
+  }
+}
+hallenKulissen();
+
+const RAD_ZEICHEN=[
+  ['...###...','...#.#...','...###...','....#....','..#####..','....#....','#...#...#','##..#..##','.#######.','...###...'],
+  ['....#....','...###...','...###...','#########','.#######.','..#####..','..#####..','.###.###.','.#.....#.'],
+  ['.........','..##.....','.####..##','##..####.','.....##..','..##.....','.####..##','##..####.','.....##..'],
+  ['...####..','..###....','.###.....','.###.....','.###.....','.####...#','..#######','...#####.','....###..']
+];
+function wasserMalen(p,offen,px,py,zeit){
+  const g=wctx,stand=offen?[2,2,2,2]:p.stand,i=offen?-1:radHier();
+  const fuellbar=i>=0&&radOffen(stand,i),signal=fuellbar?'#fff5b0':'#ff9679';
+  const balken=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x-px,y-py,w,h);};
+  const gold='#ffc863',dunkel='#322639',blau='#153249',licht='#96faff';
+  function medaille(n,x,y,an){
+    const c=an?signal:gold;
+    for(const [w,h,f] of [[9,6,dunkel],[6,9,dunkel],[8,5,c],[5,8,c],[7,4,blau],[4,7,blau]]){
+      balken(x-w,y-h,w*2+1,h*2+1,f);
+    }
+    RAD_ZEICHEN[n].forEach((z,r)=>{for(let a=0;a<z.length;a++)if(z[a]==='#')balken(x+a-4,y+r-4,1,1,an?signal:'#fff8cb');});
+  }
+  // Mit Messing gefasste Kammern, vier Pegelstufen und eine feste Sollmarke.
+  const oben=6*TILE;
+  balken(22,oben-2,440,114,dunkel);
+  for(const x of [22,396]){
+    balken(x,oben+44,66,22,'#744837');
+    for(let i=0;i<3;i++){
+      balken(x,oben+45+i*7,66,6,'#ab7350');
+      balken(x,oben+45+i*7,66,1,'#cf9660');
+    }
+    for(const a of [x+3,x+59]){
+      balken(a,oben+44,4,22,'#483747');
+      for(const b of [oben+46,oben+61])balken(a+1,b,2,2,gold);
+    }
+  }
+  for(let a=0;a<2;a++){
+    const y=oben+a*66;
+    for(const x of [22,396]){
+      balken(x,y,66,44,blau);
+      for(let j=0;j<7;j++){
+        balken(x,y+3+j*6,66,3,'#286687');
+        balken(x+((j*17+Math.floor(zeit*7))%48),y+3+j*6,13,1,'#70b3c9');
+      }
+    }
+  }
+  for(const [n,x,y,l,r] of [[0,88,oben,3,0],[1,264,oben,0,1],[2,264,oben+66,2,1],[3,88,oben+66,3,2]]){
+    const aktiv=i===l||i===r,h=stand[n]*8;
+    balken(x,y,132,44,aktiv?signal:'#966045');
+    balken(x+2,y+2,128,40,aktiv?'#7b573e':dunkel);
+    balken(x+5,y+5,122,34,blau);
+    for(let j=0;j<4;j++)balken(x+6,y+6+j*8,120,7,'#23475b');
+    if(h){
+      const o=y+38-h;
+      balken(x+6,o,120,h,'#2177ae');
+      for(let j=0;j<stand[n];j++){
+        balken(x+6,o+j*8,120,6,'#289bc1');
+        for(let a=0;a<3;a++)balken(x+9+(j*13+a*35+Math.floor(zeit*10))%100,o+j*8+3,10,1,'#54c3d6');
+      }
+      balken(x+6,o,120,2,licht);
+    }
+    for(const a of [x+2,x+128])for(const b of [y+2,y+40])balken(a,b,2,2,gold);
+    for(let j=0;j<5;j++)for(const a of [x+29,x+98])balken(a,y+6+j*8,5,1,'#a8cbd1');
+    for(let a=28;a<105;a+=9)balken(x+a,y+21,6,2,gold);
+    if(stand[n]===2){
+      balken(x+58,y+14,16,16,'#145850');
+      for(let a=0;a<4;a++)balken(x+60+a,y+21+a,2,2,'#acffbc');
+      for(let a=0;a<7;a++)balken(x+64+a,y+24-a,2,2,'#acffbc');
+    }
+    medaille(l,x+16,y+22,l===i);medaille(r,x+115,y+22,r===i);
+  }
+  if(offen){
+    for(let j=0;j<11;j++){
+      const y=oben+j*10;
+      balken(220,y,44,10,'#51313a');balken(221,y,42,9,'#b47648');balken(222,y,40,7,'#d7a56c');
+      balken(222,y,40,1,'#ffda92');
+      for(const x of [224,258])balken(x,y+3,2,2,dunkel);
+    }
+    return;
+  }
+  // Pfeile liegen räumlich zwischen den beiden Kammern desselben Zeichens.
+  [[241,154,1,0],[375,187,0,1],[241,220,-1,0],[109,187,0,-1]].forEach(([x,y,dx,dy],n)=>{
+    const strich=(u,v,c)=>balken(x+dx*u-dy*v-1,y+dy*u+dx*v-1,3,3,c);
+    const f=i===n?signal:'#a57a55';
+    for(let j=-8;j<=8;j++)strich(j,0,f);
+    for(let j=0;j<6;j++){strich(8-j,j,f);strich(8-j,-j,f);}
+    if(i===n&&fuellbar)strich(Math.floor(zeit*17)%16-8,0,'#62f9ff');
+  });
+  RAEDER.forEach((rad,n)=>{
+    const x=rad.x*TILE+11,y=12*TILE+11;
+    for(const [dx,dy] of [[-1,0],[1,0],[0,1],[0,-1],[-1,-1],[1,-1],[-1,1],[1,1]]){
+      const r=dx*dy?8:11;
+      balken(x+dx*r-2,y+dy*r-2,5,5,dunkel);
+      balken(x+dx*r-1,y+dy*r-1,3,3,n===i?signal:'#df9852');
+    }
+    medaille(n,x,y,n===i);
+  });
+}
+function spiegelBoden(g){
+  // Fassung des Glases im Boden. Die rechte Seite hat eine kühlere Lichtfarbe.
+  g.fillStyle='rgba(16,26,54,.43)';
+  g.fillRect(22,30,87,328);g.fillRect(375,30,87,328);
+  g.fillStyle='rgba(47,183,211,.19)';g.fillRect(242,44,132,308);
+  for(const x of weltGeloest()?[88,373]:[88,241,373]){
+    g.fillStyle='#322954';g.fillRect(x-2,42,5,311);
+    g.fillStyle='#8cc6df';g.fillRect(x-1,42,3,311);
+    g.fillStyle='#cef8f6';g.fillRect(x,42,1,311);
+  }
+  if(!weltGeloest())for(let y=44;y<352;y+=22){
+    g.fillStyle='#534078';g.fillRect(238,y,7,5);
+    g.fillStyle='#e3cb96';g.fillRect(240,y+1,3,3);
+  }
+  for(const x of [110,242]){
+    g.fillStyle='#42305e';g.fillRect(x,39,132,5);
+    g.fillStyle='#9985bb';g.fillRect(x,40,132,1);
+  }
+}
+function irrlichter(p,cx,cy,t){
+  const g=wctx;
+  for(const [x,y] of SPIEGELPFADE){
+    const a=x*TILE-cx,b=y*TILE-cy;
+    if(!p||p.revealed.has(x+','+y)){
+      g.fillStyle='#594988';g.fillRect(a,b,22,22);
+      g.fillStyle='#8c82bd';g.fillRect(a+2,b,18,22);
+      g.fillStyle='#b8f5e1';g.fillRect(a+2,b,1,22);g.fillRect(a+19,b,1,22);
+      continue;
+    }
+    const u=b+5+Math.round(Math.sin(t*3+x)*2);
+    for(const [dx,dy,w,h,c] of [[1,-6,20,22,'rgba(90,255,213,.2)'],[5,-2,12,14,'#287882'],[9,-7,4,6,'#56e7ce'],
+      [7,-3,6,6,'#64f8db'],[6,1,10,8,'#64f8db'],[8,4,6,5,'#fffada'],[9,1,2,5,'#fffada'],[17,-6,2,2,'#c7ffe6']]){
+      g.fillStyle=c;g.fillRect(a+dx,u+dy,w,h);
+    }
+  }
+}
+const SPIEGELPFADE=ARENA_DEFS[5].rows.flatMap((reihe,y)=>[...reihe].flatMap((t,x)=>t==='E'?[[x,y]]:[]));
+const spiegelBilder=new Map();
+function spiegelFigur(p,M,r,anim,k){
+  const v=anim?.spiegelVon||p.bild;
+  const x=Math.round((v[0]+(p.bild[0]-v[0])*k)*TILE),y=Math.round((v[1]+(p.bild[1]-v[1])*k)*TILE);
+  const richtung=r==='e'?'s':r==='s'?'e':r;
+  const schritt=anim?.spiegelVon&&k<.62?1+welt.schritt:0;
+  const bild=WELT.held[state.figur==='maedchen'?'m':'j'][richtung][schritt];
+  if(!spiegelBilder.has(bild)){
+    const c=spriteFlaeche(32),g=c.getContext('2d');
+    weltStempel(g,bild[0],bild[1],bild[2]);
+    g.globalCompositeOperation='source-atop';g.fillStyle='rgba(117,251,255,.55)';g.fillRect(0,0,32,32);
+    g.globalCompositeOperation='source-over';g.fillStyle='#acffff';g.fillRect(6,30,16,1);
+    spiegelBilder.set(bild,c);
+  }
+  M.push([y+TILE-.4,spiegelBilder.get(bild),x-3,y+TILE-31,0,.9]);
+}
+function zielMarke(cx,cy,t){
+  const tr=hallenZiel();
+  if(!tr||tr.istMeister)return;
+  const x=tr.pos[0]*TILE+11-cx,y=tr.pos[1]*TILE-12-cy+Math.round(1.5*Math.sin(t*3));
+  wctx.fillStyle='#492d40';
+  for(let j=0;j<6;j++)wctx.fillRect(x-6+j,y+j,13-j*2,4);
+  for(let j=0;j<6;j++){
+    wctx.fillStyle=j<2?'#fff5ad':'#ffbf43';wctx.fillRect(x-5+j,y+j+1,11-j*2,1);
+  }
+}
+
 const WELT_B=22*TILE;                    // so breit ist jeder Ort
 let WELT_N=VW*TILE,weltFein=1;           // sichtbarer Ausschnitt in Spielpixeln und Feinheit der Leinwand, siehe weltGroesse
 const weltBild={};                       // Name -> geladenes Bild, null solange es lädt, false wenn es fehlt
@@ -139,6 +315,7 @@ function weltBaue(id,o){
     if(!k)k=welt.phasen[f]=document.createElement('canvas');
     if(k.width!==WELT_B||k.height!==h){k.width=WELT_B;k.height=h;}
     const z=k.getContext('2d');z.imageSmoothingEnabled=false;z.drawImage(weltBild['boden_'+id],0,0);
+    if(id==='halle5')spiegelBoden(z);
     for(const p of welt.leute)if(p.b)weltStempel(z,WELT.schatten,p.x*TILE+3,(p.y+1)*TILE-6);
     for(const q of S)weltStempel(z,q[0],q[1],q[2],0,weltAtmet(q,f),q[5]);
     for(const p of alt){z.globalAlpha=p.weg?.42:1;paintHuman(z,p.pal,p.x*TILE-1,p.y*TILE-1,2);z.globalAlpha=1;}   // noch ohne Bild
@@ -167,12 +344,18 @@ function weltMalen(ppx,ppy){
   if(welt.key!==key){welt.key=key;weltBaue(id,o);}
   const g=wctx,t=wfx.t,phase=weltRuhig.matches?0:Math.floor(t/.85)%4,ganz=welt.phasen[phase],steht=welt.steht;
   const klemm=(v,m)=>Math.max(0,Math.min(m,v)),hx=Math.round(ppx*TILE),hy=Math.round(ppy*TILE);
-  const cx=klemm(hx-(WELT_N-TILE)/2,ganz.width-WELT_N),cy=klemm(hy-(WELT_N-TILE)/2,ganz.height-WELT_N);
+  // Beide Hälften und alle Pegel gleichzeitig im Blick, auch auf schmalen Geräten.
+  const fokus=id==='halle5'?WELT_B/2:id==='halle2'?WELT_B/2+Math.min(0,hx-5*TILE)+Math.max(0,hx-16*TILE):hx+TILE/2;
+  const cx=klemm(fokus-WELT_N/2,ganz.width-WELT_N);
+  const cy=id==='halle5'?Math.round((ganz.height-WELT_N)/2):klemm(hy-(WELT_N-TILE)/2,ganz.height-WELT_N);
   const mal=(i,x,y,weg,tief,blass)=>weltStempel(g,i,x,y,weg,tief,blass),alles=()=>{for(const q of steht)mal(q[0],q[1]-cx,q[2]-cy,0,weltAtmet(q,phase),q[5]);};
   g.imageSmoothingEnabled=false;
   g.drawImage(ganz,-cx,-cy);
   if(o.wellen)weltWellen(o.wellen,cx,cy);
   const geloest=weltGeloest(),raetsel=state.loc==='arena'&&!geloest?state.arenaPuzzle:null,rows=locRows();
+  const zeit=weltRuhig.matches?0:t;
+  if(id==='halle2')wasserMalen(raetsel,geloest||arenaGateOpen,cx,cy,zeit);
+  if(id==='halle5')irrlichter(raetsel,cx,cy,zeit);
   if(o.wind&&!geloest){                                       // Pfeile im Windkanal laufen
     const f=Math.floor(t*9)%6;
     for(let y=cy/TILE|0;y<=(cy+WELT_N)/TILE&&y<rows.length;y++)for(let x=cx/TILE|0;x<=(cx+WELT_N)/TILE&&x<22;x++){const w=WELT.wind[rows[y][x]];if(w)mal(w[f],x*TILE-cx,y*TILE-cy);}
@@ -228,6 +411,7 @@ function weltMalen(ppx,ppy){
   const feld=(x,y)=>(rows[y]||'')[x]||'T',f=state.facing||[0,1],r=f[1]>0?'v':f[1]<0?'r':f[0]<0?'s':'e',rutscht=anim&&anim.von&&'I^v<>'.includes(feld(...anim.von))&&!geloest;
   const zx=anim&&k<.5?anim.von[0]:state.px,zy=anim&&k<.5?anim.von[1]:state.py,hoch=feld(zx,zy)===','&&feld(state.px,state.py)===',';
   const held=WELT.held[state.figur==='maedchen'?'m':'j'][r][anim&&!rutscht&&k<.62?1+welt.schritt:0],fuss=hy+TILE;
+  if(raetsel?.kind==='spiegel')spiegelFigur(raetsel,M,r,anim,k);
   if(!hoch)mal(WELT.schatten,hx+3-cx,fuss-6-cy);
   M.push([fuss-(hoch?-3:.4),held[0],hx-3+held[1],fuss-31+held[2],hoch?5:0]);
   if(hoch)WELT.gras[state.area].forEach((b,i)=>M.push([fuss+4+i*.01,b[0],hx+b[1],fuss+b[2]]));
@@ -263,6 +447,14 @@ function weltMalen(ppx,ppy){
     if(!p.z.length||p.r||raetsel&&raetsel.seen&&!raetsel.seen.has(p.x+','+p.y))continue;
     const h=p.b?p.b.h:26,n=p.z.length;
     p.z.forEach((a,i)=>mal(WELT.zeichen[a],p.x*TILE+5+i*14-(n-1)*7-cx,(p.y+1)*TILE-h-11-cy+(Math.sin(t*3+p.x)>0?1:0)));
+  }
+  if(raetsel?.kind==='spiegel'||raetsel?.kind==='schleuse')zielMarke(cx,cy,zeit);
+  if(id==='halle5'&&cy+WELT_N<366){
+    // Der Türpfeil im Boden liegt auf kleinen Bildschirmen knapp unter dem Ausschnitt.
+    for(let i=0;i<5;i++){
+      g.fillStyle='#ffedab';
+      for(const d of [-1,1])g.fillRect(241-cx+d*(4-i),WELT_N-7+i,2,2);
+    }
   }
   const auf=(jetzt-welt.seit)/260;                            // kurz aufblenden statt hart umschalten
   if(auf<1){g.fillStyle='rgba(27,24,48,'+(1-auf).toFixed(2)+')';g.fillRect(0,0,WELT_N,WELT_N);}
@@ -424,7 +616,7 @@ function weltBuehne(n,f){
   if(c.width!==n*f){c.width=c.height=n*f;c.style.imageRendering=f===1?'pixelated':'auto';}
   wctx.setTransform(f,0,0,f,0,0);wctx.imageSmoothingEnabled=false;
 }
-if(window.ResizeObserver){const b=new ResizeObserver(()=>weltGroesse());b.observe($('screen-world'));b.observe($('worldInfo'));}
+if(window.ResizeObserver){const b=new ResizeObserver(()=>weltGroesse());b.observe($('screen-world'));b.observe($('worldBar'));b.observe($('worldInfo'));}
 window.addEventListener('resize',weltGroesse);
 
 // ---- Wer geht auf die Reise? ----
