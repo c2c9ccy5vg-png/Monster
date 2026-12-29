@@ -3,6 +3,23 @@
 // Eis und Wind rutschen bis zum Ende. Die Moorhalle prüft Paare aus Figur und Bild.
 const assert=require('node:assert/strict');
 
+// Auch mit der alten Kachelgrafik wären alle Wege begehbar. Das Bild separat prüfen.
+function pruefeHallenbild(){
+  const id=G.weltOrt(),ort=G.WELT.orte[id];
+  if(!ort||!G.weltKarteStimmt(id,ort))throw Error(id+' passt nicht zur Weltgrafik');
+  if(G.welt.id!==id||!G.welt.offen||G.weltNamen(id,G.state.area).some(n=>!G.weltBild[n])||
+     !G.weltMalen(G.state.px,G.state.py))throw Error(id+' wird ohne Hallengrafik gezeichnet');
+  if(id==='halle4'){
+    const rows=G.ARENA_DEFS[4].rows;
+    for(const [x,y,takt] of ort.glut.felder){
+      for(const dy of [0,1])for(const dx of [0,1]){
+        if(rows[y+dy][x+dx]!==takt)throw Error('Falscher Takt an Lavaplatte '+x+','+y);
+      }
+    }
+  }
+  return true;
+}
+
 function pruefeHalle(){
   const s=G.state,rows=G.locRows(),p=G.aktivesHallenraetsel();
   const feld=(x,y)=>(rows[y]||'')[x]||'T';
@@ -129,6 +146,7 @@ async function test(){
     for(let a=0;a<8;a++)for(const fertig of [false,true]){
       const siege=[a+'-boss'].concat(a===7?['7-0','7-1','7-2','7-3','7-4']:[]);
       await nach(p,'arena',a,10,15,null,{defeated:fertig?siege:[],champion:fertig&&a===7,events:[]});
+      assert.equal(await p.evaluate(pruefeHallenbild),true);
       const r=await p.evaluate(pruefeHalle);
       console.log('Halle',a+1,fertig?'gelöst':'offen',r.felder,r.gegner.map(t=>t.name+' '+t.schritte));
       assert.equal(r.fest,0);
@@ -151,4 +169,4 @@ async function test(){
   }finally{await b.close();}
 }
 if(require.main===module)test().catch(e=>{console.error(e);process.exitCode=1;});
-module.exports={pruefeHalle,pruefeSchleusen,pruefeTipps};
+module.exports={pruefeHallenbild,pruefeHalle,pruefeSchleusen,pruefeTipps};
