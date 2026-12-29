@@ -88,3 +88,17 @@ Für den Typenvergleich traten 28 reguläre Endformen paarweise je 60-mal an, zu
 | Metall | 68,5 % | 70,2 % |
 
 Metall bleibt auffällig stark. Die zufälligen Liga-Teams und die Reihenfolge beim Einwechseln können die Schwierigkeit deutlich verändern. Die Tests ersetzen keine Spielrunden mit unterschiedlichen menschlichen Strategien.
+
+## Spielmenü und Kampfwahl vom 29.12.2026
+
+**Team, Box, Beutel, Karte und Mehr** bilden die Hauptnavigation. Unter **Mehr** liegen Katalog, Quests, Typen, Spielcode und nach dem Sieg die Liga. Speichern bleibt auf den Hauptseiten direkt erreichbar. Die Übersicht unter **Team** markiert den Anführer und den tatsächlich verfügbaren Doppelpartner. Bei einer automatischen Ersatzwahl kann das ein anderer Gefährte sein als der gespeicherte Partner.
+
+Im Profil stehen Anführer, Doppelpartner, Tragitem und Box vor der langen Liste der Werte und Attacken. Die Zurück-Taste wechselt jeweils eine Ebene höher. Nach dem Schließen des Profils bleibt die Position in der Box erhalten. Die Menü-Taste führt direkt zurück ins Spiel.
+
+**Im Kampf** zeigt die Attackenwahl die Typwirkung am aktuellen Ziel. Sie nutzt dieselben Prüfungen für Typen und Immunitäten wie der Kampf. Die Anzeige sagt keinen Schadenswert voraus. Im Doppel entsprechen die Ziffern 1 und 2 den beiden eingeblendeten Gegnern. Heilung und Verstärkungen, die nur den Anwender betreffen, überspringen die gegnerische Zielwahl. Die erste Attacke lässt sich bis zur zweiten Entscheidung zurücknehmen. Items und Wechsel bleiben verbindlich.
+
+**Team** öffnet die Werteansicht. Die Auswahl eines Gefährten verbraucht keinen Zug. Erst **Einwechseln** bestätigt den Wechsel. Im Beutel sind ungeeignete Heilmittel mit einem Grund markiert. Im wilden Kampf stehen passende Bindungssteine im Fach **Binden** oben. Vor dem Fluchtversuch fragt das Spiel nach. Gegen Trainer öffnet dieselbe Taste den Typenvergleich, solange keine Attackenauswahl zurückzunehmen ist.
+
+### Prüfungen
+
+`pruefeMenue` in `pruefen/kampf-und-wald.js` bedient die gerenderten Tasten und prüft unter anderem die Zurück-Wege, den Beutel, den Spielcode-Dialog, Doppelkampf und Teamwechsel-Auswahl. Das Startskript ruft sie je Fenstergröße in einer frischen Testseite auf. Die lokale Prüfung lief mit Qt WebEngine in neun Fenstergrößen von 320 × 568 bis 1024 × 768, darunter drei Querformate für Smartphones. Das Speicherformat ist unverändert. Zusätzlich wurden 17 ältere Spielstände und neun automatisierte Reisen mit zusammen 2.396 Kämpfen geprüft. Alle neun Reisen erreichten die Meisterschaft, vier Kronensplitter und Hera. Die Simulationen überspringen Wartezeiten. Die Geräteprüfung auf iOS und Android steht aus.

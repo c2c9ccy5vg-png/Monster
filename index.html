@@ -225,7 +225,6 @@
   #starterRow button.warn{background:#9e3a52;box-shadow:0 3px #702539}
   #titleCodeBox,#codeBox{padding:8px;background:#eee6d4;border-radius:8px}
   #codeBox{flex:1 1 190px;overflow:auto;min-height:110px}
-  #screen-team:has(#codeBox:not(.hidden)) :is(#menuList,#menuTabs,.sticky-bottom){display:none}
   #screen-title:has(#titleCodeBox:not(.hidden)) :is(#titleArt,#figurwahl,#nameWahl,#starterRow,#btnTitleCode,#btnResume){display:none}
   textarea,#nickInput{font-size:16px!important;touch-action:auto}
   #titleCodeArea,#codeArea{height:76px}
@@ -322,6 +321,180 @@
     #actionMain button,#actionSub.moves button{font-size:11.5px}
     #kampfZiel{font-size:10px}
   }
+  /* Spielmenü. Die Leiste bleibt stehen, die gewählte Seite scrollt für sich. */
+  .pixel{display:inline-block;width:16px;height:16px;flex:none;vertical-align:middle;shape-rendering:crispEdges}
+  #screen-team,#screen-battle{--lesetext:-apple-system,"Segoe UI",Arial,sans-serif}
+  #screen-team{min-height:0;--kante:#cec5b2;--papier:#fffdf6}
+  #menuHead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:4px;
+    background:#352d4a;color:#fff4d7;border:0;margin:0 0 5px;padding:6px 9px;border-radius:6px}
+  #menuHead b{font-size:13px}#menuHead small{display:block;color:#ede5f6;font:11px/1.35 var(--lesetext)}
+  #menuHead .konto{text-align:right;max-width:38%;overflow-wrap:anywhere}
+  #menuHead .konto small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #menuHead .konto strong{justify-content:flex-end}
+  #menuHead strong{display:flex;align-items:center;color:#ffdc81;font-size:13px}
+  #menuTabs{flex:none;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 6px}
+  #menuTabs button,#menuMore button,#menuFoot button,#bagFilter button{letter-spacing:0;border-radius:6px}
+  #menuTabs button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;
+    font-size:12px;min-height:46px;padding:4px 1px;color:#443958;background:#e8dfcb;box-shadow:0 2px #c4b8a2}
+  #menuTabs button.on{background:#4b4064;color:#fff;box-shadow:0 2px #261d3c}
+  #menuTabs button.on .pixel{color:#ffdc81}
+  #menuFoot{margin:4px 1px 3px;box-shadow:none;flex:none;gap:6px}
+  #menuFoot button,#screen-team .verwalten button,#codeBox button{min-height:42px;font-size:12px;letter-spacing:0}
+  #menuFoot button{display:flex;align-items:center;justify-content:center;}
+  #menuFoot #btnSave{background:#316751;box-shadow:0 3px #1e4535}
+  #screen-team button.secondary,#actionSub button.secondary{background:#e8dfcb;color:#453955;box-shadow:0 3px #baad96}
+  #saveStatus{min-height:0;margin:0;background:#e1eddd;color:#234635;border-radius:5px;padding:4px 7px;font:600 12px/1.3 var(--lesetext)}
+  #saveStatus:empty{display:none}
+  #menuMore{flex:1;min-height:0;overflow:auto;padding:1px 2px 6px}
+  #menuMore .action-grid{gap:9px 7px}
+  #menuMore button{font-size:13px;background:var(--papier);color:var(--ink);border:1px solid var(--kante);box-shadow:0 2px #cec2ab}
+  #menuMore button small{display:block;margin-top:3px;font:11px var(--lesetext);color:#5d5166}
+  #menuMore button .pixel{display:block;margin:0 auto 6px;color:#756297}
+  #menuMore #btnLeague{color:#fce5a1;background:#3e3355}
+  #btnLeague .pixel{display:inline-block!important;margin:0 6px 0 0!important;color:inherit!important}
+  #menuList{scrollbar-width:thin;padding:2px 2px 4px;scroll-padding-block:4px}
+  #menuList::-webkit-scrollbar,#actionSub::-webkit-scrollbar{width:5px}
+  #menuList::-webkit-scrollbar-thumb,#actionSub::-webkit-scrollbar-thumb{background:#c1b6a4;border-radius:5px}
+  #menuList .row{width:100%;text-align:left;color:var(--ink);font-weight:normal;letter-spacing:0;
+    min-height:46px;border:1px solid var(--kante);border-radius:7px;background:var(--papier);box-shadow:0 1px #dcd1bb;padding:7px}
+  #menuList .rn{font:12px/1.36 var(--lesetext)}
+  #menuList .rn b{font-size:13px}
+  #menuList .row .chev{opacity:1;color:#78658e;font-size:19px}
+  #menuList .sect,#profil{opacity:1;color:#645470;text-transform:uppercase;letter-spacing:.7px;font-size:11px}
+  #menuList.roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;grid-auto-rows:max-content;gap:7px}
+  #menuList .mitglied{display:grid;grid-template-columns:44px minmax(0,1fr) max-content;grid-template-rows:auto auto 6px auto;
+    align-content:start;gap:3px 4px;min-height:94px;height:max-content;padding:7px;margin:0;position:relative}
+  #menuList .mitglied:first-child:nth-last-child(2){grid-column:1/-1}
+  #menuList .mitglied.lead{border-color:#b87513;background:#fff2cc;box-shadow:0 1px #bd8729}
+  #menuList .mitglied.partner{border-color:#629382;background:#e8f4e9;box-shadow:0 1px #619382}
+  #menuList .mitglied.faint{opacity:1;background:#eee7df;color:#675d68}
+  .mitglied.faint canvas{filter:grayscale(.85);opacity:.68}
+  #menuList .mitglied canvas{width:44px;height:44px;grid-area:2/1/5/2;align-self:center}
+  .mitglied .rn{display:contents}
+  #menuList .mitglied b{grid-area:1/1/2/3;min-width:0;font:700 13px/1.18 var(--lesetext);overflow-wrap:anywhere}
+  .mitglied .stufe{grid-area:1/3;font-size:10px;font-weight:bold;color:#655975;justify-self:end}
+  .mitglied .arten{grid-area:2/2/3/4;font:11px/1.15 var(--lesetext)}
+  .arten i{display:inline-block;width:7px;height:7px;margin:0 3px 1px 0;border-radius:2px}
+  .mitglied .mini{grid-area:3/2/4/4;display:block;margin:0;height:6px;border:0;background:#d3cbbd}
+  .mitglied .mini span{display:block;height:100%}
+  .mitglied .kp{grid-area:4/2/5/4;font-size:11px;font-weight:bold}
+  .mitglied .rolle,.mitglied .zustand{font:700 10px/1.1 var(--lesetext);text-align:left}
+  .mitglied .rolle{color:#8f5400}
+  .mitglied.partner .rolle{color:#26604d}
+  .mitglied .zustand{color:#94304b}
+  .mitglied .merkmale{display:flex;align-items:center;justify-content:space-between;grid-column:1/-1;flex-wrap:wrap}
+  .mitglied .rolle+.zustand{margin-left:3px}
+  .mitglied .gegenstand{color:#625472}
+  #menuFoot .pixel,#menuHead .pixel{margin-right:5px}
+  #bagFilter button+button{margin-left:3px}
+  .teamHint{grid-column:1/-1;color:#63576a;font:11px/1.4 var(--lesetext);padding:3px 2px}
+  #menuList .det{background:var(--papier);border:1px solid var(--kante);font:12px/1.4 var(--lesetext)}
+  .verwalten{margin:7px 0 10px;gap:7px}
+  #screen-team .verwalten button{font:700 12px var(--lesetext);padding:4px}
+  .verwalten button:only-child{grid-column:1/-1}
+  .wissen .stats{margin-top:0}
+  .wissen .mvdesc,.wissen .mvname{font-size:11.5px}
+  #bagFilter{display:flex;flex:none}
+  #bagFilter button{flex:auto;min-width:0;padding:3px 2px;font:600 11px var(--lesetext);
+    min-height:36px;color:#4a405b;background:#e9dfcb;box-shadow:none}
+  #bagFilter button[aria-pressed=true]{background:#356a56;color:white}
+  #menuList .nav-focus,#menuList button:focus-visible,#actionSub .nav-focus{outline-offset:-3px}
+  @media(max-width:365px),(max-height:690px){
+    #menuHead{padding:4px 7px}
+    #menuTabs button{min-height:42px;font-size:11.5px}
+    #menuFoot button{min-height:39px}
+    #menuList.roster{gap:5px}
+    #menuList .mitglied{padding:5px;min-height:77px;grid-template-columns:36px minmax(0,1fr) max-content;gap:2px 4px}
+    #menuList .mitglied b{font-size:12px}
+    #menuList .mitglied canvas{width:36px;height:36px}
+    .mitglied .arten{font-size:10px}
+    #bagFilter button{font-size:10px}
+  }
+  @media(orientation:landscape) and (max-height:550px) and (min-width:520px){
+    #menuHead{padding:4px 7px}#menuHead small{display:inline;margin-left:10px}#menuHead .konto small{display:none}
+    #menuTabs button{flex-direction:row;gap:0;min-height:36px}
+    #menuTabs .pixel{margin-right:5px}
+    #menuFoot button{min-height:36px}
+    #menuMore button .pixel{display:inline-block;margin:0 6px 0 0}
+    #menuMore button{padding:5px}
+  }
+  @media(orientation:landscape) and (max-height:550px) and (min-width:690px){
+    #menuList.roster{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+
+  /* Kampf. Hauptwahl und Attacken verwenden das gleiche Raster. */
+  #actionMain button{letter-spacing:0;border-radius:7px;line-height:1.15}
+  #actionMain .pixel{margin-right:6px;vertical-align:-3px}
+  #actionMain #btnFight{background:#a03e55;box-shadow:0 3px #702539}
+  #actionMain #btnBag{background:#53486c;box-shadow:0 3px #322a49}
+  #actionMain #btnCatch{background:#316751;box-shadow:0 3px #1e4535}
+  #actionMain #btnSwitch,#actionMain #btnFlee{color:#46344e;background:#efdbaf;box-shadow:0 3px #b39761}
+  #actionMain #btnBag:disabled{opacity:.68}
+  #actionMain button .mv-sub{margin-top:3px;font:11px/1.15 var(--lesetext)}
+  #kampfZiel{font:700 12px/1.35 var(--lesetext);border:none;background:#eae2d4}
+  #actionSub.moves .attacke{font:700 13px/1.1 var(--lesetext);padding:1px 2px 1px 6px}
+  #actionSub.moves .attacke .mv-sub{font:11px/1.15 var(--lesetext)}
+  #actionSub .zielNr{margin-right:1px;color:#e3daf5}
+  #actionSub .zielNr+strong{font-size:12px}
+  #actionSub .stark{color:#a7f2b1}#actionSub .schwach{color:#ffd184}
+  #screen-battle[data-mode="moves"] #msgBox{font:13px/1.35 var(--lesetext)}
+  #screen-battle[data-mode="moves"] #msgBox small{font-size:11px}
+  #screen-battle[data-mode="typen"] #msgBox{grid-row:1/4;z-index:1;margin-bottom:56px;font:13px/1.45 var(--lesetext)}
+  .typInfo{margin:0 0 8px}
+  .typInfo>div{background:#f4efdf;margin:4px 0;padding:5px;border-radius:4px;font-size:12px}
+  #screen-battle[data-mode="typen"] #actionSub{align-self:end}
+  #screen-battle[data-mode="info"] #msgBox{grid-row:1;cursor:auto}
+  #screen-battle[data-mode="info"] #actionSub{grid-row:2/4;grid-template-rows:repeat(4,minmax(44px,1fr));gap:6px}
+  #screen-battle[data-mode="info"] #actionSub button{padding:3px;font:700 13px/1.15 var(--lesetext);letter-spacing:0}
+  #screen-battle[data-mode="info"] #actionSub button .mv-sub{font:11px/1.3 var(--lesetext)}
+  #actionSub .auswahl{color:#3e3555;background:#fffdf6;border:1px solid #cfc5b2;box-shadow:0 2px #cfc5b2}
+  #actionSub .auswahl[aria-pressed=true]{color:white;background:#53466e;border-color:#53466e;box-shadow:0 2px #332942}
+  #actionSub .auswahl.erschoepft:not([aria-pressed=true]){color:#7b6662;background:#eee7df}
+  #actionSub .zurWahl{grid-area:4/1}
+  #actionSub .einwechseln{grid-area:4/2}
+  #actionSub .einwechseln:not(:disabled){background:#316751;box-shadow:0 3px #1e4535}
+  #screen-battle[data-mode="items"] #actionSub{gap:6px;scroll-padding-bottom:50px;grid-auto-rows:minmax(44px,max-content)}
+  #screen-battle[data-mode="items"] #actionSub button,#screen-battle[data-mode="beutel"] #actionSub button{padding:3px 4px;letter-spacing:0;font:700 12px/1.15 var(--lesetext)}
+  #screen-battle[data-mode="items"] #actionSub button .mv-sub,#screen-battle[data-mode="beutel"] #actionSub button .mv-sub{font:11px/1.2 var(--lesetext)}
+  #screen-battle[data-mode="items"] #actionSub button.span2{position:sticky;bottom:0;box-shadow:0 3px #baad96,0 -4px var(--screen-bg)}
+  #actionSub button.binden{background:#9e3a52;box-shadow:0 3px #702539}
+  #kampfFilter{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:4px}
+  #kampfFilter button{letter-spacing:0;font:700 12px var(--lesetext);min-height:39px;background:#eee7d6;box-shadow:none;color:var(--ink);padding:3px 1px}
+  #kampfFilter button[aria-pressed="true"]{background:#4b4064;color:#fff}
+  @media(max-width:365px),(max-height:690px){
+    #actionSub.moves .attacke{font-size:12px}
+    #actionSub.moves .attacke .mv-sub{font-size:10.5px}
+    #kampfZiel{font-size:11px}
+  }
+  @media(orientation:portrait) and (max-height:615px){
+    #menuList.roster{gap:4px}
+    #menuList .mitglied{padding:4px;min-height:69px;gap:2px;grid-template-columns:31px minmax(0,1fr) max-content}
+    #menuList .mitglied b{font-size:11px}
+    #menuList .mitglied canvas{width:31px;height:31px}
+    .mitglied .arten{font-size:9.5px}
+    .mitglied .kp{font-size:10px}
+    #menuTabs button{min-height:39px}
+  }
+  @media(orientation:landscape) and (max-height:550px) and (min-width:520px){
+    #screen-battle[data-mode="info"] #msgBox,#screen-battle[data-mode="typen"] #msgBox{grid-row:1/3;margin:0}
+    #screen-battle[data-mode="info"] #actionSub{grid-row:1/3}
+    #screen-battle[data-mode="typen"] #actionSub{align-self:center}
+    #screen-battle[data-mode="info"] #actionSub button,#screen-battle[data-mode="items"] #actionSub button,#screen-battle[data-mode="beutel"] #actionSub button{overflow-wrap:anywhere}
+    #actionMain .pixel{margin-right:4px;width:14px;height:14px}
+    #actionMain button{font-size:12px}
+    #actionMain button .mv-sub{font-size:10px}
+    #screen-battle[data-mode="info"] #actionSub button{font-size:11.5px}
+  }
+  #screen-battle[data-mode="beutel"] #actionSub{grid-template-rows:minmax(0,1fr) 44px}
+  #actionSub .fach{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;
+    gap:6px;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 0 4px;scrollbar-width:thin}
+  #actionSub .fach::-webkit-scrollbar{width:5px}
+  #actionSub .fach::-webkit-scrollbar-thumb{background:#b4a694;border-radius:4px}
+  #actionSub button.passend{color:#fff3bd;background:#70420a;box-shadow:0 3px #4e3209}
+  #actionSub button.passend .mv-sub{font-weight:bold!important}
+  #screen-battle[data-mode="items"] button:disabled,#actionSub .fach button:disabled{
+    background:#e9e3db;color:#665c6c;opacity:1;box-shadow:none}
+
 </style>
 </head>
 <body>
@@ -382,11 +555,11 @@
         <div class="kampfbild"><canvas id="battleCanvas" width="332" height="232"></canvas></div>
         <div class="msg-box" id="msgBox" aria-live="polite"></div>
         <div class="action-grid hidden" id="actionMain">
-          <button id="btnFight">⚔️ Rufen</button>
-          <button id="btnBag">🎒 Beutel</button>
-          <button id="btnCatch">👥 Gefährten</button>
-          <button id="btnSwitch" class="secondary">💨 Rückzug</button>
-          <button id="btnFlee" class="secondary hidden">↩ Auswahl zurück</button>
+          <button id="btnFight">Attacken</button>
+          <button id="btnBag">Beutel</button>
+          <button id="btnCatch">Team</button>
+          <button id="btnSwitch">Typen</button>
+          <button id="btnFlee" class="hidden">Zurück</button>
           <div id="kampfZiel" class="span2"></div>
         </div>
         <div class="action-grid hidden" id="actionContinue">
@@ -397,31 +570,38 @@
 
       <div id="screen-team" class="hidden" style="flex:1;display:flex;flex-direction:column;">
         <div class="mhead" id="menuHead"></div>
-        <div class="tabs" id="menuTabs">
-          <button data-tab="team">GEFÄHRTEN</button>
-          <button data-tab="box">BOX</button>
-          <button data-tab="bag">BEUTEL</button>
-          <button data-tab="dex">KATALOG</button>
-          <button data-tab="quests">QUESTS</button>
-          <button data-tab="typen">TYPEN</button>
-          <button data-tab="karte">🗺️ KARTE</button>
-          <button id="btnLeague" class="hidden" data-tab="liga">LIGA</button>
+        <nav class="tabs" id="menuTabs" aria-label="Spielmenü">
+          <button data-tab="team">Team</button>
+          <button data-tab="box">Box</button>
+          <button data-tab="bag">Beutel</button>
+          <button data-tab="karte">Karte</button>
+          <button data-tab="mehr">Mehr</button>
+        </nav>
+        <div class="hidden" id="menuMore">
+          <div class="sect" id="profil"></div>
+          <div class="action-grid">
+            <button id="btnKatalog" data-tab="dex">Katalog</button>
+            <button id="btnQuests" data-tab="quests">Quests</button>
+            <button data-tab="typen">Typen</button>
+            <button id="btnCode">Spielcode</button>
+            <button id="btnLeague" class="hidden span2" data-tab="liga">Liga</button>
+          </div>
         </div>
+        <div class="hidden" id="bagFilter" aria-label="Beutel filtern"></div>
         <div class="list" id="menuList"></div>
-        <div id="saveStatus"></div>
+        <div id="saveStatus" role="status"></div>
         <div id="codeBox" class="hidden">
           <p style="font-size:11px;margin-bottom:6px">Beim Laden ersetzt ein gültiger Code den aktuellen Spielstand. Kopiere ihn vorher zur Sicherheit.</p>
           <textarea id="codeArea" aria-label="Spielstand-Code" spellcheck="false"></textarea>
           <div class="action-grid">
-            <button id="btnCodeCopy">📄 Kopieren</button>
-            <button id="btnCodeLoad">📥 Laden</button>
+            <button id="btnCodeCopy">Kopieren</button>
+            <button id="btnCodeLoad">Laden</button>
             <button id="btnCodeClose" class="secondary span2">Schließen</button>
           </div>
         </div>
-        <div class="action-grid sticky-bottom">
-          <button id="btnSave">💾 Speichern</button>
-          <button id="btnCode" class="secondary">📋 Code</button>
-          <button id="btnBackWorld" class="secondary span2">◀ Zurück</button>
+        <div class="action-grid sticky-bottom" id="menuFoot">
+          <button id="btnSave">Speichern</button>
+          <button id="btnBackWorld" class="secondary">◀ Zurück</button>
         </div>
       </div>
 
@@ -2490,7 +2670,7 @@ function saveGame(silent){
   let local=false;
   if(LS){try{LS.setItem(SAVE_KEY,json);local=true;}catch(e){}}
   const finish=ok=>{
-    if(!silent)saveStatus(ok?'💾 Gespeichert! ✓':'Speichern nicht möglich. Sichere deinen Spielstand über 📋 Code.');
+    if(!silent)saveStatus(ok?'💾 Gespeichert! ✓':'Speichern nicht möglich. Sichere ihn über Mehr → Spielcode.');
     return ok;
   };
   if(!hasStorage||storageBroken)return Promise.resolve(finish(local));
@@ -2691,7 +2871,7 @@ async function initTitle(){
   };
   row.appendChild(newGameBtn);
   if(!hasStorage&&!LS){
-    $('storageNote').innerHTML='ℹ️ Automatisches Speichern ist hier nicht verfügbar – nutze im Menü <b>📋 Code</b>.';
+    $('storageNote').innerHTML='ℹ️ Automatisches Speichern ist hier nicht verfügbar – nutze im Menü <b>Mehr → Spielcode</b>.';
   }else{
     const s=await loadGame();
     if(!nameFeld.value)nameFeld.value=saubererName(s?.spielerName);
@@ -4702,7 +4882,7 @@ function ligaWarnung(){
   $('npcText').innerHTML='Fünf Kämpfe, kein Rasthaus dazwischen. Verlierst du oder gehst du hinaus, beginnt alles von vorn.<br>'+
     `Du hast <b>${s} ${s===1?'Supertrank':'Supertränke'}</b> und <b>${b} Beleber</b> dabei. `+
     (s>=35&&b>=8?'Das sollte reichen. Viel Glück!':'Wer es geschafft hat, nahm meist rund <b>40</b> und <b>10</b> mit.');
-  $('npcText').innerHTML+='<br>Vega und Vera kämpfen im Doppel. Bei deinen Gefährten kannst du den Doppelpartner wählen.';
+  $('npcText').innerHTML+='<br>Vega und Vera kämpfen im Doppel. Im Team kannst du deinen Doppelpartner wählen.';
   btn.textContent='Eintreten ▶';
   btn.onclick=()=>{box.classList.add('hidden');dialogAktiv=false;halleBetreten();};
   box.classList.remove('hidden');box.scrollTop=0;
@@ -5206,7 +5386,7 @@ function drawEnding(){
   });
   bar(0,304,352,48,'#16162e');bar(0,304,352,2,gold);
   label('Katalog  '+state.caught.length+' / '+DEX_ORDER.length+' Arten',319,12,cream);
-  label('Ehrung erneut ansehen im Menü unter Liga',338,11,'#ccbddf');
+  label('Ehrung erneut ansehen unter Mehr → Liga',338,11,'#ccbddf');
   c.restore();
 }
 
@@ -5715,6 +5895,7 @@ function nextBattleStep(fn,delay){
   },delay);
 }
 function setActions(mode,ansicht){
+  navSetFocus(null);
   const attacken=ansicht==='moves',feld=$('actionSub');
   $('screen-battle').dataset.mode=ansicht||mode;
   feld.classList.toggle('moves',attacken);
@@ -5725,41 +5906,63 @@ function setActions(mode,ansicht){
   if(mode==='main')renderActions();
   if(mode==='sub')$('actionSub').scrollTop=0;
 }
+function kampfItems(b){
+  const arten=b.double?['heal','cure','revive']:['heal','cure','revive','ap','levelmax'];
+  if(!b.double&&b.kind==='wild')arten.push('ball');
+  return Object.keys(state.bag).filter(k=>state.bag[k]>0&&ITEMS[k]&&arten.includes(ITEMS[k].kind));
+}
+// Nur eine Vorschau. Die eigentliche Zielwahl prüft die Voraussetzungen erneut.
+function itemHinweis(it){
+  const hat=f=>state.team.some(f);
+  if(it.kind==='heal'&&!hat(m=>m.hp>0&&m.hp<m.maxHp))return 'Niemand verletzt';
+  if(it.kind==='revive'&&!hat(m=>m.hp<=0))return 'Niemand erschöpft';
+  if(it.kind==='cure'&&!hat(m=>m.hp>0&&m.status))return 'Kein Statusproblem';
+  if(it.kind==='ap'&&!hat(m=>m.hp>0&&mMoves(m).some((_,i)=>apOf(m,i)<maxAPof(m,i))))return 'Alle AP voll';
+  if(it.kind==='levelmax'&&!hat(m=>m.level<effectiveCap()))return 'Level-Limit erreicht';
+  return '';
+}
+function kampfTaste(id,icon,titel,info){
+  $(id).innerHTML=symbol(icon)+titel+'<span class="mv-sub">'+info+'</span>';
+}
 function renderActions(){
   const b=state.battle;if(!b)return;
   const p=b.double?(selectorMon()||lead()):lead();
   const mv=mMoves(p);
   const gegner=b.double?eActive().filter(m=>m.hp>0):[b.enemy()];
-  $('kampfZiel').textContent=gegner.map(m=>mName(m)+' · '+mTypes(m).join(' / ')).join('\n');
+  $('kampfZiel').innerHTML=gegner.map(m=>'<span>'+mName(m)+' · '+mTypes(m).join(' / ')+'</span>').join('');
   const frei=mv.filter((m,i)=>apOf(p,i)>0&&gegner.some(z=>!wirkungslos(m,z))).length;
-  $('btnFight').innerHTML='⚔️ Rufen<span class="mv-sub">'+
-    (b.double?mName(p)+' · ':'')+(frei?frei+' von '+mv.length+' bereit':'Verzweifler')+'</span>';
-  kampfFarbe($('btnFight'),mType(p));
-  // Drei Aktionen: Beutel · Team · Flucht (bzw. Auswahl zurück)
-  const beutelLeer=Object.keys(state.bag).filter(k=>{
-    const it=ITEMS[k];if(!it||state.bag[k]<=0)return false;
-    if(b.double)return ['heal','revive','cure'].includes(it.kind);
-    if(it.kind==='held'||it.kind==='scroll'||it.kind==='relic')return false;
-    if(it.kind==='ball')return !b.double&&b.kind==='wild';
-    return true;
-  }).length===0;
-  $('btnBag').innerHTML='🎒 Beutel';
-  $('btnBag').disabled=beutelLeer;
-  $('btnCatch').innerHTML='👥 Gefährten';
-  $('btnCatch').disabled=false;
-  if(b.double){
-    $('btnSwitch').classList.add('hidden');
-    $('btnFlee').classList.remove('hidden');
-    $('btnFlee').className='secondary';
-    $('btnFlee').innerHTML='↩ Auswahl zurück';
-    $('btnFlee').disabled=!(b.orders&&b.orders.length);
-  }else{
-    $('btnFlee').classList.add('hidden');
-    $('btnSwitch').classList.remove('hidden');
-    $('btnSwitch').className='secondary';
-    $('btnSwitch').innerHTML='💨 Rückzug';
-    $('btnSwitch').disabled=b.kind!=='wild';
-  }
+  kampfTaste('btnFight','fight','Attacken',!frei?'Verzweifler':b.double?mName(p):frei+' von '+mv.length+' bereit');
+  const keys=kampfItems(b),steine=keys.some(k=>ITEMS[k].kind==='ball');
+  kampfTaste('btnBag','bag','Beutel',!keys.length?'Leer':steine?'Items & Binden':'Items einsetzen');
+  $('btnBag').disabled=!keys.length;
+  const wechsel=state.team.some((m,i)=>m.hp>0&&!(b.double?b.pSlots.includes(i):i===state.leadIdx));
+  kampfTaste('btnCatch','team','Team',wechsel?'Info & Wechsel':'Werte ansehen');
+  const rueckgaengig=b.double&&b.orders&&b.orders.length&&b.orders[b.orders.length-1].move;
+  $('btnSwitch').classList.toggle('hidden',!!rueckgaengig);
+  $('btnFlee').classList.toggle('hidden',!rueckgaengig);
+  if(rueckgaengig)kampfTaste('btnFlee','undo','Zurück','Erste Wahl ändern');
+  else if(b.kind==='wild'&&!b.double)kampfTaste('btnSwitch','exit','Fliehen','Kampf verlassen');
+  else kampfTaste('btnSwitch','typen','Typen','Gegner prüfen');
+}
+// Die Übersicht vergleicht nur Typen. Sie verrät keine gegnerischen Attacken und zieht keinen Zufallswert.
+function kampfTypen(){
+  const b=state.battle,gegner=b.double?eActive().filter(m=>m.hp>0):[b.enemy()];
+  const g=$('actionSub');g.innerHTML='';
+  setMsg(gegner.map(m=>{
+    const typen=mTypes(m),gruppen=[[],[],[]];
+    for(const t of Object.keys(TYPE_COLORS)){
+      const f=multVs(t,typen);
+      if(f!==1)gruppen[f>1?0:f===0?2:1].push(t);
+    }
+    const titel=['↑ Stark','↓ Schwach','× Ohne Wirkung'];
+    return '<div class="typInfo"><b>'+mName(m)+'</b> · '+typen.join(' / ')+
+      gruppen.map((arr,i)=>arr.length?'<div><b>'+titel[i]+'</b> '+arr.join(', ')+'</div>':'').join('')+'</div>';
+  }).join('')+'<small>Es zählt der Typ deiner Attacke. Lichtlanze und Verzweifler treffen auch Geister.</small>');
+  const c=document.createElement('button');c.className='secondary';c.textContent='◀︎ Zum Kampf';
+  c.onclick=zurueckZurWahl;g.appendChild(c);
+  const los=document.createElement('button');los.textContent='Attacken';
+  los.onclick=showMoves;g.appendChild(los);
+  setActions('sub','typen');
 }
 // Eigene Kryptiden im Kampf ansehen – alle durchblätterbar
 function infoZeile(label,wert,zusatz){
@@ -5769,6 +5972,7 @@ function infoZeile(label,wert,zusatz){
 function showSelfInfo(idx){
   const b=state.battle;if(!b)return;
   const aktiv=b.double?selectorMon():lead();
+  const aktivListe=b.double?b.pSlots.map(k=>state.team[k]):[lead()];
   if(idx==null){idx=state.team.indexOf(aktiv);if(idx<0)idx=0;}
   const m=state.team[idx];if(!m)return;
 
@@ -5794,7 +5998,7 @@ function showSelfInfo(idx){
     `<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">
        <b style="font-size:13px">${mName(m)}</b> ${typeBadges(m)}
        <span style="opacity:.75">Lv.${m.level}</span>
-       ${m===aktiv?'<span class="badge" style="background:#c94f6d">im Einsatz</span>':''}
+       ${aktivListe.includes(m)?'<span class="badge" style="background:#993e54">im Einsatz</span>':''}
        ${m.hp<=0?'<span class="badge" style="background:#8a8298">erschöpft</span>':''}
        ${m.status?`<span class="badge" style="background:${STATUS[m.status].color}">${STATUS[m.status].icon} ${STATUS[m.status].name}</span>`:''}
      </div>
@@ -5814,27 +6018,29 @@ function showSelfInfo(idx){
 
   // Auswahl: ein Knopf je Teammitglied
   const g=$('actionSub');g.innerHTML='';
-  const backBtn=document.createElement('button');backBtn.className='secondary span2 sticky-top';backBtn.textContent='◀ Zurück zum Kampf';
-  backBtn.onclick=zurueckZurWahl;
-  g.appendChild(backBtn);
   state.team.forEach((mm,i)=>{
     const btn=document.createElement('button');
-    const p2=Math.max(0,mm.hp/mm.maxHp);
-    btn.innerHTML=mName(mm)+'<span class="mv-sub">Lv'+mm.level+' · '+Math.max(0,mm.hp)+'/'+mm.maxHp+' KP '+statusIcon(mm)+'</span>';
-    if(i===idx){btn.style.background=TYPE_COLORS[mType(mm)];btn.style.boxShadow='0 3px 0 rgba(0,0,0,.35)';}
-    else{btn.className='secondary';}
-    if(mm.hp<=0)btn.style.opacity='.55';
-    btn.onclick=()=>showSelfInfo(i);
+    btn.innerHTML=mName(mm)+'<span class="mv-sub">'+(mm.hp<=0?'Erschöpft':
+      (aktivListe.includes(mm)?'Aktiv · ':'')+Math.max(0,mm.hp)+'/'+mm.maxHp+' KP '+statusIcon(mm))+'</span>';
+    btn.className='auswahl';
+    btn.setAttribute('aria-pressed',String(i===idx));
+    if(mm.hp<=0)btn.classList.add('erschoepft');
+    btn.onclick=()=>{
+      if(b!==state.battle||b.busy||b.over)return;
+      const tastatur=navEl===btn;
+      showSelfInfo(i);
+      if(tastatur)navSetFocus($('actionSub').children[i]);
+    };
     g.appendChild(btn);
   });
-  // Einwechseln, wenn sinnvoll
-  const aktivListe=b.double?b.pSlots.map(k=>state.team[k]):[lead()];
-  const istAktiv=aktivListe.indexOf(m)>=0;
+  const backBtn=document.createElement('button');backBtn.className='secondary zurWahl';
+  backBtn.textContent='◀︎ Zum Kampf';backBtn.onclick=zurueckZurWahl;
+  g.appendChild(backBtn);
+  const istAktiv=aktivListe.includes(m);
   if(!istAktiv&&m.hp>0){
     const w=document.createElement('button');
-    w.className='span2';
-    w.style.background=TYPE_COLORS[mType(m)];
-    w.innerHTML='🔄 '+mName(m)+' einwechseln<span class="mv-sub">kostet diesen Zug</span>';
+    w.className='einwechseln';
+    w.innerHTML='Einwechseln<span class="mv-sub">für '+mName(aktiv)+' · 1 Zug</span>';
     w.onclick=()=>{
       if(b.double){
         if(state.battle!==b||b.busy||b.over)return;
@@ -5852,15 +6058,10 @@ function showSelfInfo(idx){
       }
     };
     g.appendChild(w);
-  }else if(istAktiv){
-    const hin=document.createElement('button');
-    hin.className='secondary span2';hin.disabled=true;
-    hin.innerHTML='steht schon im Einsatz';
-    g.appendChild(hin);
   }else{
     const hin=document.createElement('button');
-    hin.className='secondary span2';hin.disabled=true;
-    hin.innerHTML='erschöpft – braucht erst Ruhe';
+    hin.className='secondary einwechseln';hin.disabled=true;
+    hin.textContent=istAktiv?'Schon aktiv':'Erschöpft';
     g.appendChild(hin);
   }
   setActions('sub','info');
@@ -6504,18 +6705,21 @@ function chooseDoubleMove(i){
   const mv=i===-1||apOf(m,i)<=0?VERZWEIFLER:mMoves(m)[i];if(!mv)return;
   const foes=eActive().filter(x=>x.hp>0);
   if(foes.length===0)return;
-  if(mv.hitsAll||foes.length===1){b.orders.push({m,move:mv,target:foes.length===1?foes[0]:null,slot:i});promptNext();return;}
+  // Heilung und eigene Verstärkungen brauchen kein gegnerisches Ziel.
+  if(mv.hitsAll||foes.length===1||mv.kind==='heal'||mv.kind==='buff'){
+    b.orders.push({m,move:mv,target:foes.length===1?foes[0]:null,slot:i});promptNext();return;
+  }
   const g=$('actionSub');g.innerHTML='';
   setMsg(`<b>${mName(m)}</b> setzt <b>${mv.name}</b> ein – auf wen?`);
   foes.forEach(f=>{
     const btn=document.createElement('button');
     btn.disabled=wirkungslos(mv,f);
-    btn.innerHTML=mName(f)+'<span class="mv-sub">'+(btn.disabled?'ohne Wirkung':'Lv'+f.level+' · '+Math.max(0,f.hp)+'/'+f.maxHp+' KP')+'</span>';
-    btn.style.background=TYPE_COLORS[mType(f)];btn.style.boxShadow='0 3px 0 rgba(0,0,0,.32)';
+    btn.innerHTML=mName(f)+'<span class="mv-sub">'+mTypes(f).join(' / ')+' · '+Math.max(0,f.hp)+'/'+f.maxHp+' KP<br>'+wirkungHinweis(mv,f)+'</span>';
+    kampfFarbe(btn,mType(f));
     btn.onclick=()=>{if(btn.disabled||b.busy||b.over||selectorMon()!==m)return;b.orders.push({m,move:mv,target:f,slot:i});promptNext();};
     g.appendChild(btn);
   });
-  const c=document.createElement('button');c.className='secondary span2';c.textContent='◀ Andere Attacke';
+  const c=document.createElement('button');c.className='secondary span2';c.textContent='◀︎ Andere Attacke';
   c.onclick=()=>showMoves();
   g.appendChild(c);
   setActions('sub');
@@ -6525,18 +6729,19 @@ function showBagDouble(){
   const b=state.battle,m=selectorMon();
   if(!m)return;
   const g=$('actionSub');g.innerHTML='';
-  // nur Items, die showBagDoubleTarget auch anwenden kann
-  const keys=Object.keys(state.bag).filter(k=>ITEMS[k]&&['heal','cure','revive'].indexOf(ITEMS[k].kind)>=0&&state.bag[k]>0);
+  const keys=kampfItems(b);
   setMsg(keys.length?`Item auswählen – kostet <b>${mName(m)}</b>s Zug.`:'Im Beutel ist nichts, was im Doppelkampf hilft.');
   keys.forEach(k=>{
     const it=ITEMS[k],btn=document.createElement('button');
-    btn.innerHTML=it.name+' ×'+state.bag[k]+'<span class="mv-sub">'+it.desc+'</span>';
+    const grund=itemHinweis(it);
+    btn.disabled=!!grund;
+    btn.innerHTML=it.name+' ×'+state.bag[k]+'<span class="mv-sub">'+(grund||it.desc)+'</span>';
     btn.onclick=()=>showBagDoubleTarget(k);
     g.appendChild(btn);
   });
-  const c=document.createElement('button');c.className='secondary span2';c.textContent='◀ Zurück';
+  const c=document.createElement('button');c.className='secondary span2';c.textContent='◀︎ Zum Kampf';
   c.onclick=()=>promptNext();g.appendChild(c);
-  setActions('sub');
+  setActions('sub','items');
 }
 // Zielwahl für das gewählte Item - jedes passende Team-Mitglied ist wählbar,
 // nicht nur das gerade ziehende Kryptid (vorher fest verdrahtet, das wirkte willkürlich).
@@ -6576,9 +6781,9 @@ function showBagDoubleTarget(k){
     };
     g.appendChild(btn);
   });
-  const c=document.createElement('button');c.className='secondary span2';c.textContent='◀ Anderes Item';
+  const c=document.createElement('button');c.className='secondary span2';c.textContent='◀︎ Anderes Item';
   c.onclick=()=>showBagDouble();g.appendChild(c);
-  setActions('sub');
+  setActions('sub','items');
 }
 // Wechsel im Doppelkampf: kostet ebenfalls den Zug
 function aiTarget(e,foes){
@@ -6786,6 +6991,25 @@ function zurueckZurWahl(){
   setMsg(`Was soll <b>${mName(lead())}</b> tun?`);
   setActions('main');
 }
+function zugInfo(m,p){
+  const wert={atk:'ANG',def:'VER',spd:'INI'}[m.stat];
+  if(m.kind==='heal')return 'Heilt '+Math.round(100*m.heal)+' % KP';
+  if(m.kind==='buff'){
+    const stufe=p[{atk:'stAtk',def:'stDef',spd:'stSpd'}[m.stat]]||0;
+    return wert+(stufe>=3?' max.':' +'+Math.min(3-stufe,m.stages))+' (selbst)';
+  }
+  if(m.kind==='debuff')return 'Ziel · '+wert+' −'+m.stages;
+  const acc=moveAcc(m);
+  return (m.power?'St. '+m.power:STATUS[m.status].name)+(acc<100?' · '+acc+'%':'');
+}
+function wirkungHinweis(move,ziel,kurz=false){
+  if(wirkungslos(move,ziel))return kurz?'×':'× Ohne Wirkung';
+  if(!move.power)return kurz?'✓':move.kind==='status'?STATUS[move.status].name:'Wert senken';
+  const f=angriffsFaktor(move,ziel);
+  if(f>1)return '<strong class="stark">'+(kurz?'↑':'↑ Stark')+'</strong>';
+  if(f<1)return '<strong class="schwach">'+(kurz?'↓':'↓ Schwach')+'</strong>';
+  return kurz?'=':'Neutral';
+}
 function showMoves(){
   const b=state.battle;if(!b)return;
   const p=b.double?(selectorMon()||lead()):lead();
@@ -6796,13 +7020,19 @@ function showMoves(){
   const notfall=!mv.some((m,i)=>m.power&&bereit(m,i));
   setMsg(leer?`<b>${mName(p)}</b> hat keine AP mehr. Verzweifler bleibt einsetzbar.`:
     notfall?'Keine Schadensattacke trifft. Verzweifler ist verfügbar.':
-    `Welche Attacke soll <b>${mName(p)}</b> einsetzen?`);
+    ziele.length>1?`<b>1</b> ${mName(ziele[0])} · <b>2</b> ${mName(ziele[1])}<br><small>↑ stark · = normal · ↓ schwach · × wirkungslos</small>`:
+    `<b>${mName(p)}</b> → ${mName(ziele[0])}<br><small>Zieltyp · ${mTypes(ziele[0]).join(' / ')}</small>`);
   const knopf=(m,i)=>{
-    const notzug=i===-1,ap=notzug?0:apOf(p,i),acc=moveAcc(m);
+    const notzug=i===-1,ap=notzug?0:apOf(p,i);
     const btn=document.createElement('button');btn.className='attacke';
     const gesperrt=!notzug&&!bereit(m,i);
-    const info=gesperrt&&ap>0?'ohne Wirkung':(m.power?'St. '+m.power:'Effekt')+(acc<100?' · '+acc+'%':'');
-    btn.innerHTML=m.name+'<span class="mv-sub">'+m.type+(notzug?' · ohne AP':' · AP '+ap+'/'+maxAPof(p,i))+'<br>'+info+'</span>';
+    let hinweis='';
+    if(ziele.length>1&&(m.power||m.kind==='status')){
+      hinweis=ziele.map((z,j)=>'<b class="zielNr">'+(j+1)+'</b>'+wirkungHinweis(m,z,true)).join(' ');
+    }else if(m.power)hinweis=wirkungHinweis(m,ziele[0]);
+    const info=gesperrt?(ap?'× Ohne Wirkung':'Keine AP'):zugInfo(m,p)+(hinweis?' · '+hinweis:'');
+    btn.innerHTML=m.name+'<span class="mv-sub">'+m.type+(notzug?' · ohne AP':' · AP '+ap+'/'+maxAPof(p,i))+
+      (m.hitsAll&&ziele.length>1?' · beide':'')+'<br>'+info+'</span>';
     kampfFarbe(btn,m.type);
     btn.disabled=gesperrt;
     btn.onclick=()=>{
@@ -6815,38 +7045,55 @@ function showMoves(){
   if(notfall)knopf(VERZWEIFLER,-1);
   // Bei Immunität bleiben alle einsetzbaren Heil- und Hilfsattacken erreichbar.
   mv.forEach((m,i)=>{if(!notfall||bereit(m,i))knopf(m,i);});
-  const c=document.createElement('button');c.className='secondary span2';c.textContent='◀ Zurück';
+  const c=document.createElement('button');c.className='secondary span2';c.textContent='◀ Zum Kampf';
   c.onclick=zurueckZurWahl;g.appendChild(c);
   setActions('sub','moves');
 }
-function showBag(inBattle){
+function showBag(inBattle,filter){
   const b=state.battle;
+  if(!b||b.over||b.busy)return;
+  if(b.double)return showBagDouble();
   const g=$('actionSub');g.innerHTML='';
-  const fangbar=b&&b.kind==='wild'&&!b.double;
-  const keys=Object.keys(state.bag).filter(k=>{
-    const it=ITEMS[k];if(!it||state.bag[k]<=0)return false;
-    if(b.double)return ['heal','revive','cure'].includes(it.kind);
-    if(it.kind==='held'||it.kind==='scroll'||it.kind==='relic')return false;
-    if(it.kind==='ball')return fangbar;
-    return true;
-  });
-  if(!keys.length){setMsg('Hier ist gerade nichts Brauchbares im Beutel.');}
-  else setMsg('Was möchtest du benutzen?');
-  keys.forEach(k=>{
+  const keys=kampfItems(b);
+  const gruppen=[['Heilung',['heal','cure','revive']],['Binden',['ball']],['Extras',['ap','levelmax']]]
+    .map(([titel,arten])=>[titel,keys.filter(k=>arten.includes(ITEMS[k].kind))]).filter(([,liste])=>liste.length);
+  const gruppe=gruppen.find(([titel])=>titel===filter)||
+    gruppen.find(([,liste])=>liste.some(k=>!itemHinweis(ITEMS[k])))||gruppen[0];
+  if(gruppen.length>1){
+    setMsg('<div id="kampfFilter"></div>');
+    for(const [titel] of gruppen){
+      const tab=document.createElement('button');
+      tab.textContent=titel;
+      tab.setAttribute('aria-pressed',String(titel===gruppe[0]));
+      tab.onclick=()=>{if(state.battle===b)showBag(true,titel);};
+      $('kampfFilter').appendChild(tab);
+    }
+  }else setMsg(!gruppe?'Im Beutel ist gerade nichts Brauchbares.':
+    gruppe[0]==='Binden'?'Welchen Bindungsstein einsetzen?':'Welches Item einsetzen?');
+  const fach=document.createElement('div');fach.className='fach span2';
+  g.appendChild(fach);
+  const passt=k=>!!ITEMS[k].matchType&&ballMult(k,b.enemy())>ITEMS[k].mult;
+  if(gruppe)gruppe[1].sort((a,b)=>Number(passt(b))-Number(passt(a))).forEach(k=>{
     const it=ITEMS[k],btn=document.createElement('button');
-    const istKugel=it.kind==='ball';
-    btn.innerHTML=(istKugel?'🔴 ':'')+it.name+' ×'+state.bag[k]+
-      '<span class="mv-sub">'+it.desc+'</span>';
-    if(istKugel){btn.style.background='#c94f6d';btn.style.boxShadow='0 3px 0 #9a3550';}
-    btn.onclick=()=>istKugel?tryCatch(k):useItem(k);
-    g.appendChild(btn);
+    const stein=it.kind==='ball',bonus=stein&&passt(k);
+    const grund=itemHinweis(it);
+    btn.disabled=!!grund;
+    const info=grund||(bonus?'Passt zum Ziel':it.matchType?'Bonus gegen '+it.matchType:it.desc);
+    btn.innerHTML=it.name+' ×'+state.bag[k]+'<span class="mv-sub">'+info+'</span>';
+    if(stein)btn.className=bonus?'binden passend':'binden';
+    btn.onclick=()=>{
+      if(btn.disabled||state.battle!==b||b.busy||b.over||!state.bag[k])return;
+      if(stein)tryCatch(k);else useItem(k);
+    };
+    fach.appendChild(btn);
   });
-  const c=document.createElement('button');c.className='secondary span2';c.textContent='◀ Zurück';
+  const c=document.createElement('button');c.className='secondary span2';c.textContent='◀︎ Zum Kampf';
   c.onclick=zurueckZurWahl;g.appendChild(c);
-  setActions('sub');
+  setActions('sub','beutel');
 }
 function useItem(k){
   const it=ITEMS[k];
+  const zumBeutel=()=>showBag(true,it.kind==='ap'||it.kind==='levelmax'?'Extras':'Heilung');
   // Heilung und Gegenmittel: Ziel im Team wählen
   if(it.kind==='heal'||it.kind==='cure'){
     const g=$('actionSub');g.innerHTML='';
@@ -6854,7 +7101,7 @@ function useItem(k){
       it.kind==='heal' ? (x.m.hp>0&&x.m.hp<x.m.maxHp) : (x.m.hp>0&&x.m.status));
     if(!passend.length){
       setMsg(it.kind==='heal'?'Niemand im Team ist verletzt.':'Niemand hat ein Statusproblem.');
-      nextBattleStep(()=>showBag(true),900);return;
+      nextBattleStep(zumBeutel,900);return;
     }
     setMsg(`<b>${it.name}</b> bei wem einsetzen?`);
     passend.forEach(({m})=>{
@@ -6874,13 +7121,13 @@ function useItem(k){
       g.appendChild(btn);
     });
     const c=document.createElement('button');c.className='secondary span2';c.textContent='◀ Zurück';
-    c.onclick=()=>showBag(true);g.appendChild(c);
-    setActions('sub');return;
+    c.onclick=zumBeutel;g.appendChild(c);
+    setActions('sub','items');return;
   }
   if(it.kind==='revive'){
     const g=$('actionSub');g.innerHTML='';
     const fainted=state.team.map((m,i)=>({m,i})).filter(x=>x.m.hp<=0);
-    if(!fainted.length){setMsg('Kein Gefährte ist erschöpft.');nextBattleStep(()=>showBag(true),900);return;}
+    if(!fainted.length){setMsg('Kein Gefährte ist erschöpft.');nextBattleStep(zumBeutel,900);return;}
     fainted.forEach(({m,i})=>{
       const b=document.createElement('button');b.textContent=mName(m)+' Lv'+m.level;
       b.onclick=()=>doRound({type:'item',run:async()=>{
@@ -6889,15 +7136,15 @@ function useItem(k){
       g.appendChild(b);
     });
     const back=document.createElement('button');back.className='secondary span2';back.textContent='◀ Zurück';
-    back.onclick=()=>showBag(true);g.appendChild(back);
-    setMsg('Welchen Gefährten möchtest du wiederbeleben?');setActions('sub');return;
+    back.onclick=zumBeutel;g.appendChild(back);
+    setMsg('Welchen Gefährten möchtest du wiederbeleben?');setActions('sub','items');return;
   }
   if(it.kind==='levelmax'){
     const g=$('actionSub');g.innerHTML='';
     const cap=effectiveCap();
     const passend=state.team.map((m,i)=>({m,i})).filter(x=>x.m.level<cap);
     if(!passend.length){
-      setMsg('Alle Gefährten sind schon auf dem aktuellen Level-Limit.');nextBattleStep(()=>showBag(true),900);return;
+      setMsg('Alle Gefährten sind schon auf dem aktuellen Level-Limit.');nextBattleStep(zumBeutel,900);return;
     }
     setMsg(`<b>${it.name}</b> bei wem einsetzen?`);
     passend.forEach(({m})=>{
@@ -6924,14 +7171,14 @@ function useItem(k){
       g.appendChild(btn);
     });
     const c=document.createElement('button');c.className='secondary span2';c.textContent='◀ Zurück';
-    c.onclick=()=>showBag(true);g.appendChild(c);
-    setActions('sub');return;
+    c.onclick=zumBeutel;g.appendChild(c);
+    setActions('sub','items');return;
   }
   if(it.kind==='ap'){
     const g=$('actionSub');g.innerHTML='';
     const passend=state.team.map((m,i)=>({m,i})).filter(x=>x.m.hp>0&&mMoves(x.m).some((mv,mi)=>apOf(x.m,mi)<maxAPof(x.m,mi)));
     if(!passend.length){
-      setMsg('Bei niemandem fehlt gerade AP.');nextBattleStep(()=>showBag(true),900);return;
+      setMsg('Bei niemandem fehlt gerade AP.');nextBattleStep(zumBeutel,900);return;
     }
     setMsg(`<b>${it.name}</b> bei wem einsetzen?`);
     passend.forEach(({m})=>{
@@ -6960,14 +7207,14 @@ function useItem(k){
           });
           const c2=document.createElement('button');c2.className='secondary span2';c2.textContent='◀ Zurück';
           c2.onclick=()=>useItem(k);g2.appendChild(c2);
-          setActions('sub');
+          setActions('sub','items');
         }
       };
       g.appendChild(btn);
     });
     const c=document.createElement('button');c.className='secondary span2';c.textContent='◀ Zurück';
-    c.onclick=()=>showBag(true);g.appendChild(c);
-    setActions('sub');return;
+    c.onclick=zumBeutel;g.appendChild(c);
+    setActions('sub','items');return;
   }
   doRound({type:'item',run:async()=>{
     const p=lead();
@@ -7037,9 +7284,15 @@ $('btnFlee').addEventListener('click',()=>{
   showSelfInfo();
 });
 $('btnSwitch').addEventListener('click',()=>{
-  const b=state.battle;if(!b||b.busy||b.over||b.double)return;
-  if(b.kind!=='wild')return;
-  tryFlee();
+  const b=state.battle;if(!b||b.busy||b.over)return;
+  if(b.kind!=='wild'||b.double)return kampfTypen();
+  const g=$('actionSub');g.innerHTML='';
+  setMsg('Flucht versuchen? Scheitert sie, ist der Gegner am Zug.');
+  const nein=document.createElement('button');nein.className='secondary';nein.textContent='◀︎ Bleiben';
+  nein.onclick=zurueckZurWahl;g.appendChild(nein);
+  const ja=document.createElement('button');ja.textContent='Fliehen';
+  ja.onclick=()=>{if(state.battle===b&&!b.over&&!b.busy)tryFlee();};g.appendChild(ja);
+  setActions('sub');
 });
 $('btnBag').addEventListener('click',()=>{const b=state.battle;if(!b||b.busy||b.over)return;if(b.double)return showBagDouble();showBag(true);});
 // Der Team-Knopf ersetzt das frühere Wechseln-Menü
@@ -7052,19 +7305,57 @@ function makeCanvas(px){
 }
 function statusIcon2(m){return m.status?STATUS[m.status].icon:'';}
 
+// Gemeinsame, auf dem Pixelraster gezeichnete Symbole. Die Beschriftung bleibt immer sichtbar.
+const MENUE_ICONS={
+  team:'M5 1h5v1h1v5h-1v1H5V7H4V2h1zM4 9h7v1h2v2h1v3H1v-3h1v-2h2zM12 3h2v1h1v3h-1v1h-2zm1 6h2v1h1v3h-1v-2h-1v-1h-1z',
+  box:'M1 2h14v2h1v5H0V4h1zM1 10h5v2h4v-2h5v5H1zM7 8v3h2V8z',
+  bag:'M5 1h6v2h2v2h1v3h1v6h-1v1H2v-1H1V8h1V5h1V3h2zM7 2v1h2V2zM5 5v1h6V5zM4 8v5h8V8zM5 10h6v2H5z',
+  karte:'M0 3h2V2h3v11H3v1H0zm6-1h2v1h2v11H8v-1H6zm5 1h2V2h3v11h-2v1h-3z',
+  mehr:'M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z',
+  save:'M1 1h12v1h1v1h1v12H1zM4 2v5h8V2h-2v3H8V2zM4 9v5h8V9zM5 10h6v1H5zm0 2h6v1H5z',
+  dex:'M0 2h5v1h2v12H5v-1H0zm9 1h2V2h5v12h-5v1H9zM2 5v1h3V5zm9 0v1h3V5zM2 8v1h3V8zm9 0v1h3V8z',
+  quests:'M2 2h3V1h6v1h3v13H2zM4 4v9h8V4h-1v1H5V4zM5 7h6v1H5zm0 3h4v1H5z',
+  typen:'M8 0h1v2h2v2h2v2h2v4h-2v2h-2v2H9v2H7v-2H5v-2H3v-2H1V6h2V4h2V2h2V0zM7 5v2H5v2h2v2h2V9h2V7H9V5z',
+  liga:'M1 2h14v5h-2v2h-2v1H9v3h3v2H4v-2h3v-3H5V9H3V7H1zm2 2v2h1V4zm9 0v2h1V4z',
+  fight:'M11 1h4v4h-2v2h-2v2H9v2H7V9H5V7h2V5h2V3h2zM2 6h2v2h2v2h2v2h2v2H7v-2H5v2H3v2H0v-3h2v-2h2V9H2z',
+  exit:'M1 1h8v3H7V3H3v10h4v-1h2v3H1zM10 4h2v1h1v1h1v1h2v2h-2v1h-1v1h-1v1h-2V9H5V7h5z',
+  undo:'M6 2h1v4h5v1h2v2h1v5h-2v-3h-1V9H7v4H6v-1H5v-1H4v-1H3V9H2V8H1V7h1V6h1V5h1V4h1V3h1z',
+  coin:'M5 1h6v1h2v2h1v8h-1v2h-2v1H5v-1H3v-2H2V4h1V2h2zM5 4v2H4v4h1v2h1V4zM9 5v6h1V5z',
+};
+function symbol(name){
+  return '<svg class="pixel" aria-hidden="true" focusable="false" viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="'+MENUE_ICONS[name]+'"/></svg>';
+}
+
 // ---- kompakte Zeile ----
 function monRow(m,opts){
-  const row=document.createElement('div');
+  const row=document.createElement('button');
   row.className='row'+(opts.lead?' lead':'')+(m.hp<=0?' faint':'');
   const cv=makeCanvas(36);row.appendChild(cv);
   const pct=Math.max(0,m.hp/m.maxHp);
   const col=pct<=.2?'#d95b43':pct<=.5?'#e8b93c':'#5aa464';
-  const held=m.held&&ITEMS[m.held]?' 🎽':'';
   const info=document.createElement('div');
   info.className='rn';
+  if(opts.karte){
+    row.classList.add('mitglied');
+    const rolle=opts.lead?'Anführer':opts.partner?'Doppel':'';
+    const zusatz=m.status?STATUS[m.status].name:m.held&&ITEMS[m.held]?ITEMS[m.held].name:'';
+    if(opts.partner)row.classList.add('partner');
+    info.innerHTML=`<b>${mName(m)}</b> <span class="stufe">Lv.${m.level}</span>`+
+      `<span class="arten">${mTypes(m).map(t=>'<i style="background:'+TYPE_COLORS[t]+'"></i>'+t).join(' ')}</span>`+
+      `<span class="mini"><span style="width:${pct*100}%;background:${col}"></span></span>`+
+      `<span class="kp">${Math.max(0,m.hp)}/${m.maxHp} KP</span>`+
+      (rolle||zusatz||!m.hp?'<span class="merkmale">':'')+
+      (rolle?`<span class="rolle">${rolle}</span>`:'')+
+      (zusatz||!m.hp?`<span class="zustand${m.status||!m.hp?'':' gegenstand'}">${!m.hp?'Erschöpft':zusatz}</span>`:'')+
+      (rolle||zusatz||!m.hp?'</span>':'');
+    row.appendChild(info);
+    row.onclick=opts.onClick;
+    return {row,cv};
+  }
+  const held=m.held&&ITEMS[m.held]?' 🎽':'';
   info.innerHTML=
     `<b>${mName(m)}</b> ${typeBadges(m)} <span style="opacity:.75">Lv.${m.level}</span>`+
-    `${opts.lead?' ⭐':opts.partner?' · Doppel':''}${statusIcon2(m)}${held}`+
+    `${statusIcon2(m)}${held}`+
     `<div class="mini"><div style="width:${pct*100}%;background:${col}"></div></div>`+
     `<span style="opacity:.7">${Math.max(0,m.hp)}/${m.maxHp} KP</span>`;
   row.appendChild(info);
@@ -7082,7 +7373,9 @@ function renderDetail(){
   const m=arr[d.idx];
   if(!m){state._detail=null;return renderMenu();}
   const list=$('menuList');list.innerHTML='';
+  list.scrollTop=0;navSetFocus(null);
   const box=document.createElement('div');box.className='det';
+  const details=document.createElement('div');details.className='det wissen';
   const pct=Math.max(0,m.hp/m.maxHp);
   const col=pct<=.2?'#d95b43':pct<=.5?'#e8b93c':'#5aa464';
   const xp=Math.min(1,m.xp/m.xpNext);
@@ -7091,13 +7384,13 @@ function renderDetail(){
   box.innerHTML=
     `<div class="dtop"><div id="detSprite"></div><div style="flex:1">
       <b style="font-size:13px">${mName(m)}</b> ${typeBadges(m)}<br>
-      <span style="opacity:.8">Lv.${m.level} · ${evo}</span>
+      <span style="opacity:.8">Lv.${m.level}${inTeam&&m===lead()?' · Anführer':inTeam&&m===doppelPartner()?' · Doppel':''} · ${evo}</span>
       <div class="mini"><div style="width:${pct*100}%;background:${col}"></div></div>
       <span style="opacity:.75">${Math.max(0,m.hp)}/${m.maxHp} KP</span>
       <div class="mini"><div style="width:${xp*100}%;background:#4a9fd8"></div></div>
       <span style="opacity:.75">Einsicht ${m.xp}/${m.xpNext}</span>
-    </div></div>
-    <div class="stats">
+    </div></div>`;
+  details.innerHTML=`<div class="stats">
       <div>ANG<b>${m.atk}</b></div><div>VER<b>${m.def}</b></div><div>INI<b>${m.spd}</b></div>
     </div>
     <div style="font-size:10.5px">
@@ -7106,10 +7399,10 @@ function renderDetail(){
       ${m.status?`<br><span class="badge" style="background:${STATUS[m.status].color}">${STATUS[m.status].name}</span>`:''}
     </div>
     <div class="sect">ATTACKEN</div>
-    <div class="mvlist">${mMoves(m).map(x=>
+    <div class="mvlist">${mMoves(m).map((x,i)=>
       `<div class="mvrow">
          <span class="mvname" style="background:${TYPE_COLORS[x.type]}">${x.name}</span>
-         <span class="mvmeta">${x.type}${x.power?' · Stärke '+x.power:' · Statuswirkung'}</span>
+         <span class="mvmeta">${x.type}${x.power?' · Stärke '+x.power:' · Status'} · AP ${apOf(m,i)}/${maxAPof(m,i)}</span>
          <div class="mvdesc">${moveDesc(x)}</div>
        </div>`).join('')}</div>`;
   list.appendChild(box);
@@ -7117,6 +7410,48 @@ function renderDetail(){
   box.querySelector('#detSprite').appendChild(cv);
   monCanvas(cv,m.id,m.shiny);
 
+  const g=document.createElement('div');g.className='action-grid verwalten';
+  if(inTeam){
+    if(d.idx!==state.leadIdx&&m.hp>0){
+      const b=document.createElement('button');b.textContent='Als Anführer';
+      b.onclick=()=>{
+        if(state.partner===m)state.partner=lead();
+        state.leadIdx=d.idx;saveGame(true);renderDetail();saveStatus(mName(m)+' führt dein Team an.');
+      };g.appendChild(b);
+      const duo=document.createElement('button');
+      duo.textContent=state.partner===m?'Doppel · Automatik':'Als Doppelpartner';
+      duo.onclick=()=>{
+        state.partner=state.partner===m?null:m;
+        saveGame(true);renderDetail();
+        saveStatus(state.partner?mName(m)+' startet im Doppel neben '+mName(lead())+'.':'Im Doppel startet wieder der nächste fitte Gefährte.');
+      };g.appendChild(duo);
+    }
+    const bi=document.createElement('button');bi.textContent=m.held?'Tragitem ändern':'Tragitem geben';bi.className='secondary';
+    bi.onclick=()=>{state._equip=d.idx;renderMenu();};g.appendChild(bi);
+    if(state.team.length>1){
+      const bb=document.createElement('button');bb.textContent='In die Box';bb.className='secondary';
+      bb.disabled=m.hp>0&&!state.team.some(other=>other!==m&&other.hp>0);
+      if(bb.disabled)bb.textContent='Ein fitter Gefährte muss bleiben';
+      bb.onclick=()=>{
+        const mon=state.team.splice(d.idx,1)[0];state.box.push(mon);
+        if(state.partner===mon)state.partner=null;
+        if(d.idx<state.leadIdx)state.leadIdx--;
+        if(state.leadIdx>=state.team.length)state.leadIdx=state.team.length-1;
+        state._detail=null;state._tab='team';ensureLead();saveGame(true);renderMenu();
+        saveStatus('📦 '+mName(mon)+' in die Box gelegt.');
+      };g.appendChild(bb);
+    }
+  }else{
+    const bt=document.createElement('button');bt.textContent=state.team.length>=6?'Team voll · 6/6':'Ins Team';
+    bt.disabled=state.team.length>=6;
+    bt.onclick=()=>{
+      const mon=state.box.splice(d.idx,1)[0];state.team.push(mon);
+      state._detail=null;state._tab='team';ensureLead();saveGame(true);renderMenu();
+      saveStatus('✓ '+mName(mon)+' ist jetzt im Team!');
+    };g.appendChild(bt);
+  }
+  list.appendChild(g);
+  list.appendChild(details);
   // Spitzname
   const nameBox=document.createElement('div');
   nameBox.style.cssText='margin-top:7px';
@@ -7142,49 +7477,6 @@ function renderDetail(){
   ng.appendChild(nReset);
   list.appendChild(ng);
 
-  const g=document.createElement('div');g.className='action-grid';
-  if(inTeam){
-    if(d.idx!==state.leadIdx&&m.hp>0){
-      const b=document.createElement('button');b.textContent='⭐ Anführer';
-      b.onclick=()=>{
-        if(state.partner===m)state.partner=lead();
-        state.leadIdx=d.idx;saveGame(true);renderDetail();
-      };g.appendChild(b);
-      const duo=document.createElement('button');
-      duo.textContent=state.partner===m?'Doppel · Automatik':'Als Doppelpartner';
-      duo.onclick=()=>{
-        state.partner=state.partner===m?null:m;
-        saveGame(true);renderDetail();
-        saveStatus(state.partner?mName(m)+' startet im Doppel neben '+mName(lead())+'.':'Im Doppel startet wieder der nächste fitte Gefährte.');
-      };g.appendChild(duo);
-    }
-    const bi=document.createElement('button');bi.textContent='🎽 Tragitem';bi.className='secondary';
-    bi.onclick=()=>{state._equip=d.idx;renderMenu();};g.appendChild(bi);
-    if(state.team.length>1){
-      const bb=document.createElement('button');bb.textContent='📦 In die Box';bb.className='secondary';
-      bb.disabled=m.hp>0&&!state.team.some(other=>other!==m&&other.hp>0);
-      if(bb.disabled)bb.textContent='Ein fitter Gefährte muss bleiben';
-      bb.onclick=()=>{
-        const mon=state.team.splice(d.idx,1)[0];state.box.push(mon);
-        if(state.partner===mon)state.partner=null;
-        if(d.idx<state.leadIdx)state.leadIdx--;
-        if(state.leadIdx>=state.team.length)state.leadIdx=state.team.length-1;
-        state._detail=null;state._tab='team';ensureLead();saveGame(true);renderMenu();
-        saveStatus('📦 '+mName(mon)+' in die Box gelegt.');
-      };g.appendChild(bb);
-    }
-  }else{
-    const bt=document.createElement('button');bt.textContent='➕ Ins Team';
-    bt.disabled=state.team.length>=6;
-    bt.onclick=()=>{
-      const mon=state.box.splice(d.idx,1)[0];state.team.push(mon);
-      state._detail=null;state._tab='team';ensureLead();saveGame(true);renderMenu();
-      saveStatus('✓ '+mName(mon)+' ist jetzt im Team!');
-    };g.appendChild(bt);
-  }
-  const bk=document.createElement('button');bk.textContent='◀ Übersicht';bk.className='secondary span2';
-  bk.onclick=()=>{state._detail=null;renderMenu();};g.appendChild(bk);
-  list.appendChild(g);
 }
 
 // ---- Tragitem wählen ----
@@ -7193,7 +7485,7 @@ function renderEquip(){
   const list=$('menuList');list.innerHTML='';
   const head=document.createElement('div');
   head.className='sect';
-  head.innerHTML='🎽 TRAGITEM FÜR '+mName(m).toUpperCase();
+  head.innerHTML=' TRAGITEM FÜR '+mName(m).toUpperCase();
   list.appendChild(head);
   const opts=Object.keys(state.bag).filter(k=>ITEMS[k]&&ITEMS[k].kind==='held'&&state.bag[k]>0);
   if(!opts.length){
@@ -7223,13 +7515,12 @@ function renderEquip(){
       saveGame(true);renderMenu();saveStatus('🎽 '+n+' zurück in den Beutel.');};
     g.appendChild(off);
   }
-  const c=document.createElement('button');c.textContent='◀ Zurück';c.className='secondary';
-  c.onclick=()=>{state._equip=null;renderMenu();};g.appendChild(c);
-  list.appendChild(g);
+  if(m.held)list.appendChild(g);
 }
 
 // ---- Hauptmenü ----
 function apMenu(list,key,member=null){
+  state._apZiel=member;navSetFocus(null);
   list.innerHTML='';list.scrollTop=0;
   const item=ITEMS[key],head=document.createElement('div');
   head.className='sect';head.textContent=item.name+' · '+(member?mName(member):'Für wen?');
@@ -7261,40 +7552,61 @@ function apMenu(list,key,member=null){
     }
     if(list.children.length===1)head.textContent='Alle Attacken haben volle AP.';
   }
-  const back=document.createElement('button');
-  back.className='secondary ap-choice';back.textContent='◀ Zurück';
-  back.onclick=()=>{if(member)return apMenu(list,key);state._useItem=null;renderMenu();};
-  list.appendChild(back);showScreen('team');
+  showScreen('team');
 }
 function renderMenu(){
-  const A=areaDef(),W=curWeather();
-  $('menuHead').innerHTML=
-    `<b>${state.spielerName?state.spielerName+' · ':''}${locName()}</b> · Gebiet ${state.area+1}/8${state.champion?' 🏆':''}<br>`+
-    `Limit Lv.${effectiveCap()}${W?' · '+W.icon+' '+W.name:''} · 💰 ${state.money}<br>`+
-    `Gefährten ${state.team.length}/6 · Box ${state.box.length} · Katalog ${state.caught.length}/${DEX_ORDER.length}`;
+  const W=curWeather(),tab=state._tab||'team',list=$('menuList');
+  if(state._equip!=null&&!state.team[state._equip])state._equip=null;
+  const tiefer=!!state._detail||state._equip!=null||!!state._useItem;
+  const mehr=tab==='typen'||tab==='quests'||tab==='mehr';
+  const unterseite=tiefer||tab==='typen'||tab==='quests';
+  navSetFocus(null);
+  list.innerHTML='';list.scrollTop=0;state._apZiel=null;
+  list.className='list'+(tab==='team'&&!tiefer?' roster':'');
+  $('menuHead').innerHTML=`<div><b>${locName()}${state.champion?' ★':''}</b>
+    <small>Gebiet ${state.area+1}/8 · Limit Lv.${effectiveCap()}${W?' · '+W.name:''}</small></div>
+    <div class="konto"><strong>${symbol('coin')}${state.money}</strong>${state.spielerName?'<small>'+state.spielerName+'</small>':''}</div>`;
   $('btnLeague').classList.toggle('hidden',!state.champion);
-  const tab=state._tab||'team';
-  document.querySelectorAll('#menuTabs button').forEach(b=>
-    b.classList.toggle('on',b.dataset.tab===tab));
-  if(state._equip!=null&&state.team[state._equip])return renderEquip();
+  $('codeBox').classList.add('hidden');
+  $('menuHead').classList.toggle('hidden',tiefer);
+  $('menuTabs').classList.toggle('hidden',tiefer);
+  $('menuMore').classList.toggle('hidden',tab!=='mehr');
+  $('bagFilter').classList.add('hidden');
+  $('menuFoot').classList.remove('hidden');
+  $('btnSave').classList.toggle('hidden',unterseite);
+  $('btnBackWorld').classList.toggle('span2',unterseite);
+  const ziel=state._equip!=null?'Details':state._detail?(tab==='box'?'Box':'Team'):state._useItem?'Zurück':unterseite?'Mehr':'Zum Spiel';
+  $('btnBackWorld').textContent='◀ '+ziel;
+  document.querySelectorAll('#menuTabs button').forEach(b=>{
+    const aktiv=b.dataset.tab===(mehr?'mehr':tab);
+    b.classList.toggle('on',aktiv);
+    b.setAttribute('aria-pressed',String(aktiv));
+  });
+  if(state._equip!=null)return renderEquip();
   if(state._detail)return renderDetail();
-  const list=$('menuList');list.innerHTML='';
 
-  if(tab==='team'){
+  if(tab==='mehr'){
+    $('profil').textContent=(state.spielerName?state.spielerName+' · ':'')+'Team '+state.team.length+'/6 · Box '+state.box.length;
+    const aktiv=Object.values(state.quests||{}).filter(x=>x==='active'||x==='guardian').length;
+    $('btnKatalog').innerHTML=symbol('dex')+'Katalog<small>'+state.caught.length+' / '+DEX_ORDER.length+' gebunden</small>';
+    $('btnQuests').innerHTML=symbol('quests')+'Quests<small>'+aktiv+' aktiv</small>';
+    list.classList.add('hidden');
+  }
+  else if(tab==='team'){
     const zweiter=doppelPartner();
     state.team.forEach((m,i)=>{
-      const{row,cv}=monRow(m,{lead:i===state.leadIdx,partner:m===zweiter,
-        onClick:()=>{state._detail={kind:'team',idx:i};renderMenu();}});
+      const{row,cv}=monRow(m,{karte:true,lead:i===state.leadIdx,partner:m===zweiter,
+        onClick:()=>{state._detail={kind:'team',idx:i,scroll:list.scrollTop,fokus:navEl===row};renderMenu();}});
       list.appendChild(row);monCanvas(cv,m.id,m.shiny);
     });
     const hint=document.createElement('div');
-    hint.style.cssText='font-size:10px;opacity:.6;margin-top:4px';
-    hint.textContent='Antippen für Details, Anführer, Doppelpartner, Tragitem und Box.';
-    if(zweiter)hint.textContent+=' Im Doppel starten '+mName(lead())+' und '+mName(zweiter)+'.';
+    hint.className='teamHint';
+    hint.textContent='Team '+state.team.length+'/6 · Antippen für Werte, Attacken und Ausrüstung.';
+    if(state.team.length===1)hint.textContent+=' In wilden Kämpfen kannst du unter Beutel mit einem Bindungsstein neue Gefährten gewinnen.';
     const training=state.team.filter(m=>relearnPool(m).some(id=>MOVES[id].power>=20&&
       MOVES[id].power>Math.max(...mMoves(m).filter(mv=>mv.type===MOVES[id].type).map(mv=>mv.power),0)));
-    if(training.length)hint.textContent+=' Beim Lehrer im Rasthaus gibt es stärkere Attacken für '+training.map(m=>mName(m)).join(', ')+'.';
-    list.appendChild(hint);
+    if(training.length)hint.textContent+=' Stärkere Attacken im Rasthaus für '+training.map(m=>mName(m)).join(', ')+'.';
+    if(state.team.length<6||training.length)list.appendChild(hint);
   }
   else if(tab==='box'){
     if(!state.box.length){
@@ -7304,7 +7616,7 @@ function renderMenu(){
       list.appendChild(p);
     }
     state.box.forEach((m,i)=>{
-      const{row,cv}=monRow(m,{onClick:()=>{state._detail={kind:'box',idx:i};renderMenu();}});
+      const{row,cv}=monRow(m,{onClick:()=>{state._detail={kind:'box',idx:i,scroll:list.scrollTop,fokus:navEl===row};renderMenu();}});
       list.appendChild(row);monCanvas(cv,m.id,m.shiny);
     });
   }
@@ -7343,10 +7655,6 @@ function renderMenu(){
         }});
         list.appendChild(row);monCanvas(cv,m.id,m.shiny);
       });
-      const g3=document.createElement('div');g3.className='action-grid';
-      const c=document.createElement('button');c.className='secondary span2';c.textContent='◀ Abbrechen';
-      c.onclick=()=>{state._useItem=null;renderMenu();};
-      g3.appendChild(c);list.appendChild(g3);
       showScreen('team');return;
     }
     const keys=Object.keys(state.bag).filter(k=>ITEMS[k]&&state.bag[k]>0);
@@ -7355,23 +7663,31 @@ function renderMenu(){
       p.style.cssText='font-size:11px;opacity:.7;padding:6px 2px';
       p.textContent='Dein Beutel ist leer.';list.appendChild(p);
     }
-    const groups=[['ball','BINDUNGSSTEINE'],['heal','HEILUNG'],['cure','HEILUNG'],
-      ['revive','HEILUNG'],['ap','AP-AUFFRISCHUNG'],['held','TRAGITEMS'],['relic','RELIKTE']];
-    const shown={};
-    const hinw=document.createElement('div');
-    hinw.style.cssText='font-size:10px;opacity:.65;margin-bottom:5px';
-    hinw.textContent='Hier kannst du heilen, wiederbeleben und die AP deiner Attacken auffüllen.';
-    list.appendChild(hinw);
-    [['HEILUNG',['heal','cure','revive']],['AP-AUFFRISCHUNG',['ap']],['BINDUNGSSTEINE',['ball']],['TRAGITEMS',['held']],
-     ['SCHRIFTROLLEN',['scroll']],['RELIKTE',['relic']]].forEach(([title,kinds])=>{
-      const ks=keys.filter(k=>kinds.indexOf(ITEMS[k].kind)>=0);
-      if(!ks.length)return;
-      const h=document.createElement('div');h.className='sect';h.textContent=title;
+    const gruppen=[
+      ['Heilung',['heal','cure','revive','ap']],['Steine',['ball']],
+      ['Tragitems',['held']],['Sonstiges',['scroll','relic','levelmax']]
+    ].map(([title,kinds])=>[title,keys.filter(k=>kinds.includes(ITEMS[k].kind))]).filter(([,ks])=>ks.length);
+    const filter=$('bagFilter');
+    if(!gruppen.some(([t])=>t===state._filter))state._filter=null;
+    if(gruppen.length>1){
+      filter.classList.remove('hidden');filter.innerHTML='';
+      ['Alle',...gruppen.map(([t])=>t)].forEach(t=>{
+        const knopf=document.createElement('button'),wahl=t==='Alle'?null:t;
+        knopf.textContent=t;
+        knopf.setAttribute('aria-pressed',String(wahl===state._filter));
+        knopf.onclick=()=>{state._filter=wahl;renderMenu();};
+        filter.appendChild(knopf);
+      });
+    }
+    gruppen.forEach(([title,ks])=>{
+      if(state._filter&&state._filter!==title)return;
+      const h=document.createElement('div');h.className='sect';
+      h.textContent=title==='Steine'?'Bindungssteine · im wilden Kampf':title==='Tragitems'?'Tragitems · im Team ausrüsten':title==='Heilung'?'Heilung und AP':title;
       list.appendChild(h);
       ks.forEach(k=>{
         const it=ITEMS[k];
         const nutzbar=['heal','cure','revive','ap'].includes(it.kind);
-        const r=document.createElement('div');r.className='row';
+        const r=document.createElement(nutzbar?'button':'div');r.className='row';
         if(!nutzbar)r.style.cursor='default';
         r.innerHTML=`<div class="rn"><b>${it.name}</b> ×${state.bag[k]}<br>
           <span style="opacity:.75">${it.desc}</span></div>`+
@@ -7441,7 +7757,8 @@ function renderMenu(){
     const h=document.createElement('div');h.className='sect';
     h.textContent='NEBENQUESTS';list.appendChild(h);
     state.quests=state.quests||{};
-    QUESTS.forEach(q=>{
+    const prio=q=>({guardian:0,active:1,done:3}[state.quests[q.id]]??2);
+    [...QUESTS].sort((a,b)=>prio(a)-prio(b)).forEach(q=>{
       const st=state.quests[q.id]||null;
       const giver=q.giverName||((NPC_DATA[q.area]&&NPC_DATA[q.area][q.npcIdx])?NPC_DATA[q.area][q.npcIdx].n:'?');
       const ort=q.location||CITY_NAMES[q.area];
@@ -7470,23 +7787,43 @@ function renderMenu(){
   }
   else if(tab==='dex'){ showDex(); return; }
   showScreen('team');
-  $('codeBox').classList.add('hidden');
 }
 function showMenu(){
-  state._detail=null;state._equip=null;state._useItem=null;
+  state._detail=null;state._equip=null;state._useItem=null;state._filter=null;
   if(!state._tab||state._tab==='dex')state._tab='team';
-  renderMenu();
   $('saveStatus').innerHTML='';
+  renderMenu();
 }
-document.querySelectorAll('#menuTabs button').forEach(b=>{
+function menuZurueck(){
+  if(!$('codeBox').classList.contains('hidden'))return $('btnCodeClose').click();
+  $('saveStatus').innerHTML='';
+  const vorher=state._detail;
+  if(state._equip!=null)state._equip=null;
+  else if(state._detail)state._detail=null;
+  else if(state._apZiel)return apMenu($('menuList'),state._useItem);
+  else if(state._useItem)state._useItem=null;
+  else if(['typen','quests'].includes(state._tab))state._tab='mehr';
+  else return enterWorld();
+  renderMenu();
+  if(vorher&&!state._detail){
+    const liste=$('menuList');
+    liste.scrollTop=vorher.scroll||0;
+    if(vorher.fokus)navSetFocus(liste.children[vorher.idx]);
+  }
+}
+$('btnSave').innerHTML=symbol('save')+'Speichern';
+$('btnCode').innerHTML=symbol('save')+'Spielcode<small>Kopieren oder laden</small>';
+document.querySelectorAll('#screen-team [data-tab]').forEach(b=>{
+  const tab=b.dataset.tab;
+  b.innerHTML=symbol(tab)+b.textContent+(tab==='typen'?'<small>Stärken & Schwächen</small>':'');
   b.addEventListener('click',()=>{
-    if(b.dataset.tab==='liga'){
+    if(tab==='liga'){
       if(state.champion){enterWorld();showCelebration();}
       return;
     }
-    state._tab=b.dataset.tab;state._detail=null;state._equip=null;
-    $('saveStatus').innerHTML='';
-    renderMenu();
+    state._tab=tab;
+    if(tab==='dex'){showDex();return;}
+    showMenu();
   });
 });
 
@@ -7770,12 +8107,13 @@ $('btnMenu').addEventListener('click',()=>{
   if(state.mode==='world'&&!dialogAktiv&&!moveLock&&endeBis<=performance.now())showMenu();
   else if(state.mode==='team'||state.mode==='dex'||state.mode==='shop')enterWorld();
 });
-$('btnBackWorld').addEventListener('click',enterWorld);
-$('btnDexBack').addEventListener('click',()=>{state._tab='team';showMenu();});
+$('btnBackWorld').addEventListener('click',menuZurueck);
+$('btnDexBack').addEventListener('click',()=>{state._tab='mehr';showMenu();});
 $('btnShopBack').addEventListener('click',enterWorld);
-// Katalog und Beutel liegen jetzt auf den Reitern im Menü
 $('btnSave').addEventListener('click',()=>saveGame(false));
 $('btnCode').addEventListener('click',()=>{
+  navSetFocus(null);
+  for(const id of ['menuMore','menuTabs','menuList','menuFoot','menuHead'])$(id).classList.add('hidden');
   $('codeBox').classList.remove('hidden');$('codeArea').value=toCode();
   saveStatus('📋 Tippe auf <b>Kopieren</b> und sichere den Code.');
 });
@@ -7786,7 +8124,7 @@ $('btnCodeCopy').addEventListener('click',async()=>{
   if(!ok){try{ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);ok=document.execCommand('copy');}catch(e){}}
   saveStatus(ok?'✓ Code kopiert!':'Bitte Text markieren und manuell kopieren.');
 });
-$('btnCodeClose').addEventListener('click',()=>$('codeBox').classList.add('hidden'));
+$('btnCodeClose').addEventListener('click',showMenu);
 $('btnCodeLoad').addEventListener('click',()=>{
   if(fromCode($('codeArea').value))return resumeGame('✓ Spielstand geladen!',true);
   else saveStatus('⚠️ Code ungültig.');
@@ -7834,26 +8172,63 @@ function navButtons(){
 function navSetFocus(el){
   if(navEl&&navEl!==el)navEl.classList.remove('nav-focus');
   navEl=el;
-  if(navEl){navEl.classList.add('nav-focus');navEl.scrollIntoView({block:'nearest',behavior:'smooth'});}
+  if(navEl){navEl.classList.add('nav-focus');navEl.scrollIntoView({block:'nearest',inline:'nearest'});}
 }
-function navMove(dir){
+function navMove(dx,dy=0){
   const items=navButtons();
   if(!items.length)return;
-  let idx=navEl?items.indexOf(navEl):-1;
-  idx=idx<0?(dir>0?Math.max(0,items.findIndex(b=>!b.dataset.figur)):items.length-1):Math.max(0,Math.min(items.length-1,idx+dir));
-  navSetFocus(items[idx]);
+  const idx=items.indexOf(navEl),dir=dy||dx;
+  if(idx<0){
+    const start=items.find(b=>b.getAttribute?.('aria-pressed')==='true'&&
+      (b.classList.contains('auswahl')||b.dataset.tab));
+    return navSetFocus(start||(dir>0?items.find(b=>!b.dataset.figur)||items[0]:items[items.length-1]));
+  }
+  if(!['team','battle','dex'].includes(state.mode)){
+    return navSetFocus(items[Math.max(0,Math.min(items.length-1,idx+dir))]);
+  }
+  // Zeilen in Dokumentreihenfolge bilden. Auch außerhalb des sichtbaren Ausschnitts
+  // liegende Zeilen gehören vor die feste Fußleiste.
+  const zeilen=[];
+  for(const el of items){
+    const rect=el.getBoundingClientRect();
+    let zeile=zeilen[zeilen.length-1];
+    if(!zeile||zeile.parent!==el.parentElement||Math.abs(zeile.top-rect.top)>3){
+      zeile={parent:el.parentElement,top:rect.top,tasten:[]};zeilen.push(zeile);
+    }
+    zeile.tasten.push({el,x:rect.left+rect.width/2});
+  }
+  const pos=zeilen.findIndex(z=>z.tasten.some(t=>t.el===navEl));
+  const jetzt=zeilen[pos].tasten,col=jetzt.findIndex(t=>t.el===navEl);
+  if(dx){
+    const nachbar=jetzt[col+dx];
+    if(nachbar)navSetFocus(nachbar.el);
+    return;
+  }
+  // Reine Leseseiten lassen sich auch ohne Wischgeste durchblättern.
+  const text=state.mode==='team'&&['typen','quests'].includes(state._tab)?$('menuList'):
+    state.mode==='battle'&&$('screen-battle').dataset.mode==='typen'?$('msgBox'):null;
+  if(text&&((dy>0&&text.scrollTop+text.clientHeight<text.scrollHeight-1)||(dy<0&&text.scrollTop>0))){
+    text.scrollTop+=dy*text.clientHeight*.8;return;
+  }
+  const ziel=zeilen[pos+dy];
+  if(ziel){
+    const abstand=t=>Math.abs(t.x-jetzt[col].x);
+    navSetFocus(ziel.tasten.reduce((a,b)=>abstand(a)<=abstand(b)?a:b).el);
+  }
 }
 function navConfirm(){
   const items=navButtons();
   if(navEl&&items.includes(navEl)){navEl.click();return;}
   if(items.length===1){items[0].click();return;}
-  if(items.length)navSetFocus(items.find(b=>!b.dataset.figur)||items[0]);
+  if(items.length)navMove(1);
 }
 function navCancel(){
   if(rematchOffer){closeRematch();return;}
   if(state.mode==='world'&&endeBis>performance.now()){closeCelebration();return;}
   if(state.mode==='title'&&!$('titleCodeBox').classList.contains('hidden')){$('btnTitleCodeCancel').click();return;}
-  if(state.mode==='team'&&!$('codeBox').classList.contains('hidden')){$('btnCodeClose').click();return;}
+  if(state.mode==='team')return menuZurueck();
+  if(state.mode==='battle'&&$('screen-battle').dataset.mode==='main'&&
+     !$('btnFlee').classList.contains('hidden'))return undoOrder();
   if(state.mode==='dex'&&!$('dexDetail').classList.contains('hidden')){$('btnDexDetailClose').click();return;}
   const items=navButtons();
   const back=items.find(b=>(b.textContent||'').trim().startsWith('◀'));
@@ -7876,7 +8251,7 @@ document.querySelectorAll('.dpad [data-dir]').forEach(btn=>{
   const d=DIRS[btn.dataset.dir];
   const step=()=>{
     if(state.mode==='world')movePlayer(d[0],d[1]);
-    else navMove(d[1]!==0?d[1]:d[0]);
+    else navMove(...d);
   };
   btn.addEventListener('pointerdown',e=>{
     if(e.isPrimary===false||e.button>0)return;
@@ -7917,14 +8292,16 @@ document.addEventListener('keydown',e=>{
      (e.key.toLowerCase()==='t'||(e.key==='Enter'&&e.target===$('hallenTipp')))){
     e.preventDefault();if(!e.repeat)hallenTipp();return;
   }
+  if(e.key==='Tab')navSetFocus(null);
   const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'};
   const dd=map[e.key];
   if(dd){
     if(state.mode==='world'){e.preventDefault();movePlayer(DIRS[dd][0],DIRS[dd][1]);}
-    else{e.preventDefault();navMove(DIRS[dd][1]!==0?DIRS[dd][1]:DIRS[dd][0]);}
+    else{e.preventDefault();navMove(...DIRS[dd]);}
   }
   if(e.key==='Enter'){e.preventDefault();if(e.repeat)return;
-    if(rematchOffer&&e.target===$('rematchBack'))closeRematch();
+    if(e.target?.matches?.('button')&&['team','battle','dex'].includes(state.mode)&&!navEl&&navButtons().includes(e.target))e.target.click();
+    else if(rematchOffer&&e.target===$('rematchBack'))closeRematch();
     else confirmAction();
   }
   if(e.key==='Escape'||e.key==='m'){

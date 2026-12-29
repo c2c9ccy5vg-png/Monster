@@ -130,6 +130,87 @@ async function pruefeEingaben(){
   return true;
 }
 
+// Echte Schaltflächen und Zurück-Wege, ohne interne Menüfunktionen zu überspringen.
+function pruefeMenue(){
+  const s=G.state,el=id=>document.getElementById(id);
+  const ok=(v,m)=>{if(!v)throw Error(innerWidth+' × '+innerHeight+' · '+m);};
+  const sichtbar=b=>b&&b.getClientRects().length;
+  const passt=b=>b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1;
+  const tippe=(wurzel,text)=>{
+    const b=Array.from(wurzel.querySelectorAll('button')).find(b=>sichtbar(b)&&b.textContent.includes(text));
+    ok(b&&!b.disabled,'Fehlende Taste '+text);b.click();
+  };
+  const tab=name=>document.querySelector('[data-tab="'+name+'"]').click();
+  const taste=key=>document.body.dispatchEvent(new KeyboardEvent('keydown',{key,bubbles:true,cancelable:true}));
+  const liste=el('menuList'),wahl=el('actionSub');
+  const team=['flamgeddon','aquatlas','blattmonarch','neunschweif','zapptitan','dreiwart'].map(id=>G.makeMonster(id,50));
+  Object.assign(s,{team,loc:'arena',area:7,leadIdx:0,defeated:[],px:10,py:15,starter:'flamko',
+    money:2400,bag:{trank:2,beleber:1,fokussplitter:1,machtband:1,bindungsstein:4,wurzelstein:2},
+    _tab:'team',box:[G.makeMonster('flamko',12)],partner:team[2],spielerName:'Mika'});
+  const m=team[0];
+  m.moves=['infernoklinge','sturmflut','hitzeschild','erholung'];G.restoreAP(m);m.ap[0]=1;m.hp-=7;
+  G.showMenu();
+  ok(liste.querySelectorAll('.mitglied').length===6&&liste.querySelector('.partner').textContent.includes('Blattmonarch'),'Teamrollen');
+  if(innerWidth<innerHeight)ok(liste.children[5].getBoundingClientRect().bottom<=liste.getBoundingClientRect().bottom+1,'Sechster Platz abgeschnitten');
+  for(const id of ['menuTabs','menuFoot'])ok(passt(el(id)),'Navigation läuft über '+id);
+  taste('ArrowRight');taste('ArrowDown');taste('ArrowRight');taste('Enter');
+  ok(s._detail&&s._detail.idx===1,'Steuerkreuz auf Aquatlas');
+  tippe(liste,'Tragitem');ok(s._equip===1,'Tragitem');
+  taste('Escape');ok(s._detail&&s._equip==null,'Zurück zu Details');
+  taste('Escape');ok(s.mode==='team'&&!s._detail,'Zurück zum Team');
+  for(let i=0;i<14;i++)s.box.push(G.makeMonster('flamko',12));
+  tab('box');liste.scrollTop=400;
+  const position=liste.scrollTop;
+  liste.children[8].click();ok(s._detail.kind==='box','Box');
+  el('btnBackWorld').click();ok(s._tab==='box'&&!s._detail,'Zurück zur Box');
+  ok(position>0&&Math.abs(position-liste.scrollTop)<2,'Position in der Box verloren');
+  tab('karte');ok(liste.textContent.includes('SCHNELLREISE'),'Karte');
+  tab('mehr');el('btnCode').click();ok(sichtbar(el('codeArea'))&&!sichtbar(el('menuFoot'))&&el('codeArea').value.length,'Spielcode');
+  taste('Escape');el('btnKatalog').click();ok(s.mode==='dex','Katalog');
+  taste('Escape');ok(s._tab==='mehr'&&sichtbar(el('btnCode')),'Katalog schließen');
+  for(const seite of ['quests','typen']){
+    tab(seite);ok(liste.children.length>1,seite);taste('Escape');ok(s._tab==='mehr','Zurück von '+seite);
+  }
+  tab('bag');tippe(el('bagFilter'),'Steine');ok(!liste.textContent.includes('Trank')&&liste.textContent.includes('Bindungsstein'),'Steine filtern');
+  tippe(el('bagFilter'),'Heilung');tippe(liste,'Fokussplitter');tippe(liste,'Flamgeddon');
+  taste('Escape');ok(s._useItem==='fokussplitter'&&!s._apZiel,'AP-Ziel zurück');
+  taste('Escape');ok(!s._useItem&&s.bag.fokussplitter===1&&m.ap[0]===1,'Abbruch ohne AP-Kosten');
+  tippe(liste,'Trank');tippe(liste,'Flamgeddon');ok(m.hp===m.maxHp&&s.bag.trank===1,'Heilung');
+  tab('team');m.nick='WWWWWWWWWWWW';m.held='machtband';m.status='brand';G.showMenu();
+  ok(passt(liste.children[0]),'Langer Name, Rolle und Status');
+  m.nick=null;m.held=null;m.status=null;el('btnBackWorld').click();
+  ok(s.mode==='world','Menü schließen');
+
+  G.startTrainerBattle({name:'Test',intro:'Test',kind:'normal',team:[{id:'blattmonarch',lvl:50},{id:'aquatlas',lvl:50}]});
+  const b=s.battle;
+  el('btnFight').click();
+  ok(wahl.children[0].querySelector('.stark')&&wahl.children[1].querySelector('.schwach')&&
+    wahl.children[2].textContent.includes('VER +2')&&wahl.children[3].textContent.includes('35 %'),'Wirkung der Attacken');
+  for(const knopf of wahl.children)ok(passt(knopf),'Attacke '+knopf.textContent);
+  taste('Escape');el('btnCatch').click();wahl.children[3].click();
+  ok(!wahl.querySelector('.einwechseln').disabled&&passt(wahl),'Einwechseln außerhalb der Ansicht');
+  taste('Escape');ok(s.leadIdx===0,'Team ansehen kostet keinen Wechsel');
+  el('btnSwitch').click();ok(el('msgBox').textContent.includes('Feuer'),'Typen im Trainerkampf');
+  taste('Escape');el('btnBag').click();ok(!el('msgBox').textContent.includes('Binden'),'Binden im Trainerkampf');
+  tippe(el('msgBox'),'Heilung');
+  ok(wahl.querySelector('.fach button').disabled&&wahl.textContent.includes('Niemand verletzt'),'Überflüssige Heilung');
+  tippe(el('msgBox'),'Extras');tippe(wahl,'Fokussplitter');tippe(wahl,'Flamgeddon');
+  taste('Escape');taste('Escape');
+  ok(wahl.textContent.includes('Fokussplitter')&&s.bag.fokussplitter===1&&!b.busy,'AP-Abbruch im Kampf');
+  taste('Escape');b.kind='wild';G.setActions('main');el('btnSwitch').click();
+  ok(wahl.textContent.includes('Bleiben'),'Flucht bestätigen');taste('Escape');
+  el('btnBag').click();tippe(el('msgBox'),'Binden');ok(wahl.querySelector('.passend').textContent.includes('Wurzelstein'),'Passender Stein');
+  taste('Escape');ok(s.bag.wurzelstein===2&&m.ap[0]===1&&!b.busy&&!b.over,'Abbruch ohne Verbrauch');
+  Object.assign(b,{kind:'normal',double:true,pSlots:[0,2],eSlots:[0,1],orders:[],busy:false});
+  G.promptNext();el('btnFight').click();wahl.children[0].click();
+  ok(wahl.children[0].querySelector('.stark')&&wahl.children[1].querySelector('.schwach'),'Doppel, getrennte Ziele');
+  taste('Escape');wahl.children[2].click();
+  ok(b.orders.length===1&&b.orders[0].move===G.MOVES.hitzeschild&&sichtbar(el('btnFlee')),'Eigene Verstärkung ohne Zielabfrage');
+  taste('Escape');ok(!b.orders.length,'Erste Auswahl zurücknehmen');
+  return true;
+}
+
+
 async function start(){
   const {los,auf}=require('./start.js');
   const browser=await los();
@@ -140,6 +221,11 @@ async function start(){
         console.log(w,h,await p.evaluate(pruefeAnsicht));
         assert.deepEqual(p.meldungen,[]);
       }finally{await p.context().close();}
+      const m=await auf(browser,{w,h,d:2});
+      try{
+        assert.equal(await m.evaluate(pruefeMenue),true);
+        assert.deepEqual(m.meldungen,[]);
+      }finally{await m.context().close();}
     }
     for(const test of [pruefeRegeln,pruefeSchwebe,pruefeEingaben]){
       const p=await auf(browser);
@@ -149,4 +235,4 @@ async function start(){
   }finally{await browser.close();}
 }
 if(require.main===module)start().catch(e=>{console.error(e);process.exitCode=1;});
-module.exports={pruefeAnsicht,pruefeRegeln,pruefeSchwebe,pruefeEingaben};
+module.exports={pruefeAnsicht,pruefeMenue,pruefeRegeln,pruefeSchwebe,pruefeEingaben};
