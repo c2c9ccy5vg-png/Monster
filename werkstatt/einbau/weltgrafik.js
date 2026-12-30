@@ -147,6 +147,80 @@ function deckRaeder(p,M){
   const m=p?.voll||0;
   RAEDER.forEach((r,i)=>M.push([(r.y+1)*TILE-.25,radBild(i,!radOffen(m,r),i===radDavor()),r.x*TILE-7,r.y*TILE-(r.y===1?22:25)]));
 }
+// Je ein Licht vor und hinter dem Glas. Zu Sil und Ora fliegen sie spiegelgleich an,
+// dann durch die Fenster ihrer Seite. Zwei weitere zeigen die Abzweige zu Gral. Kein kompletter Lösungsweg.
+function lichtweg(ziel,versatz,...ecken){
+  const felder=[ecken[0]];
+  for(let i=1;i<ecken.length;i++){
+    const [x,y]=ecken[i-1],[u,v]=ecken[i];
+    const dx=Math.sign(u-x),dy=Math.sign(v-y);
+    for(let k=1;k<=Math.abs(u-x)+Math.abs(v-y);k++)felder.push([x+k*dx,y+k*dy]);
+  }
+  const fenster=[];
+  felder.forEach(([x,y],i)=>{
+    if(SPIEGELPFADE.some(([u,v])=>x===u&&y===v))fenster.push(i);
+  });
+  return {ziel,versatz,felder,fenster};
+}
+const LICHTWEGE=[
+  lichtweg(2,.4,[9,13],[7,13],[7,10],[4,10],[4,9],[1,9],[1,11]),
+  lichtweg(2,.4,[9,3],[7,3],[7,6],[4,6],[4,7],[3,7],[3,5]),
+  lichtweg(3,2.6,[12,9],[14,9],[14,10],[19,10],[19,14],[18,14]),
+  lichtweg(3,2.6,[12,7],[14,7],[14,6],[19,6],[19,4],[17,4],[17,3]),
+  lichtweg(4,1.25,[1,11],[2,11],[2,12],[1,12],[1,14],[4,14]),
+  lichtweg(4,3.55,[5,6],[6,6],[6,5],[7,5],[7,3],[6,3],[6,2])
+];
+
+// Nur das Glas austauschen. Der Rahmen bleibt Teil der Hallengrafik.
+function nebelglas(oben){
+  return zeichneKlein('Nebelglas'+oben,22,22,b=>{
+    b(4,5,14,11,oben?'#579eaf':'#538da0');
+    b(4,5,14,4,oben?'#7fc5c3':'#73b5b6');
+    for(let j=0;j<11;j++){
+      if(j<4||j>6)b(14-j,5+j,3,1,'#c1f3ea');
+      if(j>2)b(19-j,5+j,1,1,'#a4e4e1');
+    }
+    // Der Lichtreflex reißt in der Mitte ab und bildet einen kleinen Stern.
+    b(8,10,5,1,'#bbffd9');b(10,7,1,7,'#bbffd9');
+    b(9,9,3,3,'#e1ffdc');b(10,10,1,1,'#fffff3');
+    b(14,7,1,1,'#f2ffdf');b(6,12,1,1,'#efffec');
+    b(9,17,3,1,'#b4ffdb');
+  });
+}
+
+function lichtflug(cx,cy,t){
+  const g=wctx,ziel=hallenZiel()?.order;
+  const licht=zeichneKlein('Irrlicht',30,30,(b,o)=>{
+    for(const [r,f] of [[14,'#dcff9e14'],[11,'#ccff9f20'],[8,'#ceff842b'],[6,'#ccff9d5a'],[4,'#bdff83a0'],[2,'#f0ffb3']])o(15,15,r,f);
+    b(14,13,3,4,'#fffed0');b(15,12,1,2,'#ffffe8');b(10,9,1,2,'#ddffae');
+  });
+  function spur(felder,s,n,hell){
+    // Auch der Schweif folgt dem Weg um die Ecken.
+    for(let j=4;j>=0;j--){
+      const d=s-j*.24;
+      if(d<0)continue;
+      const i=Math.floor(d),f=d-i,[x,y]=felder[i],[u,v]=felder[i+1];
+      const a=Math.round((x+.5+(u-x)*f)*TILE+Math.sin(d*1.9+n)*1.5)-cx;
+      const b=Math.round((y+.5+(v-y)*f)*TILE+Math.cos(d*2.7+n)*2)-cy;
+      g.globalAlpha=hell*(1-j*.17);
+      if(!j)g.drawImage(licht,a-15,b-15);
+      else{g.fillStyle='#e2ffad';const k=j<=2?2:1;g.fillRect(a,b,k,k);}
+    }
+  }
+  g.save();
+  for(const {ziel:n,versatz,felder,fenster} of LICHTWEGE){
+    const staerke=ziel===n ? 1 : (ziel>=2&&ziel<=4 ? .42 : .8);
+    if(weltRuhig.matches){
+      // Bei reduzierter Bewegung steht die Spur quer durch jede durchlässige Scheibe.
+      for(const i of fenster)spur(felder,i+.4,n,staerke*.8);
+      continue;
+    }
+    // Das Licht erlischt am Ende und erscheint wieder am Anfang des Wegs.
+    const s=((t+versatz)%6.6)*2.35,ende=felder.length-1;
+    if(s<ende)spur(felder,s,n,staerke*Math.min(1,s*1.4,(ende-s)*1.4));
+  }
+  g.restore();
+}
 function irrlichter(p,cx,cy,t){
   const g=wctx;
   if(arenaGateOpen||!p){
@@ -172,13 +246,9 @@ function irrlichter(p,cx,cy,t){
       g.drawImage(portal,a,b-2);
       continue;
     }
-    const l=zeichneKlein('Licht',30,30,(block,o)=>{
-      for(const [r,f] of [[14,'#dcff9e14'],[11,'#ccff9f20'],[8,'#ceff842b'],[6,'#ccff9d5a'],[4,'#bdff83a0'],[2,'#f0ffb3']])o(15,15,r,f);
-      block(14,13,3,4,'#fffed0');block(15,12,1,2,'#ffffe8');block(10,9,1,2,'#ddffae');
-    });
-    const h=t*1.65+x+y*.75;
-    g.drawImage(l,a-4+Math.round(Math.sin(h)*9),b-4+Math.round(Math.cos(h)*8));
+    g.drawImage(nebelglas(y<8),a,b);
   }
+  if(spiegelSichtbar())lichtflug(cx,cy,t);
   if(spiegelSichtbar()&&(p.bild[0]!==state.px||p.bild[1]!==16-state.py)){
     const a=state.px*TILE-cx,b=(16-state.py)*TILE-cy;
     for(const i of [0,1])for(const j of [0,1]){

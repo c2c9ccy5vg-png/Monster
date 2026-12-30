@@ -133,6 +133,29 @@ function pruefeSchleusen(){
   }finally{p.voll=start;}
 }
 
+// Jede Leuchtspur muss auf ihrer Seite lückenlos begehbar sein.
+// Die falschen Fenster müssen mitten auf dem Weg liegen, damit das Licht hindurchfliegt.
+function pruefeLichtwege(){
+  const offen=new Set(G.SPIEGELPFADE.map(p=>p.join()));
+  for(const {felder,fenster} of G.LICHTWEGE){
+    const oben=felder[0][1]<8;
+    const durch=[];
+    for(const [i,[x,y]] of felder.entries()){
+      if(oben!==(y<8)||G.trainerAt(x,y)||(oben?!G.bildFrei(x,y):G.isBlocked(x,y)))
+        throw Error('Licht an einem Hindernis '+x+','+y);
+      if(i>0&&Math.abs(x-felder[i-1][0])+Math.abs(y-felder[i-1][1])!==1)
+        throw Error('Lücke in der Lichtspur');
+      if(G.SPIEGELPFADE.some(([u,v])=>u===x&&v===y)){
+        if(i===0||i===felder.length-1)throw Error('Licht endet im Fenster');
+        offen.delete(x+','+y);durch.push(i);
+      }
+    }
+    if(!durch.length||durch.join()!==fenster.join())throw Error('Abweichende Lichtspur bei reduzierter Bewegung');
+  }
+  if(offen.size)throw Error('Fenster ohne Irrlicht '+[...offen].join(' / '));
+  return true;
+}
+
 function pruefeSpiegel(){
   const trainer=G.hierTrainers();
   for(const [x,y] of G.TRUGBILD_OBEN){
@@ -160,41 +183,51 @@ function pruefeSpiegel(){
   });
 }
 
-// Spielbewegung und Tipps zusammen testen. Nur die Kampfergebnisse sind simuliert.
-async function pruefeTipps(){
-  const s=G.state,an=(id)=>document.getElementById(id);
-  const anfang=G.hierTrainers().length;
-  let drehungen=0,siege=0;
-  for(let i=0;i<520&&!G.arenaBossDone();i++){
+// Feste Eingabefolgen vom Eingang, je ein Abschnitt pro Gegner.
+// Nur die Kampfergebnisse sind simuliert. Zwischendurch Codes speichern und laden.
+async function pruefeWege(){
+  const s=G.state,anfang=G.hierTrainers().length;
+  const d={'<':[-1,0],'>':[1,0],'^':[0,-1],'v':[0,1]};
+  const folge=s.area===2?[
+    '^^>>>>>>^>^^^^^>>><<vvvvv<v<<<<<<<<<<<<<v', // Hafenwache Sten
+    '>>>>>>>>>>>>>^>>>><<<v<<<^<<<<<<<<^<^^^^^^^^^^<', // Prüferin Mia
+    '^<<<>>vvvvvvvvvvv>v>>>^>>^^^^^><<<<<<^^^^^^<<<vv>vvvv<<>>vvvvv>v>>>>>>>>^>>>^>^^^^^^^^^^>', // Wächter Jorn
+    'vvvvvvvvvv<v<<<^<<<<<<<<^<^^^^^^^^^^^<<<vv>vvvv<<>>>>>>>>v>vvvv>v>^>>>^>>>><<<v<<<<^<^^^^>^>>>>>>>><<<<<<<v<vvvv>><^^^^<^<<<<<<^^^^^>>>>>>', // Küstenkapitän Sören
+  ]:[
+    '^^^>', // Nebelwache Wyn
+    '^', // Prüfer Mor
+    'v<<<^^^<<<^<<<vvv', // Wächterin Sil
+    '^^>>>v>>>vvv>>>^^^^>>>>v>>>>>vvvv<>^^^^^<v<v<<vv', // Seherin Ora
+    '^^<^<<<<vvvv<<<^^^<<<^<<<vv>v^>v>v>^<<^v<^>v>>vv<^v<', // Veteran Gral
+    '^^<^<<^^>>>v>>>vvv>>>^^^^^^^>^^^^<', // Moorgeist Nebula
+  ];
+  if(document.querySelectorAll('#hallenTipp').length)throw Error('Rätselhilfe noch eingeblendet');
+  let drehungen=0,siege=0,i=0;
+  for(const [abschnitt,weg] of folge.entries()){
     const ziel=G.hallenZiel();
-    G.drawWorldStatus(G.locRows());
-    if(an('hallenTipp').textContent==='Tipp'){
-      an('hallenTipp').click();
-      if(an('hallenTipp').textContent!=='Schritt')throw Error('Zweite Stufe fehlt');
+    for(const [j,z] of [...weg].entries()){
+      G.drawWorldStatus(G.locRows());
+      const vorherVoll=s.arenaPuzzle.voll;
+      await G.movePlayer(...d[z]);
+      if(s.area===2&&s.arenaPuzzle.voll&&s.arenaPuzzle.voll!==vorherVoll)drehungen++;
+      if(s.mode==='battle'){
+        const b=s.battle;
+        if(j!==weg.length-1||b.rematch||b.trainer.key!==ziel.key)throw Error('Falscher Gegner');
+        b.enemyTeam.forEach(m=>m.hp=0);b.over=true;
+        G.trainerWinRewards();siege++;
+        s.battle=null;G.enterWorld();
+      }
+      if(i++%7===2){
+        const vorher=JSON.stringify(G.snapshot());
+        if(!G.fromCode(G.toCode())||vorher!==JSON.stringify(G.snapshot()))throw Error('Stand nach Laden verändert');
+        G.enterWorld();
+      }
     }
-    an('hallenTipp').click();
-    const text=an('worldToast').textContent;
-    const schritt=G.HALLEN_WEGE.find(d=>text.startsWith(d[2]));
-    if(!schritt)throw Error('Unklarer Tipp '+text);
-    const vorherVoll=s.arenaPuzzle.voll;
-    await G.movePlayer(schritt[0],schritt[1]);
-    if(s.area===2&&s.arenaPuzzle.voll&&s.arenaPuzzle.voll!==vorherVoll)drehungen++;
-    if(s.mode==='battle'){
-      const b=s.battle;
-      if(b.rematch||b.trainer.key!==ziel.key)throw Error('Falscher Gegner');
-      b.enemyTeam.forEach(m=>m.hp=0);b.over=true;
-      G.trainerWinRewards();siege++;
-      s.battle=null;G.enterWorld();
-    }
-    if(i%7===2){
-      const vorher=JSON.stringify(G.snapshot());
-      if(!G.fromCode(G.toCode())||vorher!==JSON.stringify(G.snapshot()))throw Error('Stand nach Laden verändert');
-      G.enterWorld();
-    }
+    if(siege!==abschnitt+1)throw Error(ziel.name+' verfehlt');
   }
   G.drawWorldStatus(G.locRows());
-  if(siege!==anfang||!an('hallenTipp').classList.contains('hidden'))throw Error('Hallenabschluss');
-  if(s.area===2&&drehungen!==15)throw Error('Umweg bei den Tipps');
+  if(siege!==anfang||!G.arenaBossDone())throw Error('Hallenabschluss');
+  if(s.area===2&&drehungen!==15)throw Error('Andere Zahl von Drehungen');
   return {drehungen,siege};
 }
 
@@ -237,17 +270,18 @@ async function test(){
         assert.ok(t.schritte>=0,t.name+' unerreichbar');
         assert.equal(t.fest,0,t.name+' nach Umweg nicht mehr erreichbar');
       }
+      if(a===5&&!fertig)assert.equal(await p.evaluate(pruefeLichtwege),true);
       if(a===5&&!fertig)assert.deepEqual(await p.evaluate(pruefeSpiegel),[[861,0,14],[927,0,26],[771,0,38]]);
       if(a===2&&!fertig)assert.deepEqual(await p.evaluate(pruefeSchleusen),{zustaende:71,fest:0,drehungen:13});
     }
     for(const a of [2,5]){
       await nach(p,'arena',a,10,15,null,{defeated:[],events:[],champion:false});
       await p.evaluate(()=>G.repairCatalog());
-      console.log('Tippweg',a+1,await p.evaluate(pruefeTipps));
+      console.log('Spielweg',a+1,await p.evaluate(pruefeWege));
       if(a===5)assert.equal(await p.evaluate(pruefeRevanchen),true);
     }
     assert.deepEqual(p.meldungen,[]);
   }finally{await b.close();}
 }
 if(require.main===module)test().catch(e=>{console.error(e);process.exitCode=1;});
-module.exports={pruefeHallenbild,pruefeHalle,pruefeSchleusen,pruefeSpiegel,pruefeTipps,pruefeRevanchen};
+module.exports={pruefeHallenbild,pruefeHalle,pruefeSchleusen,pruefeSpiegel,pruefeLichtwege,pruefeWege,pruefeRevanchen};

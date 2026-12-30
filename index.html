@@ -238,11 +238,8 @@
   #worldInfo{font-size:11px;padding:4px 2px;line-height:1.3}
   #worldCap{white-space:nowrap;color:#593c76}
   #worldHint{text-align:right}
-  #worldBar:has(#hallenTipp:not(.hidden)){padding-block:3px}
-  #hallenTipp{background:#ffde8d;color:#423044;box-shadow:0 2px #c08545;font-size:12px;
-    min-width:62px;padding:8px 6px;min-height:32px}
   #worldToast.hallentext{top:48px;bottom:auto;z-index:2}
-  @media(max-height:500px){#hallenTipp{padding-block:4px;min-height:26px}#worldToast.hallentext{top:38px}}
+  @media(max-height:500px){#worldToast.hallentext{top:38px}}
   #worldToast{bottom:38px}
   /* Feste Plätze für Bild, Text und Aktionen. Nur lange Listen scrollen im Bedienfeld. */
   #screen-battle{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;overflow:hidden;
@@ -511,7 +508,6 @@
 #worldBar button{font-weight:700;font-size:13px;line-height:1.1;min-width:0;flex:1 0 0;padding:8px 1px;min-height:34px;border-radius:4px;box-shadow:none}
 #worldBar .pTab{background:#4b425f;color:#eee8fa}
 #worldBar .pTab[aria-pressed=true]{background:#e2f0e2;color:#23483f;box-shadow:inset 0 -3px #79b4a1}
-#worldBar #hallenTipp{flex:.84 0 0;box-shadow:inset 0 -3px #daa45a}
 #worldInfo{font-size:clamp(10px,2.9vw,12px);min-height:24px;padding:3px 1px}
 #btnCancel{display:flex;align-items:center;justify-content:center}
 #btnCancel svg{width:53%;height:53%}
@@ -532,8 +528,7 @@
     <h2 id="pName"></h2>
     <p id="pRegel"></p>
     <p>Wische über die Karte oder nutze das Steuerkreuz und die Pfeiltasten. In dieser Probe zählt jede Begegnung direkt als Sieg.</p>
-    <p><b>Tipp</b> gibt dir einen Hinweis. Mit <b>Schritt</b> erfährst du den nächsten Zug.</p>
-    <p class="pKuerzel">T · Tipp &nbsp; K · Karte &nbsp; 1 / 2 · Halle</p>
+    <p class="pKuerzel">K · Karte &nbsp; 1 / 2 · Halle</p>
     <button id="pWeiter">Weiterspielen</button>
     <button class="secondary" id="pNeu">Halle neu starten</button>
   </article>
@@ -578,7 +573,6 @@
 
       <div id="screen-world" class="hidden" style="flex:1;position:relative;">
         <div id="worldBar"><span id="worldPlace"></span>
-          <button id="hallenTipp" class="hidden" title="Rätselhilfe (T)" aria-keyshortcuts="T">Tipp</button>
           <span id="worldMoney" aria-label="Münzen"></span></div>
         <canvas id="worldCanvas" width="352" height="352"></canvas>
         <div id="worldInfo"><span id="worldCap"></span><span id="worldHint"></span></div>
@@ -2024,7 +2018,6 @@ function showScreen(n){
 let toastT=null;
 function toast(t,ms){const el=$('worldToast');
   el.classList.toggle('hallentext',!!aktivesHallenraetsel()&&state.py>=9);
-  el.classList.remove('raetselhilfe');
   el.innerHTML=t;el.classList.add('show');
   clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),ms||2400);}
 
@@ -2993,7 +2986,7 @@ const SCHOTT=new Uint8Array(22*18);
 KAMMERN.forEach((ort,i)=>{
   if(ort)for(const dy of [0,1])for(const dx of [0,1])SCHOTT[(ort[1]+dy)*22+ort[0]+dx]=i;
 });
-const HALLEN_WEGE=[[0,-1,'↑ nach oben'],[-1,0,'← nach links'],[1,0,'→ nach rechts'],[0,1,'↓ nach unten']];
+const HALLEN_WEGE=[[0,-1],[-1,0],[1,0],[0,1]];
 const TRUGBILD=[[2,9],[2,12],[1,13],[19,14]],TRUGBILD_OBEN=[[3,6],[6,3],[18,4],[17,4]];
 const SPIEGELPFADE=[...TRUGBILD,...TRUGBILD_OBEN];
 const radBei=(x,y)=>RAEDER.findIndex(r=>r.x===x&&r.y===y);
@@ -3065,83 +3058,12 @@ function spiegelGegner(){
   return spiegelSchritt(...p.bild,x,y,dx,dy)[2];
 }
 
-// Jede Kante des Suchbaums entspricht genau einer Eingabe. Zuerst alle Wege ohne
-// weitere Drehung, dann die mit einer Drehung mehr. Beide Figuren zählen zur Stellung.
-function hallenWeg(p,ziel){
-  const deck=p.kind==='schleuse',glas=!deck&&!arenaGateOpen;
-  const start=[state.px,state.py,...(deck?[p.voll]:glas?p.bild:[])];
-  const ort=(x,y)=>y*22+x;
-  const kennung=([x,y,a,b])=>ort(x,y)+400*(deck?a:glas?ort(a,b):0);
-  const personen=new Map(hierTrainers().map(t=>[ort(...t.pos),t]));
-  const besucht=new Set(),reihen=[[[start,null]]];
-  for(let n=0;n<reihen.length;n++){
-    const q=reihen[n];
-    for(let j=0;j<q.length;j++){
-      const [s,erste]=q[j],id=kennung(s);
-      if(besucht.has(id))continue;
-      besucht.add(id);
-      for(const d of HALLEN_WEGE){
-        const x=s[0]+d[0],y=s[1]+d[1],a=ort(x,y),tr=personen.get(a);
-        if(tr){if(tr===ziel)return erste||{d};continue;}
-        const t=tileAt(x,y);
-        if(t==='D')continue;
-        if(deck){
-          const i=radBei(x,y);
-          if(i>=0){
-            const neu=wasserWeiter(s[2],RAEDER[i]);
-            if(neu!==s[2]){
-              if(!reihen[n+1])reihen.push([]);
-              reihen[n+1].push([[s[0],s[1],neu],erste||{d,rad:i}]);
-            }
-          }else if(t==='F'||(t==='Q'&&!kammerVoll(s[2],SCHOTT[a])))q.push([[x,y,s[2]],erste||{d}]);
-        }else if(!isBlocked(x,y)){
-          if(!glas){q.push([[x,y],erste||{d}]);continue;}
-          const [u,v,w]=spiegelSchritt(s[2],s[3],x,y,d[0],d[1]);
-          if(w===ziel)return erste||{d,glas:true};
-          q.push([[x,y,u,v],erste||{d}]);
-        }
-      }
-    }
-  }
-  return null;
-}
 function hallenTextAus(){
   clearTimeout(toastT);$('worldToast').classList.remove('show');
 }
-function hallenTipp(){
-  $('hallenTipp').blur?.();
-  const p=aktivesHallenraetsel(),ziel=p&&hallenZiel();
-  if(!ziel||state.mode!=='world'||dialogAktiv||moveLock)return;
-  p.ueberblick=0;
-  let text;
-  if(p.tipp!==ziel.key){
-    p.tipp=ziel.key;
-    if(p.kind==='schleuse')text=!p.voll?'Alle Kammern sind leer. Geh zu '+ziel.name+'.':
-      ['Sten wartet links unten. Das Sternrad rechts verschiebt Wasser zwischen den beiden Sternen. Lauf zum Drehen gegen das Rad.',
-       'Mia wartet links oben. Achte auf Mond und Anker. Ein leeres Feld mit ihrem Zeichen ist begehbar.',
-       'Zwei Zeichen auf einer Kammer? Fisch und Muschel teilen sich diese Schleuse. Nutze beide Räder.',
-       'Die Glocke verbindet die untere Mitte mit der rechten Seite. Auch ein Rückweg kann dich zu Sören führen.'][ziel.istMeister?3:ziel.order];
-    else text=[
-      'Lauf im Mittelgang gegen Wyn. Beobachte dabei die Figur auf der anderen Seite.',
-      'Geh im Gang auf der linken Spur nach oben. Dein Spiegelbild läuft nach unten und trifft Mor.',
-      'Nimm die linke Tür. Folge den Irrlichtern durch eine falsche Wand. Wo dein Bild hängen bleibt, entsteht ein Versatz.',
-      'Geh durch die rechte Tür. Auch dein Bild kann durch manche Wände. Achte auf die Lichter oben.',
-      'Nutze links die falschen Wände auf beiden Seiten. Die goldenen Ecken zeigen, wo dein Bild ohne Hindernisse wäre.',
-      'Der Spiegel ist offen. Kehre zum Mittelgang zurück und geh durch das Glas zu Nebula.'
-    ][ziel.istMeister?5:ziel.order];
-  }else{
-    const zug=hallenWeg(p,ziel);
-    text=!zug?'Kehre zum Eingang zurück und versuche es erneut.':
-      zug.d[2]+' · '+(zug.rad!==undefined?RAEDER[zug.rad].name+' drehen':zug.glas?'Dein Bild trifft '+ziel.name:'Weiter zu '+ziel.name)+'.';
-  }
-  toast(text,6200);$('worldToast').classList.add('raetselhilfe');hallenAnzeige(p);
-}
 function hallenAnzeige(p){
-  const tipp=$('hallenTipp'),ziel=p&&hallenZiel();
-  tipp.classList.toggle('hidden',!ziel);
+  const ziel=p&&hallenZiel();
   if(!ziel)return '';
-  const titel=p.tipp===ziel.key?'Schritt':'Tipp';
-  if(tipp.textContent!==titel)tipp.textContent=titel;
   const name=ziel.name.split(' ').pop();
   if(p.kind==='schleuse'){
     const i=radDavor();
@@ -4009,6 +3931,80 @@ function deckRaeder(p,M){
   const m=p?.voll||0;
   RAEDER.forEach((r,i)=>M.push([(r.y+1)*TILE-.25,radBild(i,!radOffen(m,r),i===radDavor()),r.x*TILE-7,r.y*TILE-(r.y===1?22:25)]));
 }
+// Je ein Licht vor und hinter dem Glas. Zu Sil und Ora fliegen sie spiegelgleich an,
+// dann durch die Fenster ihrer Seite. Zwei weitere zeigen die Abzweige zu Gral. Kein kompletter Lösungsweg.
+function lichtweg(ziel,versatz,...ecken){
+  const felder=[ecken[0]];
+  for(let i=1;i<ecken.length;i++){
+    const [x,y]=ecken[i-1],[u,v]=ecken[i];
+    const dx=Math.sign(u-x),dy=Math.sign(v-y);
+    for(let k=1;k<=Math.abs(u-x)+Math.abs(v-y);k++)felder.push([x+k*dx,y+k*dy]);
+  }
+  const fenster=[];
+  felder.forEach(([x,y],i)=>{
+    if(SPIEGELPFADE.some(([u,v])=>x===u&&y===v))fenster.push(i);
+  });
+  return {ziel,versatz,felder,fenster};
+}
+const LICHTWEGE=[
+  lichtweg(2,.4,[9,13],[7,13],[7,10],[4,10],[4,9],[1,9],[1,11]),
+  lichtweg(2,.4,[9,3],[7,3],[7,6],[4,6],[4,7],[3,7],[3,5]),
+  lichtweg(3,2.6,[12,9],[14,9],[14,10],[19,10],[19,14],[18,14]),
+  lichtweg(3,2.6,[12,7],[14,7],[14,6],[19,6],[19,4],[17,4],[17,3]),
+  lichtweg(4,1.25,[1,11],[2,11],[2,12],[1,12],[1,14],[4,14]),
+  lichtweg(4,3.55,[5,6],[6,6],[6,5],[7,5],[7,3],[6,3],[6,2])
+];
+
+// Nur das Glas austauschen. Der Rahmen bleibt Teil der Hallengrafik.
+function nebelglas(oben){
+  return zeichneKlein('Nebelglas'+oben,22,22,b=>{
+    b(4,5,14,11,oben?'#579eaf':'#538da0');
+    b(4,5,14,4,oben?'#7fc5c3':'#73b5b6');
+    for(let j=0;j<11;j++){
+      if(j<4||j>6)b(14-j,5+j,3,1,'#c1f3ea');
+      if(j>2)b(19-j,5+j,1,1,'#a4e4e1');
+    }
+    // Der Lichtreflex reißt in der Mitte ab und bildet einen kleinen Stern.
+    b(8,10,5,1,'#bbffd9');b(10,7,1,7,'#bbffd9');
+    b(9,9,3,3,'#e1ffdc');b(10,10,1,1,'#fffff3');
+    b(14,7,1,1,'#f2ffdf');b(6,12,1,1,'#efffec');
+    b(9,17,3,1,'#b4ffdb');
+  });
+}
+
+function lichtflug(cx,cy,t){
+  const g=wctx,ziel=hallenZiel()?.order;
+  const licht=zeichneKlein('Irrlicht',30,30,(b,o)=>{
+    for(const [r,f] of [[14,'#dcff9e14'],[11,'#ccff9f20'],[8,'#ceff842b'],[6,'#ccff9d5a'],[4,'#bdff83a0'],[2,'#f0ffb3']])o(15,15,r,f);
+    b(14,13,3,4,'#fffed0');b(15,12,1,2,'#ffffe8');b(10,9,1,2,'#ddffae');
+  });
+  function spur(felder,s,n,hell){
+    // Auch der Schweif folgt dem Weg um die Ecken.
+    for(let j=4;j>=0;j--){
+      const d=s-j*.24;
+      if(d<0)continue;
+      const i=Math.floor(d),f=d-i,[x,y]=felder[i],[u,v]=felder[i+1];
+      const a=Math.round((x+.5+(u-x)*f)*TILE+Math.sin(d*1.9+n)*1.5)-cx;
+      const b=Math.round((y+.5+(v-y)*f)*TILE+Math.cos(d*2.7+n)*2)-cy;
+      g.globalAlpha=hell*(1-j*.17);
+      if(!j)g.drawImage(licht,a-15,b-15);
+      else{g.fillStyle='#e2ffad';const k=j<=2?2:1;g.fillRect(a,b,k,k);}
+    }
+  }
+  g.save();
+  for(const {ziel:n,versatz,felder,fenster} of LICHTWEGE){
+    const staerke=ziel===n ? 1 : (ziel>=2&&ziel<=4 ? .42 : .8);
+    if(weltRuhig.matches){
+      // Bei reduzierter Bewegung steht die Spur quer durch jede durchlässige Scheibe.
+      for(const i of fenster)spur(felder,i+.4,n,staerke*.8);
+      continue;
+    }
+    // Das Licht erlischt am Ende und erscheint wieder am Anfang des Wegs.
+    const s=((t+versatz)%6.6)*2.35,ende=felder.length-1;
+    if(s<ende)spur(felder,s,n,staerke*Math.min(1,s*1.4,(ende-s)*1.4));
+  }
+  g.restore();
+}
 function irrlichter(p,cx,cy,t){
   const g=wctx;
   if(arenaGateOpen||!p){
@@ -4034,13 +4030,9 @@ function irrlichter(p,cx,cy,t){
       g.drawImage(portal,a,b-2);
       continue;
     }
-    const l=zeichneKlein('Licht',30,30,(block,o)=>{
-      for(const [r,f] of [[14,'#dcff9e14'],[11,'#ccff9f20'],[8,'#ceff842b'],[6,'#ccff9d5a'],[4,'#bdff83a0'],[2,'#f0ffb3']])o(15,15,r,f);
-      block(14,13,3,4,'#fffed0');block(15,12,1,2,'#ffffe8');block(10,9,1,2,'#ddffae');
-    });
-    const h=t*1.65+x+y*.75;
-    g.drawImage(l,a-4+Math.round(Math.sin(h)*9),b-4+Math.round(Math.cos(h)*8));
+    g.drawImage(nebelglas(y<8),a,b);
   }
+  if(spiegelSichtbar())lichtflug(cx,cy,t);
   if(spiegelSichtbar()&&(p.bild[0]!==state.px||p.bild[1]!==16-state.py)){
     const a=state.px*TILE-cx,b=(16-state.py)*TILE-cy;
     for(const i of [0,1])for(const j of [0,1]){
@@ -5079,7 +5071,6 @@ async function movePlayer(dx,dy,interact=false,wiederholt=false){
   if(endeBis>performance.now()){closeCelebration();return;}   // Schlussbild wegdrücken
   const nx=state.px+dx,ny=state.py+dy;
   const p=aktivesHallenraetsel();
-  if(p&&$('worldToast').classList.contains('raetselhilfe'))hallenTextAus();
   let bildZug=null;
   const rad=p?.kind==='schleuse'?radBei(nx,ny):-1;
   if(wiederholt&&rad>=0&&p.letztesRad===rad)return;
@@ -8436,7 +8427,6 @@ function confirmAction(){
     if(!dialogAktiv&&!moveLock)movePlayer(...(state.facing||[0,1]),true);
   }else navConfirm();
 }
-$('hallenTipp').addEventListener('click',hallenTipp);
 $('btnConfirm').addEventListener('pointerdown',e=>{
   e.preventDefault();
   confirmAction();
@@ -8448,10 +8438,6 @@ $('btnCancel').addEventListener('pointerdown',e=>{
 document.addEventListener('keydown',e=>{
   if(e.target?.matches?.('input,textarea,[contenteditable]')||e.metaKey||e.ctrlKey||e.altKey)return;
   if(state.mode==='intro'&&['Enter',' ','Escape'].includes(e.key)){e.preventDefault();finishIntro();return;}
-  if(state.mode==='world'&&aktivesHallenraetsel()&&
-     (e.key.toLowerCase()==='t'||(e.key==='Enter'&&e.target===$('hallenTipp')))){
-    e.preventDefault();if(!e.repeat)hallenTipp();return;
-  }
   if(e.key==='Tab')navSetFocus(null);
   const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right',W:'up',S:'down',A:'left',D:'right'};
   const dd=map[e.key];
@@ -8505,7 +8491,7 @@ function starteHallenprobe(){
   };
   saveGame=function(){
     if(state.loc!=='arena'||!hallenNamen[state.area])return Promise.resolve(false);
-    const a=state.area,stand=JSON.stringify({...snapshot(),blick:state.facing,hilfe:state.arenaPuzzle.tipp});
+    const a=state.area,stand=JSON.stringify({...snapshot(),blick:state.facing});
     probeSpeicher[a]=stand;
     try{if(LS){LS.setItem(probeKey(a),stand);LS.setItem('kryptiden-hallenprobe-zuletzt',String(a));}}catch(e){}
     return Promise.resolve(true);
@@ -8522,7 +8508,7 @@ function starteHallenprobe(){
     $('pName').textContent=hallenNamen[state.area];
     $('pRegel').textContent=state.area===2?
       'Volle Kammern versperren den Weg. Lauf gegen ein Rad, um das Wasser zwischen den beiden Kammern mit seinem Zeichen zu verschieben. Ein graues Rad kann gerade nichts bewegen.':
-      'Euer Weg beginnt bei Wyn. Danach muss dein Spiegelbild die Gegner hinter dem Glas erreichen. Beobachte die Irrlichter und die goldenen Ecken.';
+      'Zuerst zu Wyn, dann trifft dein Spiegelbild die Gegner hinter dem Glas. Achte auf den Schimmer in den Fenstern und folge den Irrlichtern.';
     $('pNeu').textContent='Halle neu starten';$('pNeu').dataset.sicher='';
     probeMenue.classList.remove('hidden');
     $('pWeiter').focus();
@@ -8539,7 +8525,6 @@ function starteHallenprobe(){
     const start={v:7,team:[makeMonster('flamko',12)],starter:'flamko',area:a,loc:'arena',px:10,py:15,events:[],defeated:[]};
     try{applySave(s||start);}catch(e){s=null;applySave(start);}
     const p=state.arenaPuzzle;
-    p.tipp=s&&s.hilfe;
     p.ueberblick=wfx.t+3.4;
     state.facing=s&&Object.values(DIRS).find(d=>d[0]===s.blick?.[0]&&d[1]===s.blick?.[1])||[0,-1];
     for(const n of [2,5])$('p'+n).setAttribute('aria-pressed',String(a===n));
