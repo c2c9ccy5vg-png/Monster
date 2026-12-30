@@ -1,164 +1,197 @@
 // ============================ WELTGRAFIK ============================
 // Jeder Ort besteht aus fertigen Bildern: einem Boden und einem Blatt mit allem, was darauf steht.
-// Die Bilder liegen im Ordner welt/1 neben dieser Datei, die Angaben dazu stehen in WELT.
+// WELT_ORDNER verweist auf die Bilder. Die Angaben dazu stehen in WELT.
 // Fehlt ein Bild oder wurde die Karte seitdem geändert, zeichnet drawWorldKacheln den Ort wie früher.
-// Beides baut der Sprite-Chat. Wer eine Karte ändert, sagt ihm Bescheid, dann passt auch das Bild wieder.
-const WELT_ORDNER='welt/1/';
+// Die Karte und das zugehörige Bild gemeinsam aktualisieren. Siehe werkstatt/LIESMICH.md.
+const WELT_ORDNER='welt/2/';
 const WELT=/*WELT*/{};
-// Beide Umbauten verwenden die gezeichneten Böden und den Atlas aus welt/1.
-// Auf dem Schiff ersetzen Schleusen die Flut. Im Moor bleiben Giebel und Leuchter,
-// die Spiegelblöcke folgen der neuen Karte. Die Prüfsummen gehören zu ARENA_DEFS.
-function hallenKulissen(){
-  const deck=WELT.orte.halle2,moor=WELT.orte.halle5;
-  deck.k=2349897993;delete deck.flut;
-  moor.k=3639915785;delete moor.wenn;
-  const alt=moor.dinge;
-  moor.dinge=[];
-  for(let i=0;i<alt.length;i+=4)if(alt[i]<978)moor.dinge.push(...alt.slice(i,i+4));
-  for(let y=2;y<=15;y++)for(let x=4;x<=17;x++){
-    const t=ARENA_DEFS[5].rows[y][x];
-    if(x===4||x===17||t==='O'||t==='E')
-      moor.dinge.push(978+(x+y)%4,x*TILE,y*TILE-3,(y+1)*TILE-1);
-  }
-}
-hallenKulissen();
-
-const RAD_ZEICHEN=[
-  ['...###...','...#.#...','...###...','....#....','..#####..','....#....','#...#...#','##..#..##','.#######.','...###...'],
-  ['....#....','...###...','...###...','#########','.#######.','..#####..','..#####..','.###.###.','.#.....#.'],
-  ['.........','..##.....','.####..##','##..####.','.....##..','..##.....','.####..##','##..####.','.....##..'],
-  ['...####..','..###....','.###.....','.###.....','.###.....','.####...#','..#######','...#####.','....###..']
+// Kammern und Schilder verwenden dieselben Zeichen. Fertige Pixelbilder werden
+// wiederverwendet, nur die Wellen und die Hinweise wechseln während des Laufs.
+const RAD_FARBEN=[
+ ['682837','cb4756','ff827f'],['894729','e49c2b','ffd568'],['225746','3e9665','88d882'],
+ ['5a2b56','b44b98','ed96d7'],['474353','c6c3bf','fff6e3'],['2d3363','485eb4','8eafff']
 ];
-function wasserMalen(p,offen,px,py,zeit){
-  const g=wctx,stand=offen?[2,2,2,2]:p.stand,i=offen?-1:radHier();
-  const fuellbar=i>=0&&radOffen(stand,i),signal=fuellbar?'#fff5b0':'#ff9679';
-  const balken=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x-px,y-py,w,h);};
-  const gold='#ffc863',dunkel='#322639',blau='#153249',licht='#96faff';
-  function medaille(n,x,y,an){
-    const c=an?signal:gold;
-    for(const [w,h,f] of [[9,6,dunkel],[6,9,dunkel],[8,5,c],[5,8,c],[7,4,blau],[4,7,blau]]){
-      balken(x-w,y-h,w*2+1,h*2+1,f);
-    }
-    RAD_ZEICHEN[n].forEach((z,r)=>{for(let a=0;a<z.length;a++)if(z[a]==='#')balken(x+a-4,y+r-4,1,1,an?signal:'#fff8cb');});
-  }
-  // Mit Messing gefasste Kammern, vier Pegelstufen und eine feste Sollmarke.
-  const oben=6*TILE;
-  balken(22,oben-2,440,114,dunkel);
-  for(const x of [22,396]){
-    balken(x,oben+44,66,22,'#744837');
-    for(let i=0;i<3;i++){
-      balken(x,oben+45+i*7,66,6,'#ab7350');
-      balken(x,oben+45+i*7,66,1,'#cf9660');
-    }
-    for(const a of [x+3,x+59]){
-      balken(a,oben+44,4,22,'#483747');
-      for(const b of [oben+46,oben+61])balken(a+1,b,2,2,gold);
-    }
-  }
-  for(let a=0;a<2;a++){
-    const y=oben+a*66;
-    for(const x of [22,396]){
-      balken(x,y,66,44,blau);
-      for(let j=0;j<7;j++){
-        balken(x,y+3+j*6,66,3,'#286687');
-        balken(x+((j*17+Math.floor(zeit*7))%48),y+3+j*6,13,1,'#70b3c9');
+const RAD_ZEICHEN=[
+ '....###..../....#.#..../....###..../.....#...../..#######../.....#...../.....#...../##...#...##/###..#..###/.#########./....###....',
+ '.....#...../....###..../....###..../###########/.#########./..#######../..#######../..###.###../.###...###./.##.....##.',
+ '.........../...####..../..######..#/########.##/##.########/###########/.#######.##/..#####...#/.....##....',
+ '....###..../..##.#.##../.#.#.#.#.#./#..#.#.#..#/#.#..#..#.#/#.#..#..#.#/.#.#.#.#.#./..##.#.##../...#####.../..#######..',
+ '.....#...../....###..../...#####.../..##...##../..##...##../..##...##../.##.....##./###########/.........../....###....',
+ '....####.../..####...../.####....../.###......./###......../###......../.###......./.####.....# /..########./....#####..'
+].map(z=>z.split('/'));
+const hallenSprites=new Map();
+function zeichneKlein(key,w,h,maler){
+  if(!hallenSprites.has(key)){
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+    const b=(x,y,w,h,f)=>{g.fillStyle=f;g.fillRect(x,y,w,h);};
+    const kreis=(x,y,r,f)=>{
+      for(let j=-r;j<=r;j++){
+        const d=Math.round(Math.sqrt(r*r-j*j));b(x-d,y+j,2*d+1,1,f);
       }
-    }
+    };
+    const schild=(i,x,y,f)=>{
+      RAD_ZEICHEN[i].forEach((z,r)=>{for(let a=0;a<z.length;a++)if(z[a]==='#')b(x-5+a,y+r-5,1,1,f);});
+    };
+    maler(b,kreis,schild);
+    hallenSprites.set(key,c);
   }
-  for(const [n,x,y,l,r] of [[0,88,oben,3,0],[1,264,oben,0,1],[2,264,oben+66,2,1],[3,88,oben+66,3,2]]){
-    const aktiv=i===l||i===r,h=stand[n]*8;
-    balken(x,y,132,44,aktiv?signal:'#966045');
-    balken(x+2,y+2,128,40,aktiv?'#7b573e':dunkel);
-    balken(x+5,y+5,122,34,blau);
-    for(let j=0;j<4;j++)balken(x+6,y+6+j*8,120,7,'#23475b');
-    if(h){
-      const o=y+38-h;
-      balken(x+6,o,120,h,'#2177ae');
-      for(let j=0;j<stand[n];j++){
-        balken(x+6,o+j*8,120,6,'#289bc1');
-        for(let a=0;a<3;a++)balken(x+9+(j*13+a*35+Math.floor(zeit*10))%100,o+j*8+3,10,1,'#54c3d6');
-      }
-      balken(x+6,o,120,2,licht);
+  return hallenSprites.get(key);
+}
+function radBild(i,grau,aktiv){
+  return zeichneKlein('rad'+i+grau+aktiv,36,49,(b,o,s)=>{
+    const kontur='#392334',gold=grau?'#958c95':'#da9541',licht=grau?'#d5d4ce':'#ffdf85';
+    const [schatten,ton,hell]=RAD_FARBEN[i].map(c=>'#'+c);
+    const f=grau?'#777282':ton;
+    b(6,45,24,3,'#49302a66');b(11,30,14,16,kontur);b(13,30,10,14,gold);b(14,32,2,10,licht);
+    b(7,42,22,5,kontur);b(8,43,20,2,gold);b(9,43,16,1,licht);
+    for(const [x,y] of [[-11,0],[-8,-8],[0,-11],[8,-8],[11,0],[8,8],[0,11],[-8,8]]){
+      b(16+x,28+y,5,5,kontur);b(17+x,29+y,3,3,gold);b(17+x,29+y,2,1,licht);
     }
-    for(const a of [x+2,x+128])for(const b of [y+2,y+40])balken(a,b,2,2,gold);
-    for(let j=0;j<5;j++)for(const a of [x+29,x+98])balken(a,y+6+j*8,5,1,'#a8cbd1');
-    for(let a=28;a<105;a+=9)balken(x+a,y+21,6,2,gold);
-    if(stand[n]===2){
-      balken(x+58,y+14,16,16,'#145850');
-      for(let a=0;a<4;a++)balken(x+60+a,y+21+a,2,2,'#acffbc');
-      for(let a=0;a<7;a++)balken(x+64+a,y+24-a,2,2,'#acffbc');
+    for(const [r,c] of [[10,kontur],[9,gold],[8,licht],[7,schatten],[6,'#383342']])o(18,30,r,c);
+    for(let n=-7;n<=7;n++){
+      b(18+n,30,1,2,gold);b(18,30+n,2,1,gold);
+      if(Math.abs(n)<6)for(const d of [-1,1])b(18+n,30+d*n,2,1,gold);
     }
-    medaille(l,x+16,y+22,l===i);medaille(r,x+115,y+22,r===i);
-  }
-  if(offen){
-    for(let j=0;j<11;j++){
-      const y=oben+j*10;
-      balken(220,y,44,10,'#51313a');balken(221,y,42,9,'#b47648');balken(222,y,40,7,'#d7a56c');
-      balken(222,y,40,1,'#ffda92');
-      for(const x of [224,258])balken(x,y+3,2,2,dunkel);
-    }
-    return;
-  }
-  // Pfeile liegen räumlich zwischen den beiden Kammern desselben Zeichens.
-  [[241,154,1,0],[375,187,0,1],[241,220,-1,0],[109,187,0,-1]].forEach(([x,y,dx,dy],n)=>{
-    const strich=(u,v,c)=>balken(x+dx*u-dy*v-1,y+dy*u+dx*v-1,3,3,c);
-    const f=i===n?signal:'#a57a55';
-    for(let j=-8;j<=8;j++)strich(j,0,f);
-    for(let j=0;j<6;j++){strich(8-j,j,f);strich(8-j,-j,f);}
-    if(i===n&&fuellbar)strich(Math.floor(zeit*17)%16-8,0,'#62f9ff');
-  });
-  RAEDER.forEach((rad,n)=>{
-    const x=rad.x*TILE+11,y=12*TILE+11;
-    for(const [dx,dy] of [[-1,0],[1,0],[0,1],[0,-1],[-1,-1],[1,-1],[-1,1],[1,1]]){
-      const r=dx*dy?8:11;
-      balken(x+dx*r-2,y+dy*r-2,5,5,dunkel);
-      balken(x+dx*r-1,y+dy*r-1,3,3,n===i?signal:'#df9852');
-    }
-    medaille(n,x,y,n===i);
+    o(18,30,5,kontur);o(18,30,4,f);o(17,29,2,grau?licht:hell);
+    b(16,14,5,8,kontur);b(17,14,3,7,gold);
+    b(8,0,21,19,kontur);b(9,1,19,17,aktiv?'#fffbd1':licht);b(10,2,17,15,schatten);
+    b(11,3,15,13,f);b(11,3,15,1,grau?gold:hell);
+    s(i,18,10,grau?'#cbc6cb':i===4?'#494259':'#fffad8');
   });
 }
-function spiegelBoden(g){
-  // Fassung des Glases im Boden. Die rechte Seite hat eine kühlere Lichtfarbe.
-  g.fillStyle='rgba(16,26,54,.43)';
-  g.fillRect(22,30,87,328);g.fillRect(375,30,87,328);
-  g.fillStyle='rgba(47,183,211,.19)';g.fillRect(242,44,132,308);
-  for(const x of weltGeloest()?[88,373]:[88,241,373]){
-    g.fillStyle='#322954';g.fillRect(x-2,42,5,311);
-    g.fillStyle='#8cc6df';g.fillRect(x-1,42,3,311);
-    g.fillStyle='#cef8f6';g.fillRect(x,42,1,311);
+function kammerBild(n,nass,phase,an){
+  return zeichneKlein('k'+n+nass+phase+an,44,44,(b,o,s)=>{
+    const dunkel='#392739',klein=n===5,zeichen=RAEDER.map((r,i)=>r.a===n||r.b===n?i:-1).filter(i=>i>=0);
+    for(const [j,c] of [[0,dunkel],[1,an?'#fff7b5':'#bd8547'],[2,an?'#ffe177':'#6a4635'],[3,nass?'#135170':'#b99561'],[5,nass?'#176580':'#e5c282']])b(j,j,44-j*2,44-j*2,c);
+    for(let i=0;i<14;i++){
+      const x=4+(i*19+phase*3)%29,y=4+(i*7)%34;
+      b(x,y,4+i%4,1,nass?'#2489a3':'#f1db9f');
+      if(nass)b(4+(i*13+phase*4)%30,5+i%3,6,1,i%3?'#98eff7':'#4bc5dd');
+    }
+    for(const x of [1,40])for(const y of [1,40]){
+      b(x,y,3,3,dunkel);b(x,y,2,2,an?'#ffffff':'#fff2bd');
+    }
+    zeichen.forEach((i,j)=>{
+      const x=klein?12+20*j:22,r=klein?9:13,[d,f,l]=RAD_FARBEN[i].map(c=>'#'+c);
+      if(nass){
+        for(const [h,c] of [[r+1,dunkel],[r,'#e1f3eb'],[r-2,d],[r-3,f]])o(x,22,h,c);
+        for(let a=-2;a<=2;a++)for(const u of [-1,1])for(const v of [-1,1])b(x+u*Math.round(.7*r)+a-1,22+v*Math.round(.7*r)-a*u*v-1,3,3,l);
+      }else{
+        const h=klein?8:10;
+        b(x-h,22-h,2*h+1,2*h+1,dunkel);
+        b(x-h+1,23-h,2*h-1,2*h-1,l);b(x-h+2,24-h,2*h-3,2*h-3,f);
+      }
+      s(i,x,22,i===4?'#393044':'#fff7d7');
+    });
+    if(an)for(const k of [3,36])for(const l of [3,36])b(k,l,5,5,'#fff8b6');
+  });
+}
+function kammerAusserhalb(n,kamera){
+  if(!kamera)return true;
+  const [x,y]=KAMMERN[n],[cx,cy,w]=kamera;
+  return x*TILE<cx||y*TILE<cy||(x+2)*TILE>cx+w||(y+2)*TILE>cy+w;
+}
+function randSchild(i,x,y,voll){
+  const g=wctx,m=WELT_N/2,dx=x-m,dy=y-m,t=(m-19)/Math.max(Math.abs(dx),Math.abs(dy));
+  const u=Math.round(m+t*dx),v=Math.round(m+t*dy);
+  const c=zeichneKlein('rand'+i+voll,25,25,(b,o,s)=>{
+    const f='#'+RAD_FARBEN[i][1];
+    if(voll){o(12,12,12,'#272033');o(12,12,11,'#e5f9ea');o(12,12,9,'#28577a');o(12,12,8,f);}
+    else{b(2,2,21,21,'#2b2236');b(3,3,19,19,'#fff1c8');b(5,5,15,15,f);}
+    s(i,12,12,i===4?'#3a3544':'#fffdea');
+  });
+  g.drawImage(c,u-12,v-12);
+  const sx=Math.abs(dx)>Math.abs(dy)?Math.sign(dx):0,sy=sx?0:Math.sign(dy);
+  for(let j=0;j<5;j++)for(let a=-j;a<=j;a++){
+    g.fillStyle=j===4||Math.abs(a)===j?'#33283c':'#fff391';
+    g.fillRect(u+(16-j)*sx+a*sy,v+(16-j)*sy+a*sx,2,2);
   }
-  if(!weltGeloest())for(let y=44;y<352;y+=22){
-    g.fillStyle='#534078';g.fillRect(238,y,7,5);
-    g.fillStyle='#e3cb96';g.fillRect(240,y+1,3,3);
+}
+function wasserMalen(p,cx,cy,zeit,schau){
+  const g=wctx,m=p?.voll||0,i=m?radDavor():-1;
+  const r=RAEDER[i],offen=r&&radOffen(m,r);
+  const nachher=p&&p.rad===i&&wfx.t-p.gewechselt<1.6;
+  for(let n=1;n<KAMMERN.length;n++){
+    const [a,b]=KAMMERN[n],x=a*TILE-cx,y=b*TILE-cy;
+    const beleuchtet=r&&(r.a===n||r.b===n),voll=kammerVoll(m,n);
+    const an=beleuchtet&&(offen||nachher);
+    g.drawImage(kammerBild(n,voll,voll?Math.floor(zeit*3)%4:0,!!an),x,y);
+    if(an){
+      g.strokeStyle=Math.floor(zeit*4)%2?'#fffacb':'#ffca50';g.lineWidth=2;g.strokeRect(x-1,y-1,46,46);
+    }
   }
-  for(const x of [110,242]){
-    g.fillStyle='#42305e';g.fillRect(x,39,132,5);
-    g.fillStyle='#9985bb';g.fillRect(x,40,132,1);
+  if(!r)return;
+  if(offen){
+    const quelle=kammerVoll(m,r.a)!==nachher?r.a:r.b,ziel=quelle===r.a?r.b:r.a;
+    const [x,y]=KAMMERN[quelle],[a,b]=KAMMERN[ziel];
+    for(let j=0;j<3;j++){
+      const t=(zeit*.64+j*.12)%1;
+      const u=Math.round((x+1+(a-x)*t)*TILE)-cx,v=Math.round((y+1+(b-y)*t)*TILE)-cy;
+      g.fillStyle='#15394b';g.fillRect(u-3,v-2,7,6);g.fillRect(u-1,v-5,3,4);
+      g.fillStyle='#44dcf9';g.fillRect(u-2,v-1,5,4);g.fillRect(u-1,v-3,3,3);
+      g.fillStyle='#fcfffb';g.fillRect(u-1,v-1,2,2);
+    }
   }
+}
+function randHinweise(p,cx,cy){
+  if(!p||!p.voll)return;
+  const i=radDavor(),r=RAEDER[i],m=p.voll;
+  if(!r)return;
+  for(const n of [r.a,r.b]){
+    const [x,y]=KAMMERN[n];
+    if(kammerAusserhalb(n,[cx,cy,WELT_N]))randSchild(i,(x+1)*TILE-cx,(y+1)*TILE-cy,kammerVoll(m,n));
+  }
+}
+function deckRaeder(p,M){
+  const m=p?.voll||0;
+  RAEDER.forEach((r,i)=>M.push([(r.y+1)*TILE-.25,radBild(i,!radOffen(m,r),i===radDavor()),r.x*TILE-7,r.y*TILE-(r.y===1?22:25)]));
 }
 function irrlichter(p,cx,cy,t){
   const g=wctx;
+  if(arenaGateOpen||!p){
+    const u=220-cx,v=176-cy;
+    g.fillStyle='#59437c';g.fillRect(u,v,44,22);
+    for(let i=0;i<5;i++){
+      g.fillStyle='#a8d7e7';g.fillRect(u,v+i*5,44,1);
+      g.fillStyle='#8c82b6';g.fillRect(u,v+i*5+1,44,2);
+    }
+  }
   for(const [x,y] of SPIEGELPFADE){
     const a=x*TILE-cx,b=y*TILE-cy;
+    if(y<8&&!spiegelSichtbar())continue;
     if(!p||p.revealed.has(x+','+y)){
-      g.fillStyle='#594988';g.fillRect(a,b,22,22);
-      g.fillStyle='#8c82bd';g.fillRect(a+2,b,18,22);
-      g.fillStyle='#b8f5e1';g.fillRect(a+2,b,1,22);g.fillRect(a+19,b,1,22);
+      const portal=zeichneKlein('Portal'+(y<8),22,24,(block,o)=>{
+        block(0,0,22,24,y<8?'#6194b7':'#6d5f94');
+        for(const k of [1,18]){
+          block(k,0,3,24,'#36516b');block(k+1,0,1,24,'#b2ffdd');
+          for(const j of [1,18])block(k-1,j,5,4,'#adc6ce');
+        }
+        for(const j of [3,20])block(6,j,10,1,'#bed1d7');
+      });
+      g.drawImage(portal,a,b-2);
       continue;
     }
-    const u=b+5+Math.round(Math.sin(t*3+x)*2);
-    for(const [dx,dy,w,h,c] of [[1,-6,20,22,'rgba(90,255,213,.2)'],[5,-2,12,14,'#287882'],[9,-7,4,6,'#56e7ce'],
-      [7,-3,6,6,'#64f8db'],[6,1,10,8,'#64f8db'],[8,4,6,5,'#fffada'],[9,1,2,5,'#fffada'],[17,-6,2,2,'#c7ffe6']]){
-      g.fillStyle=c;g.fillRect(a+dx,u+dy,w,h);
+    const l=zeichneKlein('Licht',30,30,(block,o)=>{
+      for(const [r,f] of [[14,'#dcff9e14'],[11,'#ccff9f20'],[8,'#ceff842b'],[6,'#ccff9d5a'],[4,'#bdff83a0'],[2,'#f0ffb3']])o(15,15,r,f);
+      block(14,13,3,4,'#fffed0');block(15,12,1,2,'#ffffe8');block(10,9,1,2,'#ddffae');
+    });
+    const h=t*1.65+x+y*.75;
+    g.drawImage(l,a-4+Math.round(Math.sin(h)*9),b-4+Math.round(Math.cos(h)*8));
+  }
+  if(spiegelSichtbar()&&(p.bild[0]!==state.px||p.bild[1]!==16-state.py)){
+    const a=state.px*TILE-cx,b=(16-state.py)*TILE-cy;
+    for(const i of [0,1])for(const j of [0,1]){
+      g.fillStyle='#ffe183';g.fillRect(a+i*16,b+j*20,6,2);g.fillRect(a+i*20,b+j*16,2,6);
     }
   }
 }
-const SPIEGELPFADE=ARENA_DEFS[5].rows.flatMap((reihe,y)=>[...reihe].flatMap((t,x)=>t==='E'?[[x,y]]:[]));
+
 const spiegelBilder=new Map();
 function spiegelFigur(p,M,r,anim,k){
   const v=anim?.spiegelVon||p.bild;
   const x=Math.round((v[0]+(p.bild[0]-v[0])*k)*TILE),y=Math.round((v[1]+(p.bild[1]-v[1])*k)*TILE);
-  const richtung=r==='e'?'s':r==='s'?'e':r;
+  const richtung=r==='v'?'r':r==='r'?'v':r;
   const schritt=anim?.spiegelVon&&k<.62?1+welt.schritt:0;
   const bild=WELT.held[state.figur==='maedchen'?'m':'j'][richtung][schritt];
   if(!spiegelBilder.has(bild)){
@@ -223,6 +256,7 @@ function weltNamen(id,area){
 }
 // Alles aus diesem Gebiet und der Anfang des nächsten, damit beim Betreten nichts mehr lädt
 function weltVorladen(area){
+  if(istHallenprobe){weltNamen('halle'+area,area).forEach(weltLade);return;}
   const L=[];
   for(const a of [area,area+1]){
     if(a>7)continue;
@@ -318,7 +352,6 @@ function weltBaue(id,o){
     if(!k)k=welt.phasen[f]=document.createElement('canvas');
     if(k.width!==WELT_B||k.height!==h){k.width=WELT_B;k.height=h;}
     const z=k.getContext('2d');z.imageSmoothingEnabled=false;z.drawImage(weltBild['boden_'+id],0,0);
-    if(id==='halle5')spiegelBoden(z);
     for(const p of welt.leute)if(p.b)weltStempel(z,WELT.schatten,p.x*TILE+3,(p.y+1)*TILE-6);
     for(const q of S)weltStempel(z,q[0],q[1],q[2],0,weltAtmet(q,f),q[5]);
     for(const p of alt){z.globalAlpha=p.weg?.42:1;paintHuman(z,p.pal,p.x*TILE-1,p.y*TILE-1,2);z.globalAlpha=1;}   // noch ohne Bild
@@ -347,18 +380,24 @@ function weltMalen(ppx,ppy){
   if(welt.key!==key){welt.key=key;weltBaue(id,o);}
   const g=wctx,t=wfx.t,phase=weltRuhig.matches?0:Math.floor(t/.85)%4,ganz=welt.phasen[phase],steht=welt.steht;
   const klemm=(v,m)=>Math.max(0,Math.min(m,v)),hx=Math.round(ppx*TILE),hy=Math.round(ppy*TILE);
-  // Beide Hälften und alle Pegel gleichzeitig im Blick, auch auf schmalen Geräten.
-  const fokus=id==='halle5'?WELT_B/2:id==='halle2'?WELT_B/2+Math.min(0,hx-5*TILE)+Math.max(0,hx-16*TILE):hx+TILE/2;
-  const cx=klemm(fokus-WELT_N/2,ganz.width-WELT_N);
-  const cy=id==='halle5'?Math.round((ganz.height-WELT_N)/2):klemm(hy-(WELT_N-TILE)/2,ganz.height-WELT_N);
+  const schau=(id==='halle2'||id==='halle5')&&state.arenaPuzzle?.ueberblick>t;
+  const normalX=klemm(hx-(WELT_N-TILE)/2,ganz.width-WELT_N);
+  const normalY=id==='halle5'?Math.round((ganz.height-WELT_N)/2):klemm(hy-(WELT_N-TILE)/2,ganz.height-WELT_N);
+  const cx=schau?0:normalX,cy=schau?Math.floor((ganz.height-WELT_B)/2):normalY;
+  if(id==='halle2'&&state.arenaPuzzle)state.arenaPuzzle.kamera=[normalX,normalY,WELT_N];
+  if(schau){
+    g.save();g.fillStyle='#24203a';g.fillRect(0,0,WELT_N,WELT_N);
+    g.scale(WELT_N/WELT_B,WELT_N/WELT_B);
+  }
+  const ausschnitt=schau?WELT_B:WELT_N;
   const mal=(i,x,y,weg,tief,blass)=>weltStempel(g,i,x,y,weg,tief,blass),alles=()=>{for(const q of steht)mal(q[0],q[1]-cx,q[2]-cy,0,weltAtmet(q,phase),q[5]);};
   g.imageSmoothingEnabled=false;
   g.drawImage(ganz,-cx,-cy);
   if(o.wellen)weltWellen(o.wellen,cx,cy);
   const geloest=weltGeloest(),raetsel=state.loc==='arena'&&!geloest?state.arenaPuzzle:null,rows=locRows();
   const zeit=weltRuhig.matches?0:t;
-  if(id==='halle2')wasserMalen(raetsel,geloest||arenaGateOpen,cx,cy,zeit);
-  if(id==='halle5')irrlichter(raetsel,cx,cy,zeit);
+  if(id==='halle2')wasserMalen(raetsel,cx,cy,zeit,schau);
+  if(id==='halle5')irrlichter(state.arenaPuzzle,cx,cy,zeit);
   if(o.wind&&!geloest){                                       // Pfeile im Windkanal laufen
     const f=Math.floor(t*9)%6;
     for(let y=cy/TILE|0;y<=(cy+WELT_N)/TILE&&y<rows.length;y++)for(let x=cx/TILE|0;x<=(cx+WELT_N)/TILE&&x<22;x++){const w=WELT.wind[rows[y][x]];if(w)mal(w[f],x*TILE-cx,y*TILE-cy);}
@@ -415,7 +454,8 @@ function weltMalen(ppx,ppy){
   const feld=(x,y)=>(rows[y]||'')[x]||'T',f=state.facing||[0,1],r=f[1]>0?'v':f[1]<0?'r':f[0]<0?'s':'e',rutscht=anim&&anim.von&&'I^v<>'.includes(feld(...anim.von))&&!geloest;
   const zx=anim&&k<.5?anim.von[0]:state.px,zy=anim&&k<.5?anim.von[1]:state.py,hoch=feld(zx,zy)===','&&feld(state.px,state.py)===',';
   const held=WELT.held[state.figur==='maedchen'?'m':'j'][r][anim&&!rutscht&&k<.62?1+welt.schritt:0],fuss=hy+TILE;
-  if(raetsel?.kind==='spiegel')spiegelFigur(raetsel,M,r,anim,k);
+  if(id==='halle2')deckRaeder(raetsel,M);
+  if(id==='halle5'&&spiegelSichtbar())spiegelFigur(state.arenaPuzzle,M,r,anim,k);
   if(!hoch)mal(WELT.schatten,hx+3-cx,fuss-6-cy);
   M.push([fuss-(hoch?-3:.4),held[0],hx-3+held[1],fuss-31+held[2],hoch?5:0]);
   if(hoch)WELT.gras[state.area].forEach((b,i)=>M.push([fuss+4+i*.01,b[0],hx+b[1],fuss+b[2]]));
@@ -423,7 +463,7 @@ function weltMalen(ppx,ppy){
   const B=WELT.bilder;
   for(const [u,i,x,y,weg=0,deck=1] of M){                     // Bewegtes zeichnen und darüber noch einmal, was weiter vorn steht
     const eigen=typeof i!=='number',w=eigen?i.width:B[i*5+2],h=eigen?i.height:B[i*5+3]-weg;
-    if(x+w<cx||x>cx+WELT_N||y+h<cy||y>cy+WELT_N)continue;
+    if(x+w<cx||x>cx+ausschnitt||y+h<cy||y>cy+ausschnitt)continue;
     if(deck<1)g.globalAlpha=deck;
     if(eigen)g.drawImage(i,x-cx,y-cy);else mal(i,x-cx,y-cy,weg);
     g.globalAlpha=1;
@@ -453,7 +493,9 @@ function weltMalen(ppx,ppy){
     p.z.forEach((a,i)=>mal(WELT.zeichen[a],p.x*TILE+5+i*14-(n-1)*7-cx,(p.y+1)*TILE-h-11-cy+(Math.sin(t*3+p.x)>0?1:0)));
   }
   if(raetsel?.kind==='spiegel'||raetsel?.kind==='schleuse')zielMarke(cx,cy,zeit);
-  if(id==='halle5'&&cy+WELT_N<366){
+  if(schau)g.restore();
+  else if(id==='halle2')randHinweise(raetsel,cx,cy);
+  if(!schau&&id==='halle5'&&cy+WELT_N<366){
     // Der Türpfeil im Boden liegt auf kleinen Bildschirmen knapp unter dem Ausschnitt.
     for(let i=0;i<5;i++){
       g.fillStyle='#ffedab';
@@ -572,7 +614,7 @@ const WELT_LUFT={
 document.addEventListener('visibilitychange',()=>{welt.key='';});   // iOS verwirft im Hintergrund manchmal Bildflächen
 
 // ---- Kampfhintergründe: ein Bild je Gegend und Halle, für Doppelkämpfe eins mit vier Standplätzen ----
-const WELT_KAMPF=/*KAMPF*/[];
+const WELT_KAMPF=["gebiet0", "gebiet1", "gebiet2", "gebiet3", "gebiet4", "gebiet5", "gebiet6", "gebiet7", "halle0", "halle1", "halle2", "halle3", "halle4", "halle5", "halle6", "halle7", "meisterstadt_archiv", "mooshain_hoehle", "pfad_der_krone"];
 function kampfBild(doppel){
   const ort=weltOrt();
   return 'kampf_'+(WELT_KAMPF.includes(ort)?ort:'gebiet'+state.area)+(doppel?'_2':'');

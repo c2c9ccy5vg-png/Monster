@@ -38,16 +38,20 @@ NODE_PATH=$(npm root -g) node orte.js                            # 37 Orte in vi
 ```
 Weitere: `hallen` (Rutschregeln, Erreichbarkeit), `reise` (einmal durch die Welt), `zufall`, `kaempfe` (alle Trainer), `netz` (fehlende Bilder), `raster` (gleich große Pixel), `anfang` (neues Spiel per Tipp), `umstieg` (in der vorigen Fassung speichern, in der neuen weiterspielen, mit den echten Dateien). `staende` und `start_alt` brauchen eine Testkopie der vorherigen Fassung, der Pfad steht in `start_alt.js`. Alle Prüfungen laufen in WebKit am Rechner und ersetzen keinen Test auf dem iPhone.
 
-## Küstenhalle und Moorhalle
+## Küstenhalle und Moorhalle ab 30.12.2026
 
-Seit dem 28.12.2026 nutzen beide Hallen die Böden aus `welt/1` mit beweglichen Elementen im Spiel. `hallenKulissen()` ersetzt die alten Flutrinnen und Wandpositionen. Die Blöcke 978 bis 981 sind die vier Spiegel im Atlas. Bei einem neuen Atlas diese Nummern, die Karten in `ARENA_DEFS` und die zwei Prüfsummen gemeinsam kontrollieren. Die Version in `einbau/weltgrafik.js` und der entsprechende Abschnitt in `index.html` müssen übereinstimmen.
+Die schwere Fassung nutzt die Grundrisse vom 28. Dezember. Die Reise startet über die normale Adresse. Mit `?hallenprobe` öffnet dieselbe Datei direkt die beiden Rätsel. In dieser Probe zählt jede Begegnung als Sieg. Sie speichert pro Halle unter eigenen Schlüsseln im Browser. Bei gesperrtem Speicher bleiben beide Stände bis zum Schließen der Seite im Arbeitsspeicher.
 
-- In der Küstenhalle überträgt jedes Rad eine Stufe im Uhrzeigersinn. Der Steg bleibt nach der Lösung offen. Ein alter Spielstand am anderen Ufer behält den Zugang.
-- In der Moorhalle folgt das Bild nur ausgeführten Schritten. Waagerechte Schritte sind gespiegelt. Die drei Durchgänge links erkennt man an den Irrlichtern. Für die Gegner rechts das Bild neben die Person führen und mit Häkchen oder Enter bestätigen. Nach Nebulas Niederlage ist die Trennung aufgehoben.
-- Tipp oder Taste T erklärt erst die Regel. Schritt errechnet danach einen Zug ab der aktuellen Position. Die Suche läuft nur beim Anfordern des Hinweises.
-- Spielstandformat 7 bleibt gültig. `spielerName`, `puzzle.stand` und `puzzle.bild` sind optional. In der alten, noch offenen Moorhalle beginnt das neue Rätsel am Eingang. Siege bleiben erhalten.
+- **Küste** hat elf Kammern und sechs Räder. Gegen das Rad laufen oder davor bestätigen. Wasser fließt nur von einer vollen Kammer in eine leere. Die Symbole am Rand kennzeichnen entfernte Kammern. Wenn die Wirkung außerhalb des Bildes liegt, zeigt die Kamera kurz die ganze Halle. Die erste Bewegung beendet den Überblick. Sobald Sören erreicht ist, bleiben alle Kammern leer.
+- **Moor** hat einen waagerechten Spiegel in Zeile 8. Nur ein möglicher Schritt der Spielfigur bewegt das Bild. Vier Wände auf der unteren Seite sind begehbar. Vier andere bleiben für die Spielfigur auch nach Gral gesperrt und lassen nur das Bild durch. Hinter dem Glas blockieren besiegte Gegner das Bild weiterhin. Auf der unteren Seite bleiben Rückkämpfe mit Sil, Ora und Gral über das Bild möglich.
+- **Tipp** oder **T** erklärt erst die Regel. Mit **Schritt** wird auf Anforderung der nächste Zug vom aktuellen Stand aus berechnet.
+- **Speichern** verwendet weiter Format 7. Das Feld `puzzle.plan` unterscheidet den neuen Grundriss von einem älteren Rätsel mit gleichem Namen. Beim Umstieg in einer der beiden Hallen beginnt die Figur am Eingang. Siege und ein früher erreichter Küstensteg bleiben erhalten. Zum neuen Stand gehören `voll` oder `bild` und `revealed`.
 
-Die Prüfung `hallen.js` untersucht die Wege aller acht Hallen vor und nach dem Sieg. Hinzu kommen alle 85 Wasserverteilungen, die erreichbaren Paare aus Figur und Bild, Wege nach Umwegen und die Tippfolge bis zu beiden Meistern. Bei der Tippfolge werden Kampfergebnisse simuliert und zwischendurch Codes geladen. `anfang.js` prüft auch die Namenswahl, das Umbenennen und ältere Spielstände ohne Namen.
+### Bilder und Prüfungen
+
+In `malen/hallen` liegen die beiden PNG-Vorlagen und die zugehörigen Sollkarten. `spielpaket.py` übernimmt sie beim Erzeugen der Weltgrafik und bestimmt die Verweise auf Steuerstand, Truhe und Fässer aus dem neu gepackten Atlas. Nur zum Neuzeichnen der Vorlagen ist `node werkstatt/malen/hallen/zeichnen.cjs` mit `@napi-rs/canvas` nötig. Das Skript nutzt Texturen und Planken aus `welt/1`. Vor dem Entfernen dieses Ordners die ursprünglichen zwei Böden und `blatt_2.png` als Vorlage aufbewahren. Einen anderen Quellordner kann man als Argument übergeben. Neue Karten in der Spielwelt und den Sollkarten gemeinsam pflegen. Die Prüfung der Karten vor dem Zeichnen bleibt aktiv.
+
+`pruefen/hallen.js` untersucht die Wege in allen acht Hallen und prüft das geladene Bild. An der Küste sind 71 Stellungen aus Wasserstand und begehbarem Teil des Decks erreichbar. Das Optimum für die ganze Folge sind 13 Drehungen. Wer sich zum jeweils nächsten Gegner führen lässt, braucht 15. Die drei Wege in den Spiegelräumen erfordern mindestens 14, 26 und 38 Eingaben. Der Test läuft die Tippfolge mit simulierten Kampfergebnissen, lädt zwischendurch Codes und startet nach dem Sieg drei Rückkämpfe.
 
 ## Kampf, Waldhalle und Kraterhalle
 

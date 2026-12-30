@@ -211,6 +211,30 @@ for n_,name in enumerate(BLATT):
         if q==n_: A[p[1]:p[1]+b.shape[0],p[0]:p[0]+b.shape[1]]=b
     Image.fromarray(A).save(f'{Z}/{name}.png',optimize=True)
 D['dinglich']=sorted(DINGLICH); D['blaetter']=BLATT; D['bilder']=[c for (q,b),(x,y) in zip(BL,pos) for c in (x,y,b.shape[1],b.shape[0],q)]; del D['gebiete']
+# Die Originale liefern weiterhin die Motive des Atlas. Für die neuen Räume
+# gelten die festen Pixelvorlagen und ihre eigenen, unabhängig geprüften Karten.
+def schwere_hallen():
+    import shutil
+    from pathlib import Path
+    basis = Path(__file__).resolve().parent / 'hallen'
+    karten = json.loads((basis / 'karten.json').read_text(encoding='utf-8'))
+    motive = D['orte']['halle2']['dinge'][::4]
+    # Wand, Steuerstand, Fässer, Truhe. Den beim Packen ermittelten Index nutzen.
+    if len(motive) != 4 or [D['bilder'][5*i+2:5*i+4] for i in motive[1:]] != [[42,46],[24,23],[30,22]]:
+        raise ValueError('Steuerstand, Fässer oder Truhe im Küstenatlas prüfen')
+    _, rad, fass, truhe = motive
+    for name in ('halle2', 'halle5'):
+        rows = karten[name]
+        quelle = basis / ('boden_' + name + '.png')
+        with Image.open(quelle) as vorlage:
+            if vorlage.size != (22*T, len(rows)*T) or not all(len(row)==22 for row in rows):
+                raise ValueError('Karte und Bildgröße prüfen: ' + name)
+        shutil.copyfile(quelle, Path(Z) / quelle.name)
+        KARTEN[name] = rows
+        D['orte'][name] = dict(h=len(rows), dinge=[])
+    D['orte']['halle2']['dinge'] = [rad,221,-2,42, truhe,425,20,43, fass,32,331,351, fass,428,331,351]
+
+schwere_hallen()
 json.dump(D,open(f'{AN}/welt.json','w',encoding='utf-8'),ensure_ascii=False,separators=(',',':')); json.dump(KARTEN,open(f'{AN}/karten.json','w',encoding='utf-8'),ensure_ascii=False,indent=0)
 import kampf,kampf_innen; kampf.alle(Z)
 G={f:os.path.getsize(f'{Z}/{f}') for f in sorted(os.listdir(Z)) if f.endswith('.png')}; print(len(D['orte']),'Orte,',len(BL),'Bilder,',sum(len(l) for l in D['leute'].values()),'Leute mit Bild'); print('Bilder',sum(G.values())//1024,'KB in',len(G),'Dateien, davon Boden',summe//1024,'KB, Angaben',os.path.getsize(f'{AN}/welt.json')//1024,'KB')
