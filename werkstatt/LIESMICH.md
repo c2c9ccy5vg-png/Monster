@@ -107,3 +107,22 @@ Im Profil stehen Anführer, Doppelpartner, Tragitem und Box vor der langen Liste
 ### Prüfungen
 
 `pruefeMenue` in `pruefen/kampf-und-wald.js` bedient die gerenderten Tasten und prüft unter anderem die Zurück-Wege, den Beutel, den Spielcode-Dialog, Doppelkampf und Teamwechsel-Auswahl. Das Startskript ruft sie je Fenstergröße in einer frischen Testseite auf. Die lokale Prüfung lief mit Qt WebEngine in neun Fenstergrößen von 320 × 568 bis 1024 × 768, darunter drei Querformate für Smartphones. Das Speicherformat ist unverändert. Zusätzlich wurden 17 ältere Spielstände und neun automatisierte Reisen mit zusammen 2.396 Kämpfen geprüft. Alle neun Reisen erreichten die Meisterschaft, vier Kronensplitter und Hera. Die Simulationen überspringen Wartezeiten. Die Geräteprüfung auf iOS und Android steht aus.
+
+## Feste Trainerteams und Kombinationen vom 30.12.2026
+
+Die 140 Attacken umfassen 22 neue Züge. In den Lernlisten der 27 regulären Familien und von Nebelwisp stehen 110 zusätzliche Einträge. Neue Stufen gelten auch beim Lehrer. Gespeicherte Attacken und AP werden beim Einlesen beibehalten. Beim Ergänzen von Lernlisten die Reihenfolge nach Level einhalten.
+
+Eine passende Folgeattacke erhält einmalig zehn Punkte zusätzliche Stärke. Der Typenfaktor gilt weiterhin. Der Zustand beim Treffer zählt, auch wenn ihn der Partner in derselben Runde ausgelöst hat. Die Zielanzeige markiert den aktiven Bonus mit `+10`.
+
+| Bedingung am Ziel | Vorbereitung | Folgeattacke |
+|---|---|---|
+| Gesenkte Initiative oder Lähmung | Gezeitenzug | Sogbrecher |
+| Gesenkter Angriff | Rankennetz | Moosgriff |
+| Gesenkte Verteidigung | Leitfunke | Nietenhieb |
+| Statusproblem | Moorlicht | Nachhall |
+
+In `TRAINERPLAENE` steht zuerst die Reserve für das nächste Treffen. Danach folgen die regulären Plätze mit Familie, Level und bevorzugten Attacken. `trainerPlatz` füllt freie Plätze aus der Lernliste. Kai richtet seinen Starter weiter nach dem Spieler. Die 22 Plätze der Liga sind mit verschiedenen Familien besetzt. Die zwei letzten Gegner von Vera behalten Level 62.
+
+Bei einer Revanche bekommt ein kleines Team einen Partner hinzu. Bei drei oder mehr Mitgliedern ersetzt die Reserve den vorletzten Platz. Der Fortschritt in den Hallen bestimmt die Level bis zur aktuellen Grenze. Für die Hallenmeister, Bor und die Liga werden optionale Rückkämpfe nach dem Titel möglich. Der Dialog nennt Größe und Höchstlevel vor der Bestätigung. Storybegegnungen, einmalige Belohnungen und die Aufzeichnung des Meisterteams bleiben davon getrennt.
+
+`pruefen/trainerteams.js` testet die Aufstellungen mit allen Startern, legale Attacken, Rückkämpfe, Immunitäten und Kombis. Zusätzlich wurden neun komplette Reisen mit typgerechter Wahl des nächsten Partners nach einem Ausfall simuliert. Alle erreichten den Titel und besiegten Hera. Mit einfacher Wechselstrategie schafften es in der letzten Vergleichsserie sechs von neun innerhalb der Versuchsgrenzen. Die Simulation misst keine menschliche Spielschwierigkeit.

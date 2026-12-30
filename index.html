@@ -750,7 +750,16 @@ const STATUS={
   frost:{name:'Frost',icon:'❄️',color:'#5fb8c9'}
 };
 
-// Beschreibungstext einer Attacke
+// Wird für jedes Ziel im Moment des Treffers ausgewertet, auch nach dem Zug des Partners.
+const KOMBI={
+  langsam:{text:'bei gesenkter Initiative oder Lähmung',aktiv:z=>z.stSpd<0||z.status==='laehmung'},
+  matt:{text:'bei gesenktem Angriff',aktiv:z=>z.stAtk<0},
+  offen:{text:'bei gesenkter Verteidigung',aktiv:z=>z.stDef<0},
+  status:{text:'bei einem Statusproblem',aktiv:z=>!!z.status}
+};
+const KOMBI_BONUS=10;
+function kombiAktiv(m,z){return !!m.kombi&&KOMBI[m.kombi].aktiv(z)&&!wirkungslos(m,z);}
+
 // Attackenpunkte: starke Attacken sind seltener einsetzbar
 function moveAP(m){
   if(m.apOverride!=null)return m.apOverride;
@@ -783,6 +792,8 @@ function moveDesc(m){
   else{
     p.push(m.power>=24?'Sehr starker Angriff':m.power>=18?'Starker Angriff':
            m.power>=14?'Solider Angriff':'Schwacher, verlässlicher Angriff');
+    if(m.hitsAll)p.push('trifft im Doppel beide Gegner');
+    if(m.kombi)p.push('+'+KOMBI_BONUS+' Stärke '+KOMBI[m.kombi].text+' beim Ziel');
     if(m.sicher)p.push('trifft auch Geist und verfehlt nie');
     if(m.drain)p.push('heilt um '+Math.round(m.drain*100)+'% des Schadens');
     if(m.status)p.push('verursacht '+STATUS[m.status].name+' ('+Math.round(m.chance*100)+'%)');
@@ -874,6 +885,29 @@ const MOVES={
   frosthauch:M('Frosthauch','Eis',12,{status:'frost',chance:.3}),
   eiswind:M('Eiswind','Eis',11,{debuff:'spd',stages:2}),
   // Gift
+  // Manöver, die den nächsten Treffer vorbereiten oder den Zustand des Ziels ausnutzen.
+  glutregen:M('Glutregen','Feuer',15,{hitsAll:true,apOverride:10}),
+  brandmal:M('Brandmal','Feuer',18,{kombi:'status',apOverride:10}),
+  gezeitenzug:M('Gezeitenzug','Wasser',12,{hitsAll:true,debuff:'spd',stages:1,apOverride:10}),
+  sogbrecher:M('Sogbrecher','Wasser',19,{kombi:'langsam',apOverride:10}),
+  rankennetz:M('Rankennetz','Pflanze',13,{hitsAll:true,debuff:'atk',stages:1,apOverride:8}),
+  moosgriff:M('Moosgriff','Pflanze',17,{kombi:'matt',drain:.25,apOverride:10}),
+  leitfunke:M('Leitfunke','Elektro',14,{debuff:'def',stages:1}),
+  blitzfang:M('Blitzfang','Elektro',19,{kombi:'langsam',apOverride:10}),
+  bruchkante:M('Bruchkante','Stein',15,{debuff:'def',stages:1}),
+  schuttstrom:M('Schuttstrom','Stein',18,{kombi:'offen',apOverride:10}),
+  moorlicht:{name:'Moorlicht',type:'Geist',power:0,kind:'status',status:'brand',chance:.8},
+  nachhall:M('Nachhall','Geist',19,{kombi:'status',apOverride:10}),
+  reifschleier:M('Reifschleier','Eis',15,{debuff:'atk',stages:1}),
+  klirrbiss:M('Klirrbiss','Eis',18,{kombi:'langsam',apOverride:10}),
+  laugenbiss:M('Laugenbiss','Gift',15,{debuff:'def',stages:1}),
+  fieberstich:M('Fieberstich','Gift',19,{kombi:'status',apOverride:10}),
+  fintenstoss:M('Fintenstoß','Kampf',18,{kombi:'offen',apOverride:10}),
+  windschere:M('Windschere','Flug',15,{hitsAll:true,apOverride:10}),
+  sturzpfeil:M('Sturzpfeil','Flug',19,{kombi:'langsam',apOverride:10}),
+  schuppenriss:M('Schuppenriss','Drache',16,{debuff:'def',stages:1,apOverride:10}),
+  nietenhieb:M('Nietenhieb','Metall',19,{kombi:'offen',apOverride:10}),
+  rudelbiss:M('Rudelbiss','Normal',19,{kombi:'matt',apOverride:10}),
   // --- Signaturattacken der Legendären ---
   weltenwurzel:M('Weltenwurzel','Pflanze',24,{drain:.35,acc:85,apOverride:5}),
   sturmzorn:M('Sturmzorn','Elektro',25,{status:'laehmung',chance:.3,acc:85,apOverride:5}),
@@ -1519,33 +1553,33 @@ ABBILDER.forEach(id=>{FAMILY_OF[id]=id;});
 const STARTERS=['flamko','aquappi','blattli'];
 
 const LEARNSETS={
-  flamko:[[1,'rempler'],[1,'flammenwurf'],[6,'glutstoss'],[10,'krallenhieb'],[14,'glutwelle'],[18,'kampfschrei'],[22,'steinwurf'],[26,'kraftschlag'],[32,'infernoklinge'],[38,'hitzeschild'],[44,'wuchtstoss'],[56,'vulkanherz'],[4,'schockwelle']],
-  aquappi:[[1,'rempler'],[1,'wasserstrahl'],[6,'nebelstoss'],[10,'krallenhieb'],[14,'wasserwoge'],[18,'aquaheilung'],[22,'blitzschlag'],[26,'kraftschlag'],[32,'sturmflut'],[38,'schild'],[44,'wuchtstoss'],[56,'flutkrone'],[4,'schockwelle']],
-  blattli:[[1,'rempler'],[1,'blattschuss'],[6,'blattsauger'],[10,'krallenhieb'],[14,'blattklinge'],[18,'sporennebel'],[22,'gifthieb'],[26,'kraftschlag'],[32,'urwaldzorn'],[38,'erholung'],[44,'wuchtstoss'],[56,'wurzelgericht'],[4,'schockwelle']],
-  zappzap:[[1,'rempler'],[1,'blitzschlag'],[6,'funkenflug'],[10,'krallenhieb'],[14,'donnerschlag'],[18,'donnerwelle'],[22,'eiswind'],[26,'kraftschlag'],[32,'gewittersturm'],[38,'kampfschrei'],[44,'wuchtstoss'],[56,'blitzkaskade'],[4,'schockwelle'],[10,'kettenblitz']],
-  brockel:[[1,'rempler'],[1,'steinwurf'],[6,'steinstaub'],[10,'krallenhieb'],[14,'felslawine'],[18,'panzerung'],[22,'flammenwurf'],[26,'kraftschlag'],[32,'bergsturz'],[38,'einschuechtern'],[44,'wuchtstoss'],[56,'erdbeben'],[4,'schockwelle'],[10,'geroellhagel']],
-  spuki:[[1,'rempler'],[1,'spukschlag'],[6,'schattenzehr'],[10,'krallenhieb'],[14,'schattenkralle'],[18,'fluch'],[22,'gifthieb'],[26,'kraftschlag'],[32,'seelenriss'],[38,'giftwolke'],[44,'wuchtstoss'],[56,'seelenschrei'],[4,'schockwelle']],
-  frosti:[[1,'rempler'],[1,'frostbiss'],[6,'frosthauch'],[10,'krallenhieb'],[14,'eissturm'],[18,'eiswind'],[22,'wasserstrahl'],[26,'kraftschlag'],[32,'gletscherbruch'],[38,'schild'],[44,'wuchtstoss'],[56,'frostkrone'],[4,'schockwelle'],[10,'frostexplosion']],
-  giftling:[[1,'rempler'],[1,'giftstachel'],[6,'gifthieb'],[10,'krallenhieb'],[14,'saeurewelle'],[18,'giftwolke'],[22,'schattenzehr'],[26,'kraftschlag'],[32,'toxinflut'],[38,'einschuechtern'],[44,'wuchtstoss'],[56,'giftkrone'],[4,'schockwelle'],[10,'giftnebel']],
-  flatterix:[[1,'rempler'],[1,'windstoss'],[6,'einschuechtern'],[10,'luftwirbel'],[14,'sturmflug'],[18,'kampfschrei'],[22,'krallenhieb'],[26,'kraftschlag'],[32,'orkanschlag'],[38,'eiswind'],[44,'wuchtstoss'],[56,'himmelssturz'],[4,'schockwelle']],
-  draklin:[[1,'rempler'],[1,'drachenklaue'],[6,'krallenhieb'],[10,'einschuechtern'],[16,'drachenstoss'],[20,'flammenwurf'],[24,'drachentanz'],[28,'kraftschlag'],[34,'drachensturm'],[40,'glutwelle'],[46,'wuchtstoss'],[56,'urzeitatem'],[4,'schockwelle']],
-  erzling:[[1,'rempler'],[1,'metallklaue'],[6,'steinstaub'],[10,'krallenhieb'],[15,'stahlschlag'],[19,'stahlpanzer'],[23,'steinwurf'],[28,'kraftschlag'],[33,'erzsturm'],[39,'felslawine'],[45,'wuchtstoss'],[56,'titanschlag'],[4,'schockwelle']],
-  faustli:[[1,'rempler'],[1,'fausthieb'],[6,'konter'],[10,'krallenhieb'],[14,'wirbelschlag'],[18,'ausholer'],[22,'steinwurf'],[26,'kraftschlag'],[32,'titanenfaust'],[38,'panzerung'],[44,'wuchtstoss'],[56,'finalfaust'],[4,'schockwelle']],
-  zwitscherling:[[1,'rempler'],[1,'windstoss'],[8,'luftwirbel'],[14,'krallenhieb'],[20,'sturmflug'],[28,'orkanschlag'],[36,'sturmschwinge'],[56,'sturmkrone'],[4,'schockwelle']],
-  dornkeim:[[1,'gifthieb'],[1,'blattschuss'],[6,'giftstachel'],[12,'blattklinge'],[18,'saeurewelle'],[26,'urwaldzorn'],[32,'toxinflut'],[40,'rankengriff'],[56,'dornengericht'],[4,'schockwelle'],[10,'giftnebel']],
-  kieselknirps:[[1,'fausthieb'],[1,'steinwurf'],[6,'wirbelschlag'],[12,'felslawine'],[18,'konter'],[26,'titanenfaust'],[32,'bergsturz'],[40,'urfaust'],[56,'gipfelsturz'],[4,'schockwelle'],[10,'geroellhagel']],
-  schaltling:[[1,'metallklaue'],[1,'blitzschlag'],[6,'funkenflug'],[12,'stahlschlag'],[18,'donnerschlag'],[26,'erzsturm'],[32,'donnerlanze'],[40,'stahlkern'],[56,'ueberlastung'],[4,'schockwelle'],[10,'kettenblitz']],
-  firnling:[[1,'frostbiss'],[1,'drachenklaue'],[6,'frosthauch'],[12,'eissturm'],[18,'drachenstoss'],[26,'frostnova'],[32,'drachensturm'],[56,'ewigerfrost'],[4,'schockwelle'],[10,'frostexplosion']],
-  lichthirsch:[[1,'rempler'],[1,'schild'],[6,'krallenhieb'],[12,'kampfschrei'],[18,'einschuechtern'],[24,'kraftschlag'],[32,'erholung'],[40,'urgewalt'],[56,'morgenlicht'],[4,'schockwelle']],
-  nesselqualle:[[1,'wasserstrahl'],[1,'gifthieb'],[6,'nebelstoss'],[12,'giftstachel'],[18,'wasserwoge'],[26,'giftflut'],[34,'flutwelle'],[56,'todesstroemung'],[4,'schockwelle']],
-  grimling:[[1,'rempler'],[1,'fausthieb'],[8,'krallenhieb'],[14,'ausholer'],[20,'wirbelschlag'],[28,'kraftschlag'],[4,'schockwelle'],[56,'alphabiss']],
-  schlingling:[[1,'gifthieb'],[1,'rempler'],[8,'giftstachel'],[14,'saeurewelle'],[22,'toxinflut'],[4,'schockwelle'],[56,'urgifthauch']],
-  wuestling:[[1,'rempler'],[1,'steinwurf'],[8,'krallenhieb'],[14,'felslawine'],[22,'bergsturz'],[4,'schockwelle'],[10,'geroellhagel'],[56,'wuestensturm']],
-  rotfell:[[1,'rempler'],[1,'spukschlag'],[8,'krallenhieb'],[14,'schattenkralle'],[22,'seelenriss'],[4,'schockwelle'],[56,'neunschweifzorn']],
-  giftschlinge:[[1,'gifthieb'],[1,'drachenklaue'],[8,'saeurewelle'],[14,'drachenstoss'],[22,'toxinflut'],[4,'schockwelle'],[56,'hydragift']],
-  dreiwart:[[1,'spukschlag'],[1,'fausthieb'],[8,'schattenkralle'],[14,'konter'],[20,'wirbelschlag'],[28,'seelenriss'],[4,'schockwelle'],[56,'dreifachschlag']],
-  wolkenross:[[1,'rempler'],[1,'windstoss'],[8,'krallenhieb'],[14,'luftwirbel'],[22,'orkanschlag'],[4,'schockwelle'],[56,'sternengalopp']],
-  nebelwisp:[[1,'spukschlag'],[1,'nebelstoss'],[6,'schattenzehr'],[14,'schattenkralle'],[18,'fluch'],[32,'seelenriss'],[56,'seelenschrei']],
+  flamko:[[1,'rempler'],[1,'flammenwurf'],[4,'schockwelle'],[6,'glutstoss'],[10,'krallenhieb'],[14,'glutwelle'],[16,'glutregen'],[18,'kampfschrei'],[22,'steinwurf'],[24,'brandmal'],[26,'kraftschlag'],[32,'infernoklinge'],[36,'bruchkante'],[38,'hitzeschild'],[44,'wuchtstoss'],[56,'vulkanherz']],
+  aquappi:[[1,'rempler'],[1,'wasserstrahl'],[4,'schockwelle'],[6,'nebelstoss'],[10,'krallenhieb'],[12,'gezeitenzug'],[14,'wasserwoge'],[18,'aquaheilung'],[20,'sogbrecher'],[22,'blitzschlag'],[26,'kraftschlag'],[32,'sturmflut'],[35,'klirrbiss'],[38,'schild'],[44,'wuchtstoss'],[56,'flutkrone']],
+  blattli:[[1,'rempler'],[1,'blattschuss'],[4,'schockwelle'],[6,'blattsauger'],[10,'krallenhieb'],[12,'rankennetz'],[14,'blattklinge'],[18,'sporennebel'],[20,'moosgriff'],[22,'gifthieb'],[26,'kraftschlag'],[32,'urwaldzorn'],[36,'fieberstich'],[38,'erholung'],[44,'wuchtstoss'],[56,'wurzelgericht']],
+  zappzap:[[1,'rempler'],[1,'blitzschlag'],[4,'schockwelle'],[6,'funkenflug'],[10,'krallenhieb'],[10,'kettenblitz'],[12,'leitfunke'],[14,'donnerschlag'],[18,'donnerwelle'],[20,'blitzfang'],[22,'eiswind'],[26,'kraftschlag'],[32,'gewittersturm'],[36,'nietenhieb'],[38,'kampfschrei'],[44,'wuchtstoss'],[56,'blitzkaskade']],
+  brockel:[[1,'rempler'],[1,'steinwurf'],[4,'schockwelle'],[6,'steinstaub'],[10,'krallenhieb'],[10,'geroellhagel'],[14,'felslawine'],[16,'bruchkante'],[18,'panzerung'],[22,'flammenwurf'],[24,'schuttstrom'],[26,'kraftschlag'],[32,'bergsturz'],[36,'nietenhieb'],[38,'einschuechtern'],[44,'wuchtstoss'],[56,'erdbeben']],
+  spuki:[[1,'rempler'],[1,'spukschlag'],[4,'schockwelle'],[6,'schattenzehr'],[10,'krallenhieb'],[14,'schattenkralle'],[16,'moorlicht'],[18,'fluch'],[22,'gifthieb'],[24,'nachhall'],[26,'kraftschlag'],[32,'seelenriss'],[36,'reifschleier'],[38,'giftwolke'],[44,'wuchtstoss'],[56,'seelenschrei']],
+  frosti:[[1,'rempler'],[1,'frostbiss'],[4,'schockwelle'],[6,'frosthauch'],[10,'krallenhieb'],[10,'frostexplosion'],[14,'eissturm'],[16,'reifschleier'],[18,'eiswind'],[22,'wasserstrahl'],[24,'klirrbiss'],[26,'kraftschlag'],[32,'gletscherbruch'],[36,'sogbrecher'],[38,'schild'],[44,'wuchtstoss'],[56,'frostkrone']],
+  giftling:[[1,'rempler'],[1,'giftstachel'],[4,'schockwelle'],[6,'gifthieb'],[10,'krallenhieb'],[10,'giftnebel'],[14,'saeurewelle'],[16,'laugenbiss'],[18,'giftwolke'],[22,'schattenzehr'],[24,'fieberstich'],[26,'kraftschlag'],[32,'toxinflut'],[36,'nachhall'],[38,'einschuechtern'],[44,'wuchtstoss'],[56,'giftkrone']],
+  flatterix:[[1,'rempler'],[1,'windstoss'],[4,'schockwelle'],[6,'einschuechtern'],[10,'luftwirbel'],[12,'windschere'],[14,'sturmflug'],[18,'kampfschrei'],[20,'sturzpfeil'],[22,'krallenhieb'],[26,'kraftschlag'],[32,'orkanschlag'],[34,'rudelbiss'],[38,'eiswind'],[44,'wuchtstoss'],[56,'himmelssturz']],
+  draklin:[[1,'rempler'],[1,'drachenklaue'],[4,'schockwelle'],[6,'krallenhieb'],[10,'einschuechtern'],[16,'drachenstoss'],[18,'glutregen'],[20,'flammenwurf'],[24,'drachentanz'],[26,'schuppenriss'],[28,'kraftschlag'],[34,'drachensturm'],[38,'fintenstoss'],[40,'glutwelle'],[46,'wuchtstoss'],[56,'urzeitatem']],
+  erzling:[[1,'rempler'],[1,'metallklaue'],[4,'schockwelle'],[6,'steinstaub'],[10,'krallenhieb'],[15,'stahlschlag'],[16,'bruchkante'],[19,'stahlpanzer'],[23,'steinwurf'],[25,'nietenhieb'],[28,'kraftschlag'],[33,'erzsturm'],[36,'schuttstrom'],[39,'felslawine'],[45,'wuchtstoss'],[56,'titanschlag']],
+  faustli:[[1,'rempler'],[1,'fausthieb'],[4,'schockwelle'],[6,'konter'],[10,'krallenhieb'],[14,'wirbelschlag'],[16,'fintenstoss'],[18,'ausholer'],[22,'steinwurf'],[24,'bruchkante'],[26,'kraftschlag'],[32,'titanenfaust'],[36,'schuttstrom'],[38,'panzerung'],[44,'wuchtstoss'],[56,'finalfaust']],
+  zwitscherling:[[1,'rempler'],[1,'windstoss'],[4,'schockwelle'],[8,'luftwirbel'],[12,'windschere'],[14,'krallenhieb'],[18,'sturzpfeil'],[20,'sturmflug'],[26,'leitfunke'],[28,'orkanschlag'],[36,'sturmschwinge'],[44,'blitzfang'],[56,'sturmkrone']],
+  dornkeim:[[1,'gifthieb'],[1,'blattschuss'],[4,'schockwelle'],[6,'giftstachel'],[10,'giftnebel'],[12,'blattklinge'],[15,'rankennetz'],[18,'saeurewelle'],[22,'moosgriff'],[26,'urwaldzorn'],[32,'toxinflut'],[36,'fieberstich'],[40,'rankengriff'],[56,'dornengericht']],
+  kieselknirps:[[1,'fausthieb'],[1,'steinwurf'],[4,'schockwelle'],[6,'wirbelschlag'],[10,'geroellhagel'],[12,'felslawine'],[16,'bruchkante'],[18,'konter'],[22,'fintenstoss'],[26,'titanenfaust'],[32,'bergsturz'],[36,'schuttstrom'],[40,'urfaust'],[56,'gipfelsturz']],
+  schaltling:[[1,'metallklaue'],[1,'blitzschlag'],[4,'schockwelle'],[6,'funkenflug'],[10,'kettenblitz'],[12,'stahlschlag'],[15,'leitfunke'],[18,'donnerschlag'],[23,'nietenhieb'],[26,'erzsturm'],[32,'donnerlanze'],[36,'blitzfang'],[40,'stahlkern'],[56,'ueberlastung']],
+  firnling:[[1,'frostbiss'],[1,'drachenklaue'],[4,'schockwelle'],[6,'frosthauch'],[10,'frostexplosion'],[12,'eissturm'],[15,'eiswind'],[18,'drachenstoss'],[22,'klirrbiss'],[26,'frostnova'],[32,'drachensturm'],[36,'schuppenriss'],[44,'reifschleier'],[56,'ewigerfrost']],
+  lichthirsch:[[1,'rempler'],[1,'schild'],[4,'schockwelle'],[6,'krallenhieb'],[10,'blattschuss'],[12,'kampfschrei'],[18,'einschuechtern'],[20,'moosgriff'],[24,'kraftschlag'],[28,'rankennetz'],[32,'erholung'],[36,'rudelbiss'],[40,'urgewalt'],[56,'morgenlicht']],
+  nesselqualle:[[1,'wasserstrahl'],[1,'gifthieb'],[4,'schockwelle'],[6,'nebelstoss'],[12,'giftstachel'],[15,'gezeitenzug'],[18,'wasserwoge'],[22,'sogbrecher'],[26,'giftflut'],[30,'fieberstich'],[34,'flutwelle'],[42,'giftnebel'],[56,'todesstroemung']],
+  grimling:[[1,'rempler'],[1,'fausthieb'],[4,'schockwelle'],[8,'krallenhieb'],[12,'einschuechtern'],[14,'ausholer'],[18,'konter'],[20,'wirbelschlag'],[25,'fintenstoss'],[28,'kraftschlag'],[34,'rudelbiss'],[40,'titanenfaust'],[48,'bruchkante'],[56,'alphabiss']],
+  schlingling:[[1,'gifthieb'],[1,'rempler'],[4,'schockwelle'],[8,'giftstachel'],[12,'blattsauger'],[14,'saeurewelle'],[18,'laugenbiss'],[22,'toxinflut'],[28,'giftwolke'],[34,'fieberstich'],[42,'schattenzehr'],[48,'nachhall'],[56,'urgifthauch']],
+  wuestling:[[1,'rempler'],[1,'steinwurf'],[4,'schockwelle'],[8,'krallenhieb'],[10,'geroellhagel'],[14,'felslawine'],[18,'steinstaub'],[22,'bergsturz'],[26,'bruchkante'],[32,'schuttstrom'],[38,'rudelbiss'],[46,'flammenwurf'],[56,'wuestensturm']],
+  rotfell:[[1,'rempler'],[1,'spukschlag'],[4,'schockwelle'],[8,'krallenhieb'],[12,'glutstoss'],[14,'schattenkralle'],[18,'moorlicht'],[22,'seelenriss'],[28,'nachhall'],[34,'glutregen'],[40,'brandmal'],[48,'wuchtstoss'],[56,'neunschweifzorn']],
+  giftschlinge:[[1,'gifthieb'],[1,'drachenklaue'],[4,'schockwelle'],[8,'saeurewelle'],[12,'giftnebel'],[14,'drachenstoss'],[18,'laugenbiss'],[22,'toxinflut'],[28,'schuppenriss'],[34,'fieberstich'],[42,'drachensturm'],[48,'flammenwurf'],[56,'hydragift']],
+  dreiwart:[[1,'spukschlag'],[1,'fausthieb'],[4,'schockwelle'],[8,'schattenkralle'],[14,'konter'],[18,'fluch'],[20,'wirbelschlag'],[26,'fintenstoss'],[28,'seelenriss'],[34,'moorlicht'],[40,'nachhall'],[48,'titanenfaust'],[56,'dreifachschlag']],
+  wolkenross:[[1,'rempler'],[1,'windstoss'],[4,'schockwelle'],[8,'krallenhieb'],[12,'funkenflug'],[14,'luftwirbel'],[18,'sturzpfeil'],[22,'orkanschlag'],[28,'windschere'],[34,'blitzfang'],[40,'wuchtstoss'],[48,'eiswind'],[56,'sternengalopp']],
+  nebelwisp:[[1,'spukschlag'],[1,'nebelstoss'],[6,'schattenzehr'],[12,'moorlicht'],[14,'schattenkralle'],[18,'fluch'],[22,'nachhall'],[28,'gezeitenzug'],[32,'seelenriss'],[39,'sogbrecher'],[47,'reifschleier'],[56,'seelenschrei']],
   silvarion:[[1,'blattklinge'],[1,'krallenhieb'],[1,'sporennebel'],[1,'weltenwurzel']],
   voltrex:[[1,'donnerschlag'],[1,'krallenhieb'],[1,'eiswind'],[1,'sturmzorn']],
   umbrakor:[[1,'schattenkralle'],[1,'gifthieb'],[1,'fluch'],[1,'nachtschlund']],
@@ -1555,7 +1589,7 @@ const LEARNSETS={
   abbild_umbrakor:[[1,'schattenkralle'],[1,'gifthieb'],[1,'fluch'],[1,'nachtschlund']],
   abbild_aeternis:[[1,'kraftschlag'],[1,'gletscherbruch'],[1,'panzerung'],[1,'ewigkeitsschlag']],
   valenor:[[1,'kronenschlag'],[1,'gletscherbruch'],[1,'stahlpanzer'],[1,'eiswind']],
-  krabbo:[[1,'rempler'],[1,'wasserstrahl'],[6,'nebelstoss'],[10,'krallenhieb'],[14,'wasserwoge'],[18,'panzerung'],[22,'frostbiss'],[26,'kraftschlag'],[32,'sturmflut'],[38,'schild'],[44,'wuchtstoss'],[56,'panzerbrecher'],[4,'schockwelle']]
+  krabbo:[[1,'rempler'],[1,'wasserstrahl'],[4,'schockwelle'],[6,'nebelstoss'],[10,'krallenhieb'],[12,'bruchkante'],[14,'wasserwoge'],[16,'gezeitenzug'],[18,'panzerung'],[20,'schuttstrom'],[22,'frostbiss'],[26,'kraftschlag'],[30,'sogbrecher'],[32,'sturmflut'],[38,'schild'],[44,'wuchtstoss'],[56,'panzerbrecher']],
 };
 
 // ============================ ITEMS ============================
@@ -1929,11 +1963,18 @@ function canEvolve(p){
   if(d.evoItem&&p.held!==d.evoItem)return false;
   return true;
 }
+function gelerntBis(id,lvl){
+  return LEARNSETS[FAMILY_OF[id]].filter(([stufe])=>stufe<=lvl).map(([,zug])=>zug);
+}
 function movesForLevel(id,lvl){
-  // Die Listen sind nicht nach Level geordnet. Ohne Sortieren blieb die Schockwelle (Level 4) bis Level 60 dabei.
-  const set=(LEARNSETS[FAMILY_OF[id]]||LEARNSETS.flamko).slice().sort((a,b)=>a[0]-b[0]);const ids=[];
-  set.forEach(p=>{if(p[0]<=lvl&&ids.indexOf(p[1])<0)ids.push(p[1]);});
-  return ids.slice(-4);
+  const pool=gelerntBis(id,lvl),wahl=pool.slice(-4);
+  // Bei natürlichen Begegnungen soll der eigene Typ auch nach Hilfsattacken erhalten bleiben.
+  const passt=k=>MOVES[k].power&&MOVES[k].type===DEX[id].type;
+  if(!wahl.some(passt)){
+    const eigen=pool.filter(passt).pop();
+    if(eigen)wahl[0]=eigen;
+  }
+  return wahl;
 }
 function statsFor(id,lvl,shiny){
   const b=DEX[id].base,bonus=shiny?1.1:1;
@@ -2022,38 +2063,230 @@ function toast(t,ms){const el=$('worldToast');
   clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),ms||2400);}
 
 // ============================ TRAINER ============================
-function genTeam(roster,lvl,size){
-  const t=[];for(let i=0;i<size;i++){
-    const b=roster[rnd(0,roster.length-1)],L=Math.max(2,lvl-rnd(0,2));
-    t.push({id:speciesForLevel(b,L),lvl:L});}
-  return t;
+// Pro Trainer ein fester Kader. Die Reserve kommt nur zur Revanche.
+// Jeder Eintrag enthält die Familie, das Level und die prägenden Attacken.
+// Freie Plätze werden aus derselben Lernliste aufgefüllt wie beim Spieler.
+function kader(reserve,...team){return {reserve,team};}
+const TRAINERPLAENE={
+  // Mooswiese
+  '0-0':kader('flatterix',['grimling',4,'rempler']),
+  '0-1':kader('dornkeim',['flatterix',6,'windstoss']),
+  '0-2':kader('grimling',['aquappi',8,'nebelstoss']),
+  '0-3':kader('lichthirsch',['dornkeim',9,'gifthieb'],['blattli',10,'blattsauger']),
+  '0-4':kader('aquappi',['lichthirsch',11,'schild'],['flamko',12,'glutstoss']),
+  'arena-0-0':kader('flatterix',['dornkeim',6],['aquappi',7]),
+  '0-boss':kader('lichthirsch',
+    ['flamko',11,'glutstoss'],['aquappi',11,'nebelstoss'],['flatterix',12,'luftwirbel'],
+    ['blattli',12,'rankennetz','blattsauger','blattschuss','krallenhieb']),
+
+  // Flüsterwald
+  '1-0':kader('flatterix',['blattli',10,'blattsauger']),
+  '1-1':kader('giftling',['dornkeim',12,'gifthieb']),
+  '1-2':kader('spuki',['flatterix',14,'windschere']),
+  '1-3':kader('lichthirsch',['dornkeim',15,'rankennetz'],['grimling',16,'ausholer']),
+  '1-4':kader('blattli',['schlingling',17,'blattsauger'],['giftling',18,'giftwolke']),
+  'arena-1-0':kader('dornkeim',['lichthirsch',11,'blattschuss']),
+  'arena-1-1':kader('schlingling',['spuki',13,'schattenzehr']),
+  '1-boss':kader('rotfell',
+    ['dornkeim',17,'rankennetz','gifthieb'],['flatterix',17,'luftwirbel'],
+    ['blattli',18,'sporennebel','blattsauger'],['spuki',18,'moorlicht','schattenzehr','schattenkralle','fluch']),
+
+  // Kristallküste
+  '2-0':kader('aquappi',['krabbo',16,'bruchkante']),
+  '2-1':kader('frosti',['nesselqualle',18,'gifthieb']),
+  '2-2':kader('giftschlinge',['aquappi',20,'nebelstoss','sogbrecher']),
+  '2-3':kader('zappzap',['krabbo',21,'bruchkante','schuttstrom'],['frosti',22,'eiswind']),
+  '2-4':kader('krabbo',['giftschlinge',23,'laugenbiss'],['zappzap',24,'donnerwelle','blitzfang']),
+  'arena-2-0':kader('nesselqualle',['krabbo',17,'gezeitenzug']),
+  'arena-2-1':kader('frosti',['zappzap',19,'funkenflug','kettenblitz']),
+  'arena-2-2':kader('giftschlinge',['aquappi',21,'nebelstoss','sogbrecher']),
+  '2-boss':kader('nesselqualle',
+    ['krabbo',23,'gezeitenzug','bruchkante','schuttstrom','wasserwoge'],
+    ['zappzap',23,'blitzfang','kettenblitz','leitfunke','eiswind'],
+    ['frosti',24,'frostexplosion','klirrbiss','eiswind','wasserstrahl'],
+    ['aquappi',24,'sogbrecher','gezeitenzug','wasserwoge','blitzschlag']),
+
+  // Donnersteppe
+  '3-0':kader('zappzap',['flamko',21,'glutstoss'],['wolkenross',22,'luftwirbel','sturzpfeil']),
+  '3-1':kader('faustli',['schaltling',23,'leitfunke','nietenhieb'],['flamko',24,'glutstoss','brandmal']),
+  '3-2':kader('wolkenross',['flatterix',25,'windschere'],['zwitscherling',26,'luftwirbel','sturzpfeil']),
+  '3-3':kader('schaltling',['wolkenross',26,'luftwirbel'],['zappzap',27,'blitzfang'],['faustli',28,'konter','fintenstoss']),
+  '3-4':kader('flamko',['faustli',28,'ausholer'],['zappzap',29,'donnerwelle'],['wolkenross',30,'windschere']),
+  'arena-3-0':kader('faustli',['zwitscherling',22,'luftwirbel'],['zappzap',23,'blitzfang']),
+  'arena-3-1':kader('flatterix',['flamko',24,'glutregen'],['wolkenross',25,'funkenflug']),
+  'arena-3-2':kader('zwitscherling',['zappzap',26,'leitfunke'],['schaltling',27,'nietenhieb']),
+  'arena-3-3':kader('schaltling',['flatterix',28,'luftwirbel','sturzpfeil'],['faustli',29,'bruchkante','fintenstoss']),
+  '3-boss':kader('zwitscherling',
+    ['wolkenross',28,'luftwirbel','sturzpfeil'],['schaltling',29,'leitfunke','nietenhieb'],
+    ['flamko',29,'glutstoss','brandmal'],['faustli',30,'bruchkante','fintenstoss'],
+    ['zappzap',30,'donnerwelle','blitzfang','kettenblitz','eiswind']),
+
+  // Aschekrater
+  '4-0':kader('schaltling',['brockel',27,'steinstaub'],['erzling',28,'bruchkante','nietenhieb']),
+  '4-1':kader('kieselknirps',['flamko',29,'glutstoss','brandmal'],['faustli',30,'konter','fintenstoss']),
+  '4-2':kader('erzling',['wuestling',31,'steinstaub'],['brockel',32,'bruchkante','schuttstrom']),
+  '4-3':kader('flamko',['faustli',32,'ausholer'],['wuestling',33,'schuttstrom'],['kieselknirps',34,'bruchkante','fintenstoss']),
+  '4-4':kader('brockel',['erzling',34,'stahlpanzer'],['flamko',35,'glutregen'],['schaltling',36,'leitfunke','nietenhieb']),
+  'arena-4-0':kader('brockel',['faustli',28,'konter'],['flamko',29,'glutstoss','brandmal']),
+  'arena-4-1':kader('kieselknirps',['wuestling',30,'geroellhagel'],['schaltling',31,'leitfunke']),
+  'arena-4-2':kader('faustli',['brockel',32,'panzerung'],['erzling',33,'nietenhieb']),
+  'arena-4-3':kader('wuestling',['schaltling',34,'leitfunke'],['erzling',35,'nietenhieb','erzsturm']),
+  'arena-4-4':kader('schaltling',['kieselknirps',35,'bruchkante','fintenstoss'],['flamko',36,'brandmal','glutstoss']),
+  '4-boss':kader('schaltling',
+    ['brockel',34,'steinstaub','flammenwurf'],['erzling',35,'bruchkante','nietenhieb'],
+    ['kieselknirps',35,'konter','fintenstoss'],['faustli',36,'schuttstrom','bruchkante'],
+    ['flamko',36,'glutstoss','brandmal','infernoklinge','bruchkante']),
+
+  // Nebelmoor
+  '5-0':kader('giftling',['rotfell',33,'moorlicht','nachhall'],['spuki',34,'schattenzehr']),
+  '5-1':kader('schlingling',['firnling',35,'eiswind','klirrbiss'],['giftschlinge',36,'giftnebel','fieberstich']),
+  '5-2':kader('rotfell',['spuki',37,'moorlicht'],['giftling',38,'nachhall']),
+  '5-3':kader('spuki',['schlingling',38,'giftwolke'],['frosti',39,'klirrbiss'],['nesselqualle',40,'gezeitenzug','sogbrecher']),
+  '5-4':kader('frosti',['draklin',40,'schuppenriss'],['rotfell',41,'moorlicht','nachhall'],['giftschlinge',42,'drachensturm']),
+  'arena-5-0':kader('rotfell',['nesselqualle',34,'nebelstoss'],['frosti',35,'klirrbiss']),
+  'arena-5-1':kader('spuki',['giftling',36,'gifthieb','fieberstich'],['schlingling',37,'laugenbiss']),
+  'arena-5-2':kader('giftschlinge',['rotfell',38,'moorlicht','nachhall'],['firnling',39,'eiswind','klirrbiss']),
+  'arena-5-3':kader('nesselqualle',['schlingling',40,'giftwolke','fieberstich'],['spuki',41,'nachhall']),
+  'arena-5-4':kader('firnling',['giftschlinge',41,'schuppenriss'],['draklin',42,'fintenstoss','drachensturm']),
+  '5-boss':kader('firnling',
+    ['nesselqualle',40,'gifthieb','gezeitenzug','sogbrecher','giftflut'],
+    ['spuki',41,'nachhall','moorlicht','seelenriss','gifthieb'],
+    ['frosti',41,'reifschleier','eiswind','klirrbiss','sogbrecher'],
+    ['giftling',42,'giftnebel','nachhall','fieberstich','laugenbiss'],
+    ['rotfell',42,'nachhall','moorlicht','brandmal','seelenriss']),
+
+  // Felsenpass
+  '6-0':kader('brockel',['kieselknirps',39,'konter'],['faustli',40,'fintenstoss'],['zwitscherling',40,'sturzpfeil']),
+  '6-1':kader('erzling',['wuestling',41,'bruchkante'],['kieselknirps',41,'fintenstoss'],['brockel',42,'schuttstrom']),
+  '6-2':kader('zwitscherling',['wolkenross',43,'funkenflug'],['firnling',43,'klirrbiss'],['erzling',44,'stahlpanzer']),
+  '6-3':kader('faustli',['draklin',44,'schuppenriss'],['erzling',45,'nietenhieb'],['kieselknirps',46,'geroellhagel']),
+  '6-4':kader('firnling',['brockel',46,'steinstaub'],['wuestling',47,'rudelbiss'],['draklin',48,'drachensturm']),
+  'arena-6-0':kader('wuestling',['zwitscherling',40,'leitfunke'],['brockel',41,'schuttstrom'],['faustli',41,'konter']),
+  'arena-6-1':kader('faustli',['brockel',42,'bruchkante'],['erzling',43,'nietenhieb'],['kieselknirps',43,'fintenstoss']),
+  'arena-6-2':kader('erzling',['firnling',44,'eiswind'],['wolkenross',45,'blitzfang'],['wuestling',45,'steinstaub','rudelbiss']),
+  'arena-6-3':kader('wolkenross',['faustli',46,'ausholer'],['zwitscherling',47,'windschere'],['draklin',47,'schuppenriss']),
+  'arena-6-4':kader('kieselknirps',['erzling',47,'bruchkante'],['draklin',47,'fintenstoss'],['firnling',48,'reifschleier']),
+  '6-boss':kader('firnling',
+    ['wuestling',46,'steinstaub','rudelbiss','bruchkante','felslawine'],['kieselknirps',46,'bruchkante','fintenstoss'],
+    ['erzling',47,'stahlpanzer','nietenhieb'],['faustli',46,'konter','fintenstoss','steinwurf','wirbelschlag'],
+    ['draklin',48,'schuppenriss','fintenstoss'],['brockel',48,'bruchkante','schuttstrom','bergsturz','flammenwurf']),
+
+  // Ausbilder auf Route 8. Auch die Partner beherrschen das Fach ihres Ausbilders.
+  '7route-0':kader('brockel',['rotfell',46,'glutstoss','brandmal'],['draklin',47,'glutregen'],['flamko',48,'brandmal','infernoklinge']),
+  '7route-1':kader('krabbo',['frosti',49,'wasserstrahl'],['nesselqualle',50,'gezeitenzug'],['aquappi',51,'sogbrecher','sturmflut']),
+  '7route-2':kader('schlingling',['lichthirsch',52,'rankennetz','moosgriff'],['dornkeim',53,'rankengriff'],['blattli',54,'moosgriff','urwaldzorn']),
+  '7route-3':kader('wolkenross',['zwitscherling',55,'leitfunke'],['schaltling',56,'ueberlastung'],['zappzap',57,'blitzfang','blitzkaskade']),
+  '7route-4':kader('faustli',
+    ['krabbo',58,'bruchkante','gezeitenzug'],['erzling',58,'nietenhieb','felslawine'],['wuestling',59,'geroellhagel'],
+    ['kieselknirps',60,'schuttstrom'],['brockel',60,'bruchkante','erdbeben']),
+
+  // Die 22 Plätze der Liga gehören 22 verschiedenen Familien.
+  '7-0':kader('flatterix',
+    ['zwitscherling',52,'luftwirbel','sturzpfeil','leitfunke','sturmschwinge'],
+    ['wolkenross',52,'luftwirbel','blitzfang','orkanschlag','wuchtstoss'],
+    ['frosti',53,'eiswind','klirrbiss','sogbrecher','reifschleier'],
+    ['zappzap',53,'donnerwelle','blitzfang','gewittersturm','eiswind']),
+  '7-1':kader('wuestling',
+    ['faustli',54,'konter','fintenstoss','steinwurf','titanenfaust'],
+    ['erzling',54,'bruchkante','nietenhieb','stahlpanzer','erzsturm'],
+    ['kieselknirps',55,'bruchkante','schuttstrom','fintenstoss','urfaust'],
+    ['dreiwart',55,'konter','fintenstoss','seelenriss','titanenfaust']),
+  '7-2':kader('zappzap',
+    ['nesselqualle',56,'gezeitenzug','giftnebel','fieberstich','todesstroemung'],
+    ['firnling',56,'klirrbiss','frostexplosion','ewigerfrost','drachensturm'],
+    ['schaltling',57,'leitfunke','kettenblitz','blitzfang','nietenhieb'],
+    ['krabbo',57,'sogbrecher','schuttstrom','gezeitenzug','panzerbrecher']),
+  '7-3':kader('schlingling',
+    ['rotfell',58,'moorlicht','nachhall','brandmal','neunschweifzorn'],
+    ['giftschlinge',58,'gifthieb','fieberstich','hydragift','drachensturm'],
+    ['dornkeim',59,'gifthieb','fieberstich','rankengriff','dornengericht'],
+    ['spuki',59,'moorlicht','nachhall','seelenschrei','schattenzehr']),
+  '7-4':kader('schaltling',
+    ['flatterix',60,'luftwirbel','windschere','sturzpfeil','einschuechtern'],
+    ['aquappi',60,'sogbrecher','gezeitenzug','flutkrone','blitzschlag'],
+    ['blattli',61,'rankennetz','moosgriff','wurzelgericht','gifthieb'],
+    ['grimling',61,'rudelbiss','alphabiss','konter','fintenstoss'],
+    ['flamko',62,'glutregen','brandmal','vulkanherz','bruchkante'],
+    ['draklin',62,'schuppenriss','fintenstoss','glutwelle','urzeitatem'])
+};
+
+function trainerPlatz(familie,lvl,...kern){
+  const id=speciesForLevel(familie,lvl),pool=gelerntBis(id,lvl).reverse();
+  const angriffe=pool.filter(k=>MOVES[k].power);
+  const eigen=angriffe.find(k=>MOVES[k].type===DEX[id].type);
+  const zweit=angriffe.find(k=>MOVES[k].type!==DEX[id].type);
+  const moves=[...new Set([...kern,eigen,zweit,...pool].filter(Boolean))].slice(0,4);
+  return {id,lvl,moves};
 }
+function festesTeam(key){
+  return TRAINERPLAENE[key].team.map(teil=>trainerPlatz(...teil));
+}
+
+// Der erste Partner bleibt erkennbar. Für das erneute Treffen beherrschen
+// dieselben Familien andere, bis dahin regulär erlernbare Kombinationen.
+const REVANCHE_ZUEGE={
+  flamko:['glutstoss','brandmal'],aquappi:['gezeitenzug','sogbrecher'],blattli:['rankennetz','moosgriff'],
+  zappzap:['donnerwelle','blitzfang'],brockel:['bruchkante','schuttstrom'],spuki:['moorlicht','nachhall'],
+  frosti:['eiswind','klirrbiss'],giftling:['gifthieb','fieberstich'],flatterix:['einschuechtern','rudelbiss'],
+  krabbo:['bruchkante','schuttstrom'],draklin:['schuppenriss','fintenstoss'],erzling:['bruchkante','nietenhieb'],
+  faustli:['konter','fintenstoss'],zwitscherling:['luftwirbel','sturzpfeil'],dornkeim:['rankennetz','moosgriff'],
+  kieselknirps:['konter','fintenstoss'],schaltling:['leitfunke','nietenhieb'],firnling:['eiswind','klirrbiss'],
+  lichthirsch:['einschuechtern','rudelbiss'],nesselqualle:['gifthieb','fieberstich'],wuestling:['steinstaub','rudelbiss'],
+  schlingling:['giftwolke','fieberstich'],rotfell:['moorlicht','brandmal'],giftschlinge:['gifthieb','fieberstich'],
+  dreiwart:['moorlicht','nachhall'],wolkenross:['luftwirbel','blitzfang'],grimling:['einschuechtern','rudelbiss']
+};
+const REVANCHE_GAESTE={
+  'pro-0':'grimling','pro-1':'dornkeim','pro-2':'flatterix','pro-3':'aquappi',
+  'fork-1-0':'schlingling','fork-3-0':'frosti','fork-6-0':'spuki'
+};
+function revancheTeam(tr){
+  const gast=TRAINERPLAENE[tr.key]?.reserve||REVANCHE_GAESTE[tr.key]||tr.reserve;
+  const meister=tr.kind==='boss',grenze=effectiveCap();
+  // Fortschritt zählt, nicht die Stärke des gerade ausgewählten Spielerteams.
+  const siege=AREA_DEFS.slice(state.area).filter((_,i)=>arenaCleared(i+state.area)).length;
+  function trainiert(familie,bisher){
+    const ziel=meister?Math.max(56,bisher+3):bisher+2+4*siege;
+    const lvl=Math.max(bisher,Math.min(grenze,ziel));
+    const pool=gelerntBis(familie,lvl);
+    const taktisch=(REVANCHE_ZUEGE[familie]||[]).filter(k=>pool.includes(k));
+    return trainerPlatz(familie,lvl,...taktisch);
+  }
+  const neue=tr.team.map(t=>trainiert(FAMILY_OF[t.id],t.lvl));
+  if(gast){
+    // Bei großen Teams bleibt der Auftakt im Doppel erhalten, das Ass steht weiter am Schluss.
+    const platz=neue.length<3?neue.length:neue.length-2;
+    const partner=trainiert(gast,Math.min(60,trainerLevel(tr.team)-1));
+    neue.splice(platz,neue.length<3?0:1,partner);
+  }
+  return neue;
+}
+
 // Trainingslager auf Route 8: eigene, typgebundene Ausbilder statt der Liga-Meister,
 // damit man die Champions nicht versehentlich vorab auf der Route "verbraucht"
 // (sie nutzten früher dieselben Schlüssel wie die Liga-Halle-Meister – echter Bug).
 const LIGA_ROUTE_TRAINERS_DEF=[
-  {n:'Feuer-Ausbilderin Rana',roster:['flamko'],
+  {n:'Feuer-Ausbilderin Rana',
    intro:'Feuer-Ausbilderin Rana grinst: "Wer die Hitze nicht erträgt, hat in der Liga nichts verloren."',
    win:'Feuer-Ausbilderin Rana: "Gut durchgeglüht. Weiter geht\'s."'},
-  {n:'Wasser-Ausbilder Fynn',roster:['aquappi'],
+  {n:'Wasser-Ausbilder Fynn',
    intro:'Wasser-Ausbilder Fynn bleibt gelassen: "Ruhig wie das Wasser, tödlich wie die Flut. Zeig mir deine Ruhe."',
    win:'Wasser-Ausbilder Fynn: "Nicht schlecht. Die Flut hat dich nicht mitgerissen."'},
-  {n:'Pflanzen-Ausbilderin Mai',roster:['blattli'],
+  {n:'Pflanzen-Ausbilderin Mai',
    intro:'Pflanzen-Ausbilderin Mai lächelt geduldig: "Geduld ist die stärkste Waffe, die ich kenne. Beweis mir deine."',
    win:'Pflanzen-Ausbilderin Mai: "Gut gewurzelt. Du bist bereit für mehr."'},
-  {n:'Elektro-Ausbilder Dax',roster:['zappzap'],
+  {n:'Elektro-Ausbilder Dax',
    intro:'Elektro-Ausbilder Dax funkt schon ungeduldig: "Schnelligkeit entscheidet mehr Kämpfe als Kraft. Los!"',
    win:'Elektro-Ausbilder Dax: "Blitzschnell. Respekt."'},
-  {n:'Gestein-Ausbilder Bor',roster:['brockel','erzling'],
+  {n:'Gestein-Ausbilder Bor',
    intro:'Gestein-Ausbilder Bor stellt sich breit hin: "Ich bin das Letzte, was zwischen dir und der Liga steht. Zeig mir, ob du bereit bist."',
    win:'Gestein-Ausbilder Bor: "Fest wie Fels. Die Liga wartet auf dich."'}
 ];
 function ligaRouteTrainers(){
-  const mp=MAPS[7],cap=AREA_DEFS[7].cap;
+  const mp=MAPS[7];
   return LIGA_ROUTE_TRAINERS_DEF.map((d,i)=>{
     const lvl=48+i*3;
     return{key:'7route-'+i,pos:mp.trainers[i],name:d.n,kind:i===4?'boss':'normal',smart:true,
-      dbl:i===4,team:genTeam(d.roster,lvl,i===4?5:3),pal:TR_PALS[i%5],lvl:lvl,
+      dbl:i===4,team:festesTeam('7route-'+i),pal:TR_PALS[i%5],lvl:lvl,
       intro:d.intro,win:d.win};
   });
 }
@@ -2062,58 +2295,46 @@ const BOSS_FLAVOR={
      win:'Wiesenwart Bruno: "Hehe, stark! Genau wie meine Kürbisse in diesem Jahr. Zieh weiter, das Tor ist offen."'},
   1:{intro:'Waldläuferin Mira löst sich lautlos aus dem Nebel: "Ich kenne jeden Pfad in diesem Wald. Zeig mir, ob du auch im Kampf so sicher bist."',
      win:'Waldläuferin Mira: "Nicht schlecht. Der Wald hat dich angenommen – das Tor gibt dich frei."'},
-  2:{intro:'Küstenkapitän Sören mustert dich wie eine aufziehende Welle: "Ich hab schon Stürme überstanden, die größer waren als du. Zeig mir, was du kannst!"',
+  2:{intro:'Küstenkapitän Sören mustert dich wie eine aufziehende Welle: "Spürst du den Sog? Sobald du langsamer wirst, schlägt der Blitz ein."',
      win:'Küstenkapitän Sören: "Har! Respekt. Die See gibt den Weg frei – und ich auch."'},
   3:{intro:'Steppenreiterin Ilka lässt den Wind durch ihr Haar fahren: "Wer die Steppe durchqueren will, muss schneller sein als der Sturm. Bist du das?"',
      win:'Steppenreiterin Ilka: "Schnell und stark. Der Wind trägt dich weiter – das Tor ist offen."'},
   4:{intro:'Kraterhexe Glut blickt kaum von ihren brodelnden Tiegeln auf: "Noch jemand, der meine Forschung stört. Na gut – beweis mir wenigstens, dass es sich lohnt."',
      win:'Kraterhexe Glut: "Interessant... sehr interessant. Du hast dir das Tor redlich verdient."'},
-  5:{intro:'Moorgeist Nebula tritt aus dem Glas. „Wer von euch beiden steht jetzt vor mir?“',
+  5:{intro:'Moorgeist Nebula tritt aus dem Glas. „Wer von euch beiden steht jetzt vor mir? Im Nebel hallt jedes Leiden nach.“',
      win:'Moorgeist Nebula: "Deine Geschichte wird man sich erzählen. Zieh weiter, Wanderer."'},
   6:{intro:'Felsvogt Granit stemmt sich vor den Weg wie ein Fels selbst: "Der Pass gehört nur denen, die so unerschütterlich sind wie der Stein. Beweise es."',
      win:'Felsvogt Granit: "Fest wie Granit. Der Pass ist frei – geh mit Bedacht weiter."'}
 };
 const LIGA_FLAVOR=[
-  {intro:'Meisterin Aria verbeugt sich mit einem Lächeln: "Ein Kampf ist wie ein Tanz – lass uns sehen, ob du den Takt hältst."',
+  {intro:'Meisterin Aria verbeugt sich mit einem Lächeln: "Ein Kampf ist wie ein Tanz. Verlierst du den Takt, treffen meine Flügel umso härter."',
    win:'Meisterin Aria: "Wundervoll getanzt. Du hast dir die nächste Runde verdient."'},
-  {intro:'Meister Kwon verschränkt die Arme: "Disziplin schlägt Talent. Zeig mir deine."',
+  {intro:'Meister Kwon verschränkt die Arme: "Ein Riss in deiner Deckung genügt mir. Schau genau hin."',
    win:'Meister Kwon: "Diszipliniert gekämpft. Ich erkenne es an."'},
-  {intro:'Meisterin Vega mustert dich kühl: "Ich habe deine bisherigen Kämpfe studiert. Mal sehen, ob die Daten stimmen."',
+  {intro:'Meisterin Vega mustert dich kühl: "Erst kommt die Strömung, dann der Frost. Wie fängst du beides ab?"',
    win:'Meisterin Vega: "Meine Berechnungen lagen daneben. Selten, aber es passiert."'},
-  {intro:'Meister Oberon breitet die Arme aus: "Willkommen zur größten Show der Liga – mit mir in der Hauptrolle!"',
+  {intro:'Meister Oberon breitet die Arme aus: "Mein Irrlicht eröffnet die Vorstellung. Und ein Nachhall bleibt immer!"',
    win:'Meister Oberon: "Bravo! Ein würdiger Mitspieler für meine Bühne."'},
-  {intro:'Champion Vera senkt kurz den Blick, dann sieht sie dir fest in die Augen: "Du hast einen langen Weg hinter dir. Zeig mir, ob er dich auch stark gemacht hat."',
+  {intro:'Champion Vera senkt kurz den Blick, dann sieht sie dir fest in die Augen: "Ein langer Weg liegt hinter dir. Zeig mir, wie gut sich deine Partner im Doppel kennen."',
    win:'Champion Vera: "...Du hast gewonnen. Ehrlich verdient. Der Titel gehört dir."'}
 ];
 const AREAS=AREA_DEFS.map((d,a)=>{
   const mp=MAPS[a],trainers=[];
   if(a<7){
-    for(let s=0;s<5;s++){
-      const lvl=Math.max(3,d.cap-7+s*2),size=Math.min(3,1+Math.floor(a/3)+(s>=3?1:0));
-      const trDbl=(s===3)&&(a===1||a===3||a===6);
-      trainers.push({key:a+'-'+s,pos:mp.trainers[s],name:TR_NAMES[a][s],kind:'normal',smart:a>=4,
-        dbl:trDbl,team:genTeam(d.roster,lvl,Math.max(trDbl?2:1,size)),pal:TR_PALS[s%5],lvl:lvl,
-        intro:TR_NAMES[a][s]+': "Auf zum Kampf!"',win:TR_NAMES[a][s]+': "Stark gespielt!"'});
-    }
-    const bossSize=4+Math.floor(a/3);
-    trainers.push({key:a+'-boss',pos:mp.boss,name:d.boss,kind:'boss',smart:true,dbl:((a+1)%3===0),
-      team:Array.from({length:bossSize},(_,i)=>{
-        const b=d.roster[i%d.roster.length];
-        const L=d.cap-(i>=bossSize-2?0:i>=bossSize-4?1:2);
-        return{id:speciesForLevel(b,Math.max(2,L)),lvl:Math.max(2,L)};}),pal:BOSS_PAL,lvl:d.cap,
-      intro:(BOSS_FLAVOR[a]&&BOSS_FLAVOR[a].intro)||(d.boss+' versperrt das Tor: "Nur wer mich besiegt, zieht weiter!"'),
-      win:(BOSS_FLAVOR[a]&&BOSS_FLAVOR[a].win)||(d.boss+': "Beeindruckend! Das Tor ist offen."')});
+    TR_NAMES[a].forEach((name,i)=>{
+      const key=a+'-'+i,lvl=Math.max(3,d.cap-7+i*2);
+      trainers.push({key,pos:mp.trainers[i],name,kind:'normal',smart:a>=4,
+        dbl:i===3&&[1,3,6].includes(a),team:festesTeam(key),pal:TR_PALS[i%5],lvl,
+        intro:name+': "Auf zum Kampf!"',win:name+': "Stark gespielt!"'});
+    });
+    const key=a+'-boss';
+    trainers.push({key,pos:mp.boss,name:d.boss,kind:'boss',smart:true,dbl:((a+1)%3===0),
+      team:festesTeam(key),pal:BOSS_PAL,lvl:d.cap,...BOSS_FLAVOR[a]});
   }else{
-    d.bosses.forEach((nm,i)=>{
-      const lvl=d.cap-8+i*2,sh=FAMILIES.slice().sort(()=>Math.random()-.5);
-      const size=(i===4)?6:4;
-      const bonus=(i===4)?2:1;   // Champion Vera ist deutlich stärker
-      trainers.push({key:a+'-'+i,pos:mp.trainers[i],name:nm,kind:'boss',smart:true,dbl:(i===2||i===4),
-        team:Array.from({length:size},(_,k)=>{
-          const L=lvl+bonus-(k>=size-2?0:1);
-          return{id:speciesForLevel(sh[k%sh.length],L),lvl:L};}),
-        pal:BOSS_PAL,lvl:lvl,intro:(LIGA_FLAVOR[i]&&LIGA_FLAVOR[i].intro)||(nm+': "Zeig mir, ob du der Liga würdig bist!"'),
-        win:(LIGA_FLAVOR[i]&&LIGA_FLAVOR[i].win)||(nm+': "Respekt... du bist besser als ich."')});
+    d.bosses.forEach((name,i)=>{
+      const key=a+'-'+i;
+      trainers.push({key,pos:mp.trainers[i],name,kind:'boss',smart:true,dbl:(i===2||i===4),
+        team:festesTeam(key),pal:BOSS_PAL,lvl:d.cap-8+i*2,...LIGA_FLAVOR[i]});
     });
   }
   return Object.assign({},d,{trainers,map:mp});
@@ -2491,14 +2712,16 @@ function rivalFor(a){
   const d=AREA_DEFS[a],cap=d.cap;
   const counter={flamko:'aquappi',aquappi:'blattli',blattli:'flamko'};
   const rid=counter[state.starter||'flamko']||'aquappi';
-  const extra=a>=4?2:1;
-  const team=[{id:speciesForLevel(rid,cap),lvl:cap}];
-  const rest=d.roster.filter(id=>id!==rid);
-  for(let k=0;k<2+extra;k++){
-    const b=rest[k%rest.length],L=cap-(k<2?1:2);
-    team.push({id:speciesForLevel(b,Math.max(2,L)),lvl:Math.max(2,L)});
-  }
-  return{key:'rival-'+a,pos:mp.rival,name:'Rivale Kai',kind:'rival',smart:true,dbl:(a===3||a===6),team,pal:RIVAL_PAL,lvl:cap,
+  // Kai zieht mit seinem Gegenstarter und Flatterix los und behält beide.
+  const partner=[
+    ['flatterix','dornkeim','grimling'],['flatterix','spuki','dornkeim'],
+    ['flatterix','krabbo','zappzap'],['flatterix','wolkenross','schaltling'],
+    ['flatterix','brockel','erzling','faustli'],['flatterix','spuki','nesselqualle','rotfell'],
+    ['flatterix','firnling','kieselknirps','draklin']
+  ][a];
+  const reserve=['lichthirsch','schlingling','frosti','faustli','schaltling','giftschlinge','erzling'][a];
+  const team=[trainerPlatz(rid,cap),...partner.map((f,i)=>trainerPlatz(f,cap-(i<2?1:2)))];
+  return{key:'rival-'+a,pos:mp.rival,name:'Rivale Kai',reserve,kind:'rival',smart:true,dbl:(a===3||a===6),team,pal:RIVAL_PAL,lvl:cap,
     intro:RIVAL_LINES[Math.min(RIVAL_LINES.length-1,a)][0],
     win:RIVAL_LINES[Math.min(RIVAL_LINES.length-1,a)][1]};
 }
@@ -2524,15 +2747,11 @@ const FABIAN_LINES=[
 function fabianFor(a){
   const pos=FABIAN_POS[a];if(!pos)return null;
   const d=AREA_DEFS[a],cap=d.cap;
-  const sig=speciesForLevel('nesselqualle',cap);
-  const team=[{id:sig,lvl:cap}];
-  const extra=a>=4?2:1;
-  for(let k=0;k<1+extra;k++){
-    const pool=['grimling','schlingling','wuestling','rotfell','giftschlinge','dreiwart','wolkenross'];
-    const b=pool[(a+k)%pool.length],L=cap-(k===0?1:2);
-    team.push({id:speciesForLevel(b,Math.max(2,L)),lvl:Math.max(2,L)});
-  }
-  return{key:'fabian-'+a,pos,name:'Fabian',kind:'rival',smart:true,dbl:false,team,pal:FABIAN_PAL,lvl:cap,
+  const pool=['grimling','schlingling','wuestling','rotfell','giftschlinge','dreiwart','wolkenross'];
+  const n=a>=4?3:2,reserve=pool[(a+n)%pool.length];
+  const team=[trainerPlatz('nesselqualle',cap)];
+  for(let k=0;k<n;k++)team.push(trainerPlatz(pool[(a+k)%pool.length],cap-(k===0?1:2)));
+  return{key:'fabian-'+a,pos,name:'Fabian',reserve,kind:'rival',smart:true,dbl:false,team,pal:FABIAN_PAL,lvl:cap,
     intro:FABIAN_LINES[Math.min(FABIAN_LINES.length-1,a)][0],
     win:FABIAN_LINES[Math.min(FABIAN_LINES.length-1,a)][1]};
 }
@@ -3175,7 +3394,7 @@ function arenaTrainers(){
     const lvl=a===0?7:Math.max(3,AREA_DEFS[a].cap-6+i*2);
     list.push({key:'arena-'+a+'-'+i,pos:ARENA_DEFS[a].pos[i],name:ARENA_TR_NAMES[a][i],
       kind:'normal',smart:a>=4,order:i,
-      team:a===0?[{id:'dornkeim',lvl:6},{id:'aquappi',lvl:7}]:genTeam(AREA_DEFS[a].roster,lvl,Math.min(3,1+Math.floor(a/3))),
+      team:festesTeam('arena-'+a+'-'+i),
       pal:TR_PALS[i%5],lvl:lvl,
       intro:a===0?'Ben: "Dornkeim macht den Anfang, dann kommt Aquappi. Wenn dein Typ im Nachteil ist, wechsle!"':ARENA_TR_NAMES[a][i]+': "Du kommst hier nicht einfach durch!"',
       win:a===5&&i===0?'Wyn: „Hinter dem Glas wartet Mor. Geh auf der linken Spur nach Norden und beobachte dein Spiegelbild.“':
@@ -5027,7 +5246,8 @@ function ligaWarnung(){
 // Die laufende Anfrage gehört zum Gespräch, nie zum Spielstand.
 let rematchOffer=null;
 function canRematch(tr){
-  return tr.kind!=='boss'&&!(tr.name==='Fabian'&&state.champion);
+  if(tr.kind==='boss')return state.champion&&!!TRAINERPLAENE[tr.key];
+  return tr.kind!=='story'&&!(tr.name==='Fabian'&&state.champion);
 }
 function rematchAhead(){
   if(!state.team.length||!state.defeated.length)return null;
@@ -5050,7 +5270,9 @@ function offerRematch(tr){
   // Am unteren Kartenrand (z. B. bei Ben) beide Figuren sichtbar lassen.
   box.dataset.edge=Math.min(state.py,tr.pos[1])>=locRows().length/2?'top':'bottom';
   $('npcName').textContent=tr.name;
-  $('npcText').textContent='Lust auf eine Revanche?';
+  const team=revancheTeam(tr);
+  const frage=tr.key==='7-4'?'Zeig mir dein Team, Champion!':'Lust auf eine Revanche?';
+  $('npcText').textContent=frage+' '+team.length+' Kryptiden, bis Lv. '+trainerLevel(team)+'.';
   btn.textContent='✓ Kämpfen';
   btn.onclick=()=>{
     const ready=state.mode==='world'&&rematchOffer===tr&&rematchAhead()===tr;
@@ -5144,7 +5366,6 @@ async function movePlayer(dx,dy,interact=false,wiederholt=false){
       if(interact)offerRematch(tr);
       return;
     }
-    if(tr.key==='7-4'&&state.champion){toast('Vera: „Dein Platz in der Liga ist dir sicher. Wen hast du seit unserem Kampf noch ins Team geholt?“',4200);return;}
     if(tr.name==='Fabian'&&state.champion){toast('Fabian: „Vom ersten Schritt auf der Bindungswiese bis zum Titel. Ich hätte euch gern dort oben gesehen!“',4200);return;}
     toast(tr.name+': "Ich brauche eine Pause – komm später wieder."');return;
   }
@@ -5994,11 +6215,10 @@ function doppelPartner(){
 function startTrainerBattle(tr,rematch){
   if(!beforeBattle())return;
   ensureLead();resetStages(lead());
-  const scale=rematch?Math.max(0,state.area*2):0;
-  const team=tr.team.map(t=>{
-    const level=rematch?Math.min(AREA_DEFS[7].cap,t.lvl+scale):t.lvl;
-    const mon=makeMonster(speciesForLevel(FAMILY_OF[t.id],level),level);
-    if(t.moves&&!rematch){mon.moves=t.moves.slice();restoreAP(mon);}
+  const aufstellung=rematch?revancheTeam(tr):tr.team;
+  const team=aufstellung.map(t=>{
+    const mon=makeMonster(speciesForLevel(FAMILY_OF[t.id],t.lvl),t.lvl);
+    if(t.moves){mon.moves=t.moves.slice();restoreAP(mon);}
     resetStages(mon);markSeen(mon.id);return mon;
   });
   const fit=state.team.map((m,i)=>({m,i})).filter(x=>x.m.hp>0);
@@ -6266,12 +6486,12 @@ function angriffsFaktor(move,def){
   return move.sicher&&mult===0?1:mult;
 }
 function schwebt(m){return hasAbil(m,'schwebe')&&!state.battle?.abgefedert?.has(m);}
-function calcDamage(att,move,def){
+function calcDamage(att,move,def,vorschau=false){
   const mult=angriffsFaktor(move,def);
   if(!mult)return {dmg:0,mult:0,crit:false};
   const eff=softMult(mult);
   const stab=mTypes(att).indexOf(move.type)>=0?1.5:1;
-  const crit=Math.random()<.0625?1.8:1;
+  const crit=!vorschau&&Math.random()<.0625?1.8:1;
   let bonus=1;
   const W=curWeather();
   if(W){if(W.up===move.type)bonus*=1.2;if(W.down===move.type)bonus*=.8;}
@@ -6281,8 +6501,9 @@ function calcDamage(att,move,def){
   if(hasAbil(def,'eisschild')||hasAbil(def,'panzerhaut'))bonus*=.8;
   if(heldEffect(def)==='schutz')bonus*=.85;
   if(schwebt(def))bonus*=.7;
-  const raw=((2*att.level/5+2)*move.power*effAtk(att)/Math.max(1,effDef(def)))/16+2;
-  const dmg=Math.max(1,Math.floor(raw*eff*stab*crit*bonus*(.87+Math.random()*.13)));
+  const staerke=move.power+(kombiAktiv(move,def)?KOMBI_BONUS:0);
+  const raw=((2*att.level/5+2)*staerke*effAtk(att)/Math.max(1,effDef(def)))/16+2;
+  const dmg=Math.max(1,Math.floor(raw*eff*stab*crit*bonus*(vorschau ? .935 : .87+Math.random()*.13)));
   return{dmg,mult,crit:crit>1};
 }
 // Statusprobleme: Felsenfest blockt alles
@@ -6379,6 +6600,7 @@ async function applyMove(att,def,move,attIsPlayer,slot,followUp=false){
   def._wasFull=(def.hp>=def.maxHp);
   def.hp=Math.max(0,def.hp-dmg);
   fxHit(def,dmg,crit?3:mult);
+  if(kombiAktiv(move,def))txt+=' <b>Kombi! +'+KOMBI_BONUS+' Stärke.</b>';
   if(crit)txt+=' <b>Volltreffer!</b>';
   txt+=effTxt(mult);
   if(move.drain){const h=Math.floor(dmg*move.drain);att.hp=Math.min(att.maxHp,att.hp+h);
@@ -6433,10 +6655,23 @@ function aiChooseIdx(e,p){
   mv.forEach((m,i)=>{
     if(apOf(e,i)<=0||wirkungslos(m,p))return;
     let sc;
-    if(m.kind==='dmg'){const{dmg}=calcDamage(e,m,p);sc=dmg*(m.drain?1.15:1);}
+    if(m.kind==='dmg'){
+      // Kein ausgewürfelter Volltreffer in der Vorschau. Die echte Probe erfolgt beim Angriff.
+      const {dmg}=calcDamage(e,m,p,!!state.battle?.trainer?.smart);
+      sc=dmg*(m.drain&&e.hp<e.maxHp?1.15:1);
+      if(state.battle?.trainer?.smart){
+        if(m.hitsAll&&state.battle.double&&pActive().filter(z=>z.hp>0&&!wirkungslos(m,z)).length>1)sc*=1.22;
+        const art={def:'offen',spd:'langsam',atk:'matt'}[m.debuff];
+        if(art&&p.hp>dmg&&mv.some((x,j)=>x.kombi===art&&apOf(e,j)>0&&!kombiAktiv(x,p)&&!wirkungslos(x,p)))sc*=1.38;
+        if(dmg>=p.hp)sc+=p.maxHp;
+      }
+    }
     else if(m.kind==='status'){sc=effDef(p)*.55;}
     else if(m.kind==='heal'){sc=e.hp<e.maxHp*.28?e.maxHp*.3:0;}
-    else if(m.kind==='buff'){sc=(e.stAtk||0)<2&&e.hp>e.maxHp*.5?effAtk(e)*.4:0;}
+    else if(m.kind==='buff'){
+      const stufe=e[{atk:'stAtk',def:'stDef',spd:'stSpd'}[m.stat]]||0;
+      sc=stufe<2&&e.hp>e.maxHp*.5?effAtk(e)*.4:0;
+    }
     else if(m.kind==='debuff'){sc=(p.stAtk||0)>-2?effAtk(p)*.35:0;}
     else sc=0;
     sc*=moveAcc(m)/100;
@@ -6635,8 +6870,8 @@ function trainerWinRewards(){
     checkSidePickup(state.px,state.py);
   let txt=`🏅 ${b.rematch?tr.name+': "Wieder verloren!"':tr.win}<br>💰 +${money} Münzen!`;
   if(b.double)txt+=' (Doppelkampf-Bonus)';
-  if(tr.kind==='boss'&&state.area<7&&tr.key.endsWith('-boss'))txt+='<br>🚪 Das Tor ist jetzt offen!';
-  if(tr.kind==='rival')txt+='<br>Er zieht weiter ins nächste Gebiet...';
+  if(!b.rematch&&tr.kind==='boss'&&state.area<7&&tr.key.endsWith('-boss'))txt+='<br>🚪 Das Tor ist jetzt offen!';
+  if(!b.rematch&&tr.kind==='rival')txt+='<br>Er zieht weiter ins nächste Gebiet...';
   const sc=scrollForTrainer(tr);
   if(sc&&!b.rematch&&!(state.scrolls||[]).includes(tr.key)){
     state.scrolls=state.scrolls||[];state.scrolls.push(tr.key);
@@ -6666,8 +6901,8 @@ function trainerWinRewards(){
     addItem('schutzstein',1);
     txt+=`<br>🌫️ Nebelläufer Kaspar: "Der hier hat mich schon oft beschützt. Jetzt beschützt er dich."`;
   }
-  if(tr.key==='7-3'&&leagueFour())state.leagueProof=true;
-  if(tr.key==='7-4'&&arenaCleared(7)&&!state.champion){
+  if(!b.rematch&&tr.key==='7-3'&&leagueFour())state.leagueProof=true;
+  if(!b.rematch&&tr.key==='7-4'&&arenaCleared(7)&&!state.champion){
     state.champion=true;state.pendingTitle=true;state.championTeam=rememberTeam(state.team);
     txt+='<br><b>🏆 Du bist Champion! Weiter zur Ehrung.</b>';
   }
@@ -6941,7 +7176,7 @@ function aiTarget(e,foes){
   let best=foes[0],bs=-1;
   foes.forEach(f=>{
     const mv=aiChoose(e,f);
-    const sc=mv.power>0?calcDamage(e,mv,f).dmg/Math.max(1,f.hp):0;
+    const sc=mv.power>0?calcDamage(e,mv,f,true).dmg/Math.max(1,f.hp):0;
     if(sc>bs){bs=sc;best=f;}
   });
   return best;
@@ -7157,6 +7392,10 @@ function wirkungHinweis(move,ziel,kurz=false){
   if(wirkungslos(move,ziel))return kurz?'×':'× Ohne Wirkung';
   if(!move.power)return kurz?'✓':move.kind==='status'?STATUS[move.status].name:'Wert senken';
   const f=angriffsFaktor(move,ziel);
+  if(kombiAktiv(move,ziel)){
+    const art=f>1?'↑':f<1?'↓':'=';
+    return '<strong class="stark">'+art+'+'+KOMBI_BONUS+'</strong>';
+  }
   if(f>1)return '<strong class="stark">'+(kurz?'↑':'↑ Stark')+'</strong>';
   if(f<1)return '<strong class="schwach">'+(kurz?'↓':'↓ Schwach')+'</strong>';
   return kurz?'=':'Neutral';
@@ -8034,12 +8273,7 @@ const RELEARN_PRICE=350;
 
 // Was diese Kryptide beim Lehrer lernen kann
 function relearnPool(m){
-  const set=LEARNSETS[FAMILY_OF[m.id]]||[];
-  const ids=[];
-  set.forEach(pr=>{
-    if(pr[0]<=m.level&&m.moves.indexOf(pr[1])<0&&ids.indexOf(pr[1])<0)ids.push(pr[1]);
-  });
-  return ids;
+  return gelerntBis(m.id,m.level).filter(k=>!m.moves.includes(k));
 }
 function scrollPool(m){
   return Object.keys(state.bag).filter(k=>{
