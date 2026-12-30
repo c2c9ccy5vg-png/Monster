@@ -215,7 +215,7 @@ async function start(){
   const {los,auf}=require('./start.js');
   const browser=await los();
   try{
-    for(const [w,h] of [[320,568],[375,567],[390,664],[390,844],[430,932],[568,320],[667,375],[844,390],[1024,768]]){
+    for(const [w,h] of [[320,568],[375,567],[390,664],[390,691],[390,730],[390,844],[430,932],[568,320],[667,375],[844,390],[1024,768]]){
       const p=await auf(browser,{w,h,d:2});
       try{
         console.log(w,h,await p.evaluate(pruefeAnsicht));
