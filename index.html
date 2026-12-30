@@ -785,13 +785,35 @@ function moveDesc(m){
   const own=s=>s==='atk'?'den eigenen Angriff':s==='def'?'die eigene Verteidigung':'die eigene Initiative';
   const foe=s=>s==='atk'?'den Angriff':s==='def'?'die Verteidigung':'die Initiative';
   const p=[];
+  if(m.kind==='wetter'){
+    const w=WEATHER[m.wetter];
+    return w.name+' ab sofort für '+WETTERRUNDEN+' Runden · '+w.up+' +20 %, '+w.down+' −20 %';
+  }
+  if(m.kind==='schutz'){
+    const ziel=m.partner?'Partner im Doppel, sonst selbst':'Selbst';
+    return ziel+' · blockt die erste gegnerische Attacke dieser Runde'+
+      (m.blockHeilung?' und heilt dabei '+Math.round(100*m.blockHeilung)+' % KP':'')+' · eine Runde Pause';
+  }
+  if(m.kind==='hilfe'){
+    if(m.reinigt)p.push('heilt Statusprobleme');
+    if(m.heal)p.push('+'+Math.round(m.heal*100)+' % KP');
+    if(m.stat)p.push(st(m.stat)+' +'+(m.stages||1));
+    return 'Soforthilfe für den Partner oder, wenn allein, für sich selbst · '+p.join(' · ');
+  }
   if(m.kind==='buff')p.push('Erhöht '+own(m.stat)+(m.stages>1?' stark':''));
   else if(m.kind==='debuff')p.push('Senkt '+foe(m.stat)+' des Ziels'+(m.stages>1?' stark':''));
   else if(m.kind==='heal')p.push('Heilt '+Math.round(m.heal*100)+'% der eigenen KP');
   else if(m.kind==='status')p.push('Verursacht '+STATUS[m.status].name+' ('+Math.round(m.chance*100)+'%)');
   else{
-    p.push(m.power>=24?'Sehr starker Angriff':m.power>=18?'Starker Angriff':
-           m.power>=14?'Solider Angriff':'Schwacher, verlässlicher Angriff');
+    if(m.serie)p.push(serienText(m)+' Stärke '+m.power+' mit einer Trefferprobe');
+    else p.push(m.power>=24?'Sehr starker Angriff':m.power>=18?'Starker Angriff':
+           m.power>=14?'Solider Angriff':'Leichter Angriff');
+    if(m.prio)p.push(m.prio>0?'hat Vorrang':'kommt spät zum Zug');
+    if(m.rueck)p.push(Math.round(100*m.rueck)+' % der verlorenen KP des Ziels als Rückstoß');
+    if(m.klima)p.push('+'+KLIMA_BONUS+' Stärke bei '+WEATHER[m.klima].name);
+    if(m.plus)p.push('erhöht '+own(m.plus));
+    if(m.bricht)p.push('durchbricht Schutz für den Rest der Runde');
+    if(m.switchAfter)p.push('ermöglicht im Einzel einen Wechsel');
     if(m.hitsAll)p.push('trifft im Doppel beide Gegner');
     if(m.kombi)p.push('+'+KOMBI_BONUS+' Stärke '+KOMBI[m.kombi].text+' beim Ziel');
     if(m.sicher)p.push('trifft auch Geist und verfehlt nie');
@@ -849,6 +871,88 @@ const WEATHER={
 // ============================ ATTACKEN ============================
 function M(name,type,power,extra){return Object.assign({name,type,power,kind:'dmg'},extra||{});}
 const MOVES={
+  // Priorität vor Initiative. Serien teilen sich die Trefferprobe und kosten einmal AP.
+  vorstoss:M('Vorstoß','Normal',11,{prio:1,apOverride:12}),
+  deckung:M('Deckung','Normal',0,{kind:'schutz',prio:3,apOverride:5}),
+
+  sonnenruf:M('Sonnenruf','Feuer',0,{kind:'wetter',wetter:'sonne',prio:2,apOverride:4}),
+  funkenbiss:M('Funkenbiss','Feuer',9,{prio:1,status:'brand',chance:.15,apOverride:10}),
+  glutperlen:M('Glutperlen','Feuer',7,{serie:[2,3],acc:95,apOverride:10}),
+  brandritt:M('Brandritt','Feuer',29,{rueck:.30,acc:95}),
+  herdwache:M('Herdwache','Feuer',0,{kind:'hilfe',reinigt:true,stat:'atk',prio:2,apOverride:4}),
+  flammenlauf:M('Flammenlauf','Feuer',14,{plus:'spd'}),
+  mittagsglut:M('Mittagsglut','Feuer',21,{klima:'sonne',acc:100,apOverride:6}),
+
+  regenlied:M('Regenlied','Wasser',0,{kind:'wetter',wetter:'regen',prio:2,apOverride:4}),
+  springflut:M('Springflut','Wasser',12,{prio:1,acc:95,apOverride:10}),
+  perlenkette:M('Perlenkette','Wasser',8,{serie:[2,2],apOverride:12}),
+  quellsegen:M('Quellsegen','Wasser',0,{kind:'hilfe',heal:.3,prio:2,apOverride:5}),
+  regenbrecher:M('Regenbrecher','Wasser',17,{klima:'regen',hitsAll:true,apOverride:8}),
+  brandungsramme:M('Brandungsramme','Wasser',26,{rueck:.25,debuff:'def',acc:90}),
+
+  samensalve:M('Samensalve','Pflanze',6,{serie:[2,4],acc:90,apOverride:10}),
+  taukelch:M('Taukelch','Pflanze',0,{kind:'hilfe',heal:.18,reinigt:true,prio:2,apOverride:5}),
+  blattwall:M('Blattwall','Pflanze',0,{kind:'schutz',partner:true,blockHeilung:.1,prio:3,apOverride:4}),
+  morgenknospe:M('Morgenknospe','Pflanze',15,{klima:'sonne',drain:.45,apOverride:8}),
+  wurzeltritt:M('Wurzeltritt','Pflanze',13,{plus:'def'}),
+  dornenspurt:M('Dornenspurt','Pflanze',15,{prio:1,rueck:.25,apOverride:8}),
+
+  zuendfunke:M('Zündfunke','Elektro',10,{prio:1,plus:'spd',apOverride:8}),
+  polwechsel:M('Polwechsel','Elektro',0,{kind:'hilfe',stat:'spd',stages:2,prio:2,apOverride:5}),
+  pulspaar:M('Pulspaar','Elektro',10,{serie:[2,2],acc:90,apOverride:8}),
+  wolkenblitz:M('Wolkenblitz','Elektro',20,{klima:'regen',acc:100,apOverride:7}),
+
+  sandruf:M('Sandruf','Stein',0,{kind:'wetter',wetter:'sturm',prio:2,apOverride:4}),
+  duenenbruch:M('Dünenbruch','Stein',19,{klima:'sturm',debuff:'spd',apOverride:7}),
+  geroll:M('Geröllramme','Stein',31,{rueck:.25,prio:-1,acc:100}),
+
+  nebelruf:M('Nebelruf','Geist',0,{kind:'wetter',wetter:'nebel',prio:2,apOverride:4}),
+  spuktritt:M('Spuktritt','Geist',11,{prio:1,apOverride:10}),
+  schleierraub:M('Schleierraub','Geist',14,{klima:'nebel',drain:.55,apOverride:8}),
+  bannriss:M('Bannriss','Geist',16,{bricht:true,apOverride:8}),
+
+  schneeruf:M('Schneeruf','Eis',0,{kind:'wetter',wetter:'schnee',prio:2,apOverride:4}),
+  reifsplitter:M('Reifsplitter','Eis',9,{serie:[2,2],acc:95,apOverride:10}),
+  firngrat:M('Firngrat','Eis',18,{klima:'schnee',status:'frost',chance:.2,apOverride:7}),
+  frostsporn:M('Frostsporn','Eis',10,{prio:1,debuff:'spd',apOverride:8}),
+  eismantel:M('Eismantel','Eis',0,{kind:'hilfe',stat:'def',stages:2,prio:2,apOverride:5}),
+
+  nadelwirbel:M('Nadelwirbel','Gift',5,{serie:[3,4],apOverride:8}),
+  gegengift:M('Gegengift','Gift',0,{kind:'hilfe',reinigt:true,stat:'def',prio:2,apOverride:4}),
+  giftdurchstich:M('Giftdurchstich','Gift',13,{bricht:true,status:'gift',chance:.35,apOverride:8}),
+
+  kurzerhaken:M('Kurzer Haken','Kampf',12,{prio:1,apOverride:10}),
+  doppelkick:M('Doppelkick','Kampf',9,{serie:[2,2],apOverride:10}),
+  schulterwurf:M('Schulterwurf','Kampf',23,{prio:-1,debuff:'def',acc:100,apOverride:8}),
+  schutzbruch:M('Schutzbruch','Kampf',15,{bricht:true,debuff:'def',apOverride:8}),
+  schlachtruf:M('Schlachtruf','Kampf',0,{kind:'hilfe',stat:'atk',stages:2,prio:2,apOverride:4}),
+  wagnis:M('Wagnis','Kampf',32,{rueck:.35,acc:90}),
+
+  windspitze:M('Windspitze','Flug',10,{prio:1,apOverride:15}),
+  federtanz:M('Federtanz','Flug',7,{serie:[3,3],acc:85,apOverride:7}),
+  aufwind:M('Aufwind','Flug',0,{kind:'hilfe',stat:'spd',heal:.15,prio:2,apOverride:5}),
+  klippensturz:M('Klippensturz','Flug',28,{rueck:.25,acc:95}),
+  sturmluecke:M('Sturmlücke','Flug',12,{bricht:true,prio:1,apOverride:7}),
+
+  zinnenflug:M('Zinnenflug','Drache',12,{prio:1,acc:95,apOverride:10}),
+  zwillingsbiss:M('Zwillingsbiss','Drache',10,{serie:[2,2],acc:95,apOverride:8}),
+  schuppenhut:M('Schuppenhut','Drache',0,{kind:'schutz',prio:3,blockHeilung:.08,apOverride:3}),
+  ahnenruf:M('Ahnenruf','Drache',0,{kind:'hilfe',stat:'atk',heal:.12,prio:2,apOverride:4}),
+  kammstoss:M('Kammstoß','Drache',13,{plus:'atk',apOverride:10}),
+  talbeben:M('Talbeben','Drache',12,{hitsAll:true,debuff:'def',apOverride:8}),
+  unwetterzahn:M('Unwetterzahn','Drache',19,{klima:'sturm',bricht:true,apOverride:7}),
+  gratbrecher:M('Gratbrecher','Drache',30,{rueck:.3,acc:95}),
+  winteratem:M('Winteratem','Drache',16,{klima:'schnee',hitsAll:true,apOverride:7}),
+
+  stahlfeder:M('Stahlfeder','Metall',11,{prio:1,apOverride:10}),
+  eisenhagel:M('Eisenhagel','Metall',6,{serie:[2,4],acc:95,apOverride:8}),
+  schildwacht:M('Schildwacht','Metall',0,{kind:'schutz',partner:true,prio:3,apOverride:5}),
+  gehaertet:M('Härteschlag','Metall',15,{plus:'def',apOverride:10}),
+  bolzenbruch:M('Bolzenbruch','Metall',17,{bricht:true,acc:95,apOverride:10}),
+  magnetfeld:M('Magnetfeld','Metall',10,{hitsAll:true,debuff:'spd',apOverride:10}),
+  ambossfall:M('Ambossfall','Metall',28,{prio:-1,acc:100}),
+  kernschmelze:M('Kernschmelze','Metall',29,{rueck:.33,acc:95,plus:'atk',apOverride:4}),
+
   // Normal
   rempler:M('Rempler','Normal',10), krallenhieb:M('Krallenhieb','Normal',14),
   kraftschlag:M('Kraftschlag','Normal',19), wuchtstoss:M('Wuchtstoß','Normal',25),
@@ -966,7 +1070,7 @@ const MOVES={
   wuestensturm:M('Wüstensturm','Stein',30),
   neunschweifzorn:M('Neunschweifzorn','Geist',28,{debuff:'def',stages:1}),
   hydragift:M('Hydragift','Gift',28,{status:'gift',chance:.3}),
-  dreifachschlag:M('Dreifachschlag','Kampf',30),
+  dreifachschlag:M('Dreifachschlag','Kampf',10,{serie:[3,3],acc:85,apOverride:5}),
   sternengalopp:M('Sternengalopp','Flug',30),
   // ============ Spreiz-Attacken: treffen im Doppelkampf automatisch beide Gegner ============
   schockwelle:M('Schockwelle','Normal',8,{hitsAll:true}),
@@ -1553,33 +1657,33 @@ ABBILDER.forEach(id=>{FAMILY_OF[id]=id;});
 const STARTERS=['flamko','aquappi','blattli'];
 
 const LEARNSETS={
-  flamko:[[1,'rempler'],[1,'flammenwurf'],[4,'schockwelle'],[6,'glutstoss'],[10,'krallenhieb'],[14,'glutwelle'],[16,'glutregen'],[18,'kampfschrei'],[22,'steinwurf'],[24,'brandmal'],[26,'kraftschlag'],[32,'infernoklinge'],[36,'bruchkante'],[38,'hitzeschild'],[44,'wuchtstoss'],[56,'vulkanherz']],
-  aquappi:[[1,'rempler'],[1,'wasserstrahl'],[4,'schockwelle'],[6,'nebelstoss'],[10,'krallenhieb'],[12,'gezeitenzug'],[14,'wasserwoge'],[18,'aquaheilung'],[20,'sogbrecher'],[22,'blitzschlag'],[26,'kraftschlag'],[32,'sturmflut'],[35,'klirrbiss'],[38,'schild'],[44,'wuchtstoss'],[56,'flutkrone']],
-  blattli:[[1,'rempler'],[1,'blattschuss'],[4,'schockwelle'],[6,'blattsauger'],[10,'krallenhieb'],[12,'rankennetz'],[14,'blattklinge'],[18,'sporennebel'],[20,'moosgriff'],[22,'gifthieb'],[26,'kraftschlag'],[32,'urwaldzorn'],[36,'fieberstich'],[38,'erholung'],[44,'wuchtstoss'],[56,'wurzelgericht']],
-  zappzap:[[1,'rempler'],[1,'blitzschlag'],[4,'schockwelle'],[6,'funkenflug'],[10,'krallenhieb'],[10,'kettenblitz'],[12,'leitfunke'],[14,'donnerschlag'],[18,'donnerwelle'],[20,'blitzfang'],[22,'eiswind'],[26,'kraftschlag'],[32,'gewittersturm'],[36,'nietenhieb'],[38,'kampfschrei'],[44,'wuchtstoss'],[56,'blitzkaskade']],
-  brockel:[[1,'rempler'],[1,'steinwurf'],[4,'schockwelle'],[6,'steinstaub'],[10,'krallenhieb'],[10,'geroellhagel'],[14,'felslawine'],[16,'bruchkante'],[18,'panzerung'],[22,'flammenwurf'],[24,'schuttstrom'],[26,'kraftschlag'],[32,'bergsturz'],[36,'nietenhieb'],[38,'einschuechtern'],[44,'wuchtstoss'],[56,'erdbeben']],
-  spuki:[[1,'rempler'],[1,'spukschlag'],[4,'schockwelle'],[6,'schattenzehr'],[10,'krallenhieb'],[14,'schattenkralle'],[16,'moorlicht'],[18,'fluch'],[22,'gifthieb'],[24,'nachhall'],[26,'kraftschlag'],[32,'seelenriss'],[36,'reifschleier'],[38,'giftwolke'],[44,'wuchtstoss'],[56,'seelenschrei']],
-  frosti:[[1,'rempler'],[1,'frostbiss'],[4,'schockwelle'],[6,'frosthauch'],[10,'krallenhieb'],[10,'frostexplosion'],[14,'eissturm'],[16,'reifschleier'],[18,'eiswind'],[22,'wasserstrahl'],[24,'klirrbiss'],[26,'kraftschlag'],[32,'gletscherbruch'],[36,'sogbrecher'],[38,'schild'],[44,'wuchtstoss'],[56,'frostkrone']],
-  giftling:[[1,'rempler'],[1,'giftstachel'],[4,'schockwelle'],[6,'gifthieb'],[10,'krallenhieb'],[10,'giftnebel'],[14,'saeurewelle'],[16,'laugenbiss'],[18,'giftwolke'],[22,'schattenzehr'],[24,'fieberstich'],[26,'kraftschlag'],[32,'toxinflut'],[36,'nachhall'],[38,'einschuechtern'],[44,'wuchtstoss'],[56,'giftkrone']],
-  flatterix:[[1,'rempler'],[1,'windstoss'],[4,'schockwelle'],[6,'einschuechtern'],[10,'luftwirbel'],[12,'windschere'],[14,'sturmflug'],[18,'kampfschrei'],[20,'sturzpfeil'],[22,'krallenhieb'],[26,'kraftschlag'],[32,'orkanschlag'],[34,'rudelbiss'],[38,'eiswind'],[44,'wuchtstoss'],[56,'himmelssturz']],
-  draklin:[[1,'rempler'],[1,'drachenklaue'],[4,'schockwelle'],[6,'krallenhieb'],[10,'einschuechtern'],[16,'drachenstoss'],[18,'glutregen'],[20,'flammenwurf'],[24,'drachentanz'],[26,'schuppenriss'],[28,'kraftschlag'],[34,'drachensturm'],[38,'fintenstoss'],[40,'glutwelle'],[46,'wuchtstoss'],[56,'urzeitatem']],
-  erzling:[[1,'rempler'],[1,'metallklaue'],[4,'schockwelle'],[6,'steinstaub'],[10,'krallenhieb'],[15,'stahlschlag'],[16,'bruchkante'],[19,'stahlpanzer'],[23,'steinwurf'],[25,'nietenhieb'],[28,'kraftschlag'],[33,'erzsturm'],[36,'schuttstrom'],[39,'felslawine'],[45,'wuchtstoss'],[56,'titanschlag']],
-  faustli:[[1,'rempler'],[1,'fausthieb'],[4,'schockwelle'],[6,'konter'],[10,'krallenhieb'],[14,'wirbelschlag'],[16,'fintenstoss'],[18,'ausholer'],[22,'steinwurf'],[24,'bruchkante'],[26,'kraftschlag'],[32,'titanenfaust'],[36,'schuttstrom'],[38,'panzerung'],[44,'wuchtstoss'],[56,'finalfaust']],
-  zwitscherling:[[1,'rempler'],[1,'windstoss'],[4,'schockwelle'],[8,'luftwirbel'],[12,'windschere'],[14,'krallenhieb'],[18,'sturzpfeil'],[20,'sturmflug'],[26,'leitfunke'],[28,'orkanschlag'],[36,'sturmschwinge'],[44,'blitzfang'],[56,'sturmkrone']],
-  dornkeim:[[1,'gifthieb'],[1,'blattschuss'],[4,'schockwelle'],[6,'giftstachel'],[10,'giftnebel'],[12,'blattklinge'],[15,'rankennetz'],[18,'saeurewelle'],[22,'moosgriff'],[26,'urwaldzorn'],[32,'toxinflut'],[36,'fieberstich'],[40,'rankengriff'],[56,'dornengericht']],
-  kieselknirps:[[1,'fausthieb'],[1,'steinwurf'],[4,'schockwelle'],[6,'wirbelschlag'],[10,'geroellhagel'],[12,'felslawine'],[16,'bruchkante'],[18,'konter'],[22,'fintenstoss'],[26,'titanenfaust'],[32,'bergsturz'],[36,'schuttstrom'],[40,'urfaust'],[56,'gipfelsturz']],
-  schaltling:[[1,'metallklaue'],[1,'blitzschlag'],[4,'schockwelle'],[6,'funkenflug'],[10,'kettenblitz'],[12,'stahlschlag'],[15,'leitfunke'],[18,'donnerschlag'],[23,'nietenhieb'],[26,'erzsturm'],[32,'donnerlanze'],[36,'blitzfang'],[40,'stahlkern'],[56,'ueberlastung']],
-  firnling:[[1,'frostbiss'],[1,'drachenklaue'],[4,'schockwelle'],[6,'frosthauch'],[10,'frostexplosion'],[12,'eissturm'],[15,'eiswind'],[18,'drachenstoss'],[22,'klirrbiss'],[26,'frostnova'],[32,'drachensturm'],[36,'schuppenriss'],[44,'reifschleier'],[56,'ewigerfrost']],
-  lichthirsch:[[1,'rempler'],[1,'schild'],[4,'schockwelle'],[6,'krallenhieb'],[10,'blattschuss'],[12,'kampfschrei'],[18,'einschuechtern'],[20,'moosgriff'],[24,'kraftschlag'],[28,'rankennetz'],[32,'erholung'],[36,'rudelbiss'],[40,'urgewalt'],[56,'morgenlicht']],
-  nesselqualle:[[1,'wasserstrahl'],[1,'gifthieb'],[4,'schockwelle'],[6,'nebelstoss'],[12,'giftstachel'],[15,'gezeitenzug'],[18,'wasserwoge'],[22,'sogbrecher'],[26,'giftflut'],[30,'fieberstich'],[34,'flutwelle'],[42,'giftnebel'],[56,'todesstroemung']],
-  grimling:[[1,'rempler'],[1,'fausthieb'],[4,'schockwelle'],[8,'krallenhieb'],[12,'einschuechtern'],[14,'ausholer'],[18,'konter'],[20,'wirbelschlag'],[25,'fintenstoss'],[28,'kraftschlag'],[34,'rudelbiss'],[40,'titanenfaust'],[48,'bruchkante'],[56,'alphabiss']],
-  schlingling:[[1,'gifthieb'],[1,'rempler'],[4,'schockwelle'],[8,'giftstachel'],[12,'blattsauger'],[14,'saeurewelle'],[18,'laugenbiss'],[22,'toxinflut'],[28,'giftwolke'],[34,'fieberstich'],[42,'schattenzehr'],[48,'nachhall'],[56,'urgifthauch']],
-  wuestling:[[1,'rempler'],[1,'steinwurf'],[4,'schockwelle'],[8,'krallenhieb'],[10,'geroellhagel'],[14,'felslawine'],[18,'steinstaub'],[22,'bergsturz'],[26,'bruchkante'],[32,'schuttstrom'],[38,'rudelbiss'],[46,'flammenwurf'],[56,'wuestensturm']],
-  rotfell:[[1,'rempler'],[1,'spukschlag'],[4,'schockwelle'],[8,'krallenhieb'],[12,'glutstoss'],[14,'schattenkralle'],[18,'moorlicht'],[22,'seelenriss'],[28,'nachhall'],[34,'glutregen'],[40,'brandmal'],[48,'wuchtstoss'],[56,'neunschweifzorn']],
-  giftschlinge:[[1,'gifthieb'],[1,'drachenklaue'],[4,'schockwelle'],[8,'saeurewelle'],[12,'giftnebel'],[14,'drachenstoss'],[18,'laugenbiss'],[22,'toxinflut'],[28,'schuppenriss'],[34,'fieberstich'],[42,'drachensturm'],[48,'flammenwurf'],[56,'hydragift']],
-  dreiwart:[[1,'spukschlag'],[1,'fausthieb'],[4,'schockwelle'],[8,'schattenkralle'],[14,'konter'],[18,'fluch'],[20,'wirbelschlag'],[26,'fintenstoss'],[28,'seelenriss'],[34,'moorlicht'],[40,'nachhall'],[48,'titanenfaust'],[56,'dreifachschlag']],
-  wolkenross:[[1,'rempler'],[1,'windstoss'],[4,'schockwelle'],[8,'krallenhieb'],[12,'funkenflug'],[14,'luftwirbel'],[18,'sturzpfeil'],[22,'orkanschlag'],[28,'windschere'],[34,'blitzfang'],[40,'wuchtstoss'],[48,'eiswind'],[56,'sternengalopp']],
-  nebelwisp:[[1,'spukschlag'],[1,'nebelstoss'],[6,'schattenzehr'],[12,'moorlicht'],[14,'schattenkralle'],[18,'fluch'],[22,'nachhall'],[28,'gezeitenzug'],[32,'seelenriss'],[39,'sogbrecher'],[47,'reifschleier'],[56,'seelenschrei']],
+  flamko:[[1,'rempler'],[1,'flammenwurf'],[4,'schockwelle'],[6,'glutstoss'],[8,'funkenbiss'],[10,'krallenhieb'],[14,'glutwelle'],[16,'glutregen'],[18,'kampfschrei'],[21,'glutperlen'],[22,'steinwurf'],[24,'brandmal'],[26,'kraftschlag'],[28,'sonnenruf'],[32,'infernoklinge'],[34,'flammenlauf'],[36,'bruchkante'],[38,'hitzeschild'],[42,'mittagsglut'],[44,'wuchtstoss'],[49,'brandritt'],[56,'vulkanherz']],
+  aquappi:[[1,'rempler'],[1,'wasserstrahl'],[4,'schockwelle'],[6,'nebelstoss'],[8,'springflut'],[10,'krallenhieb'],[12,'gezeitenzug'],[14,'wasserwoge'],[16,'perlenkette'],[18,'aquaheilung'],[20,'sogbrecher'],[22,'blitzschlag'],[25,'regenlied'],[26,'kraftschlag'],[29,'quellsegen'],[32,'sturmflut'],[35,'klirrbiss'],[38,'schild'],[41,'regenbrecher'],[44,'wuchtstoss'],[56,'flutkrone']],
+  blattli:[[1,'rempler'],[1,'blattschuss'],[4,'schockwelle'],[6,'blattsauger'],[8,'samensalve'],[10,'krallenhieb'],[12,'rankennetz'],[14,'blattklinge'],[16,'blattwall'],[18,'sporennebel'],[20,'moosgriff'],[22,'gifthieb'],[25,'taukelch'],[26,'kraftschlag'],[29,'wurzeltritt'],[32,'urwaldzorn'],[36,'fieberstich'],[38,'erholung'],[42,'morgenknospe'],[44,'wuchtstoss'],[56,'wurzelgericht']],
+  zappzap:[[1,'rempler'],[1,'blitzschlag'],[4,'schockwelle'],[6,'funkenflug'],[8,'zuendfunke'],[10,'krallenhieb'],[10,'kettenblitz'],[12,'leitfunke'],[14,'donnerschlag'],[16,'pulspaar'],[18,'donnerwelle'],[20,'blitzfang'],[22,'eiswind'],[24,'polwechsel'],[26,'kraftschlag'],[32,'gewittersturm'],[36,'nietenhieb'],[38,'kampfschrei'],[42,'wolkenblitz'],[44,'wuchtstoss'],[56,'blitzkaskade']],
+  brockel:[[1,'rempler'],[1,'steinwurf'],[4,'schockwelle'],[6,'steinstaub'],[10,'krallenhieb'],[10,'geroellhagel'],[12,'deckung'],[14,'felslawine'],[16,'bruchkante'],[18,'panzerung'],[22,'flammenwurf'],[24,'schuttstrom'],[26,'kraftschlag'],[27,'sandruf'],[32,'bergsturz'],[34,'duenenbruch'],[36,'nietenhieb'],[38,'einschuechtern'],[44,'wuchtstoss'],[46,'geroll'],[56,'erdbeben']],
+  spuki:[[1,'rempler'],[1,'spukschlag'],[4,'schockwelle'],[6,'schattenzehr'],[8,'spuktritt'],[10,'krallenhieb'],[14,'schattenkralle'],[16,'moorlicht'],[18,'fluch'],[22,'gifthieb'],[24,'nachhall'],[26,'kraftschlag'],[27,'nebelruf'],[32,'seelenriss'],[35,'schleierraub'],[36,'reifschleier'],[38,'giftwolke'],[42,'bannriss'],[44,'wuchtstoss'],[56,'seelenschrei']],
+  frosti:[[1,'rempler'],[1,'frostbiss'],[4,'schockwelle'],[6,'frosthauch'],[8,'frostsporn'],[10,'krallenhieb'],[10,'frostexplosion'],[14,'eissturm'],[16,'reifschleier'],[18,'eiswind'],[20,'schneeruf'],[22,'wasserstrahl'],[24,'klirrbiss'],[26,'kraftschlag'],[29,'reifsplitter'],[32,'gletscherbruch'],[34,'firngrat'],[36,'sogbrecher'],[38,'schild'],[42,'eismantel'],[44,'wuchtstoss'],[56,'frostkrone']],
+  giftling:[[1,'rempler'],[1,'giftstachel'],[4,'schockwelle'],[6,'gifthieb'],[10,'krallenhieb'],[10,'giftnebel'],[12,'nadelwirbel'],[14,'saeurewelle'],[16,'laugenbiss'],[18,'giftwolke'],[21,'gegengift'],[22,'schattenzehr'],[24,'fieberstich'],[26,'kraftschlag'],[30,'giftdurchstich'],[32,'toxinflut'],[36,'nachhall'],[38,'einschuechtern'],[44,'wuchtstoss'],[56,'giftkrone']],
+  flatterix:[[1,'rempler'],[1,'windstoss'],[4,'schockwelle'],[6,'einschuechtern'],[8,'vorstoss'],[10,'luftwirbel'],[12,'windschere'],[14,'sturmflug'],[16,'aufwind'],[18,'kampfschrei'],[20,'sturzpfeil'],[22,'krallenhieb'],[26,'kraftschlag'],[29,'federtanz'],[32,'orkanschlag'],[34,'rudelbiss'],[38,'eiswind'],[42,'klippensturz'],[44,'wuchtstoss'],[56,'himmelssturz']],
+  draklin:[[1,'rempler'],[1,'drachenklaue'],[4,'schockwelle'],[6,'krallenhieb'],[8,'zinnenflug'],[10,'einschuechtern'],[13,'schuppenhut'],[16,'drachenstoss'],[18,'glutregen'],[20,'flammenwurf'],[22,'zwillingsbiss'],[24,'drachentanz'],[26,'schuppenriss'],[28,'kraftschlag'],[30,'ahnenruf'],[34,'drachensturm'],[36,'kammstoss'],[38,'fintenstoss'],[40,'glutwelle'],[43,'talbeben'],[46,'wuchtstoss'],[50,'gratbrecher'],[56,'urzeitatem']],
+  erzling:[[1,'rempler'],[1,'metallklaue'],[4,'schockwelle'],[6,'steinstaub'],[8,'stahlfeder'],[10,'krallenhieb'],[13,'schildwacht'],[15,'stahlschlag'],[16,'bruchkante'],[19,'stahlpanzer'],[21,'eisenhagel'],[23,'steinwurf'],[25,'nietenhieb'],[27,'gehaertet'],[28,'kraftschlag'],[32,'bolzenbruch'],[33,'erzsturm'],[36,'schuttstrom'],[39,'felslawine'],[42,'ambossfall'],[45,'wuchtstoss'],[50,'kernschmelze'],[56,'titanschlag']],
+  faustli:[[1,'rempler'],[1,'fausthieb'],[4,'schockwelle'],[6,'konter'],[8,'kurzerhaken'],[10,'krallenhieb'],[12,'doppelkick'],[14,'wirbelschlag'],[16,'fintenstoss'],[18,'ausholer'],[21,'schlachtruf'],[22,'steinwurf'],[24,'bruchkante'],[26,'kraftschlag'],[30,'schutzbruch'],[32,'titanenfaust'],[36,'schuttstrom'],[38,'panzerung'],[42,'wagnis'],[44,'wuchtstoss'],[56,'finalfaust']],
+  zwitscherling:[[1,'rempler'],[1,'windstoss'],[4,'schockwelle'],[8,'luftwirbel'],[10,'windspitze'],[12,'windschere'],[14,'krallenhieb'],[16,'aufwind'],[18,'sturzpfeil'],[20,'sturmflug'],[24,'federtanz'],[26,'leitfunke'],[28,'orkanschlag'],[33,'sturmluecke'],[36,'sturmschwinge'],[44,'blitzfang'],[48,'klippensturz'],[56,'sturmkrone']],
+  dornkeim:[[1,'gifthieb'],[1,'blattschuss'],[4,'schockwelle'],[6,'giftstachel'],[8,'samensalve'],[10,'giftnebel'],[12,'blattklinge'],[14,'taukelch'],[15,'rankennetz'],[18,'saeurewelle'],[21,'blattwall'],[22,'moosgriff'],[26,'urwaldzorn'],[29,'dornenspurt'],[32,'toxinflut'],[36,'fieberstich'],[38,'giftdurchstich'],[40,'rankengriff'],[56,'dornengericht']],
+  kieselknirps:[[1,'fausthieb'],[1,'steinwurf'],[4,'schockwelle'],[6,'wirbelschlag'],[8,'doppelkick'],[10,'geroellhagel'],[12,'felslawine'],[15,'deckung'],[16,'bruchkante'],[18,'konter'],[22,'fintenstoss'],[24,'schulterwurf'],[26,'titanenfaust'],[32,'bergsturz'],[35,'schutzbruch'],[36,'schuttstrom'],[40,'urfaust'],[44,'geroll'],[56,'gipfelsturz']],
+  schaltling:[[1,'metallklaue'],[1,'blitzschlag'],[4,'schockwelle'],[6,'funkenflug'],[8,'stahlfeder'],[10,'kettenblitz'],[12,'stahlschlag'],[15,'leitfunke'],[16,'magnetfeld'],[18,'donnerschlag'],[22,'polwechsel'],[23,'nietenhieb'],[26,'erzsturm'],[29,'eisenhagel'],[32,'donnerlanze'],[36,'blitzfang'],[38,'pulspaar'],[40,'stahlkern'],[45,'kernschmelze'],[56,'ueberlastung']],
+  firnling:[[1,'frostbiss'],[1,'drachenklaue'],[4,'schockwelle'],[6,'frosthauch'],[8,'reifsplitter'],[10,'frostexplosion'],[12,'eissturm'],[14,'schuppenhut'],[15,'eiswind'],[18,'drachenstoss'],[20,'schneeruf'],[22,'klirrbiss'],[26,'frostnova'],[29,'winteratem'],[32,'drachensturm'],[36,'schuppenriss'],[40,'firngrat'],[44,'reifschleier'],[50,'unwetterzahn'],[56,'ewigerfrost']],
+  lichthirsch:[[1,'rempler'],[1,'schild'],[4,'schockwelle'],[6,'krallenhieb'],[8,'vorstoss'],[10,'blattschuss'],[12,'kampfschrei'],[15,'taukelch'],[18,'einschuechtern'],[20,'moosgriff'],[22,'sonnenruf'],[24,'kraftschlag'],[28,'rankennetz'],[30,'morgenknospe'],[32,'erholung'],[36,'rudelbiss'],[40,'urgewalt'],[45,'blattwall'],[56,'morgenlicht']],
+  nesselqualle:[[1,'wasserstrahl'],[1,'gifthieb'],[4,'schockwelle'],[6,'nebelstoss'],[9,'perlenkette'],[12,'giftstachel'],[15,'gezeitenzug'],[16,'gegengift'],[18,'wasserwoge'],[22,'sogbrecher'],[24,'regenlied'],[26,'giftflut'],[30,'fieberstich'],[32,'regenbrecher'],[34,'flutwelle'],[40,'nadelwirbel'],[42,'giftnebel'],[56,'todesstroemung']],
+  grimling:[[1,'rempler'],[1,'fausthieb'],[4,'schockwelle'],[6,'vorstoss'],[8,'krallenhieb'],[10,'deckung'],[12,'einschuechtern'],[14,'ausholer'],[16,'schlachtruf'],[18,'konter'],[20,'wirbelschlag'],[24,'kurzerhaken'],[25,'fintenstoss'],[28,'kraftschlag'],[34,'rudelbiss'],[36,'schutzbruch'],[40,'titanenfaust'],[44,'wagnis'],[48,'bruchkante'],[56,'alphabiss']],
+  schlingling:[[1,'gifthieb'],[1,'rempler'],[4,'schockwelle'],[8,'giftstachel'],[10,'nadelwirbel'],[12,'blattsauger'],[14,'saeurewelle'],[16,'gegengift'],[18,'laugenbiss'],[22,'toxinflut'],[24,'giftdurchstich'],[28,'giftwolke'],[34,'fieberstich'],[36,'zwillingsbiss'],[42,'schattenzehr'],[48,'nachhall'],[56,'urgifthauch']],
+  wuestling:[[1,'rempler'],[1,'steinwurf'],[4,'schockwelle'],[6,'vorstoss'],[8,'krallenhieb'],[10,'geroellhagel'],[12,'sandruf'],[14,'felslawine'],[18,'steinstaub'],[22,'bergsturz'],[24,'duenenbruch'],[26,'bruchkante'],[29,'geroll'],[32,'schuttstrom'],[38,'rudelbiss'],[42,'unwetterzahn'],[46,'flammenwurf'],[56,'wuestensturm']],
+  rotfell:[[1,'rempler'],[1,'spukschlag'],[4,'schockwelle'],[8,'krallenhieb'],[10,'spuktritt'],[12,'glutstoss'],[14,'schattenkralle'],[16,'herdwache'],[18,'moorlicht'],[22,'seelenriss'],[24,'flammenlauf'],[28,'nachhall'],[32,'sonnenruf'],[34,'glutregen'],[40,'brandmal'],[42,'mittagsglut'],[46,'brandritt'],[48,'wuchtstoss'],[56,'neunschweifzorn']],
+  giftschlinge:[[1,'gifthieb'],[1,'drachenklaue'],[4,'schockwelle'],[8,'saeurewelle'],[10,'zinnenflug'],[12,'giftnebel'],[14,'drachenstoss'],[16,'nadelwirbel'],[18,'laugenbiss'],[22,'toxinflut'],[24,'kammstoss'],[28,'schuppenriss'],[30,'giftdurchstich'],[34,'fieberstich'],[37,'talbeben'],[42,'drachensturm'],[46,'gratbrecher'],[48,'flammenwurf'],[56,'hydragift']],
+  dreiwart:[[1,'spukschlag'],[1,'fausthieb'],[4,'schockwelle'],[8,'schattenkralle'],[10,'kurzerhaken'],[14,'konter'],[16,'schlachtruf'],[18,'fluch'],[20,'wirbelschlag'],[24,'bannriss'],[26,'fintenstoss'],[28,'seelenriss'],[32,'schulterwurf'],[34,'moorlicht'],[40,'nachhall'],[45,'wagnis'],[48,'titanenfaust'],[56,'dreifachschlag']],
+  wolkenross:[[1,'rempler'],[1,'windstoss'],[4,'schockwelle'],[8,'krallenhieb'],[10,'windspitze'],[12,'funkenflug'],[14,'luftwirbel'],[16,'aufwind'],[18,'sturzpfeil'],[22,'orkanschlag'],[24,'sturmluecke'],[28,'windschere'],[32,'regenlied'],[34,'blitzfang'],[38,'wolkenblitz'],[40,'wuchtstoss'],[44,'klippensturz'],[48,'eiswind'],[56,'sternengalopp']],
+  nebelwisp:[[1,'spukschlag'],[1,'nebelstoss'],[6,'schattenzehr'],[9,'spuktritt'],[12,'moorlicht'],[14,'schattenkralle'],[16,'nebelruf'],[18,'fluch'],[22,'nachhall'],[24,'schleierraub'],[28,'gezeitenzug'],[32,'seelenriss'],[35,'bannriss'],[39,'sogbrecher'],[47,'reifschleier'],[56,'seelenschrei']],
   silvarion:[[1,'blattklinge'],[1,'krallenhieb'],[1,'sporennebel'],[1,'weltenwurzel']],
   voltrex:[[1,'donnerschlag'],[1,'krallenhieb'],[1,'eiswind'],[1,'sturmzorn']],
   umbrakor:[[1,'schattenkralle'],[1,'gifthieb'],[1,'fluch'],[1,'nachtschlund']],
@@ -1589,8 +1693,7 @@ const LEARNSETS={
   abbild_umbrakor:[[1,'schattenkralle'],[1,'gifthieb'],[1,'fluch'],[1,'nachtschlund']],
   abbild_aeternis:[[1,'kraftschlag'],[1,'gletscherbruch'],[1,'panzerung'],[1,'ewigkeitsschlag']],
   valenor:[[1,'kronenschlag'],[1,'gletscherbruch'],[1,'stahlpanzer'],[1,'eiswind']],
-  krabbo:[[1,'rempler'],[1,'wasserstrahl'],[4,'schockwelle'],[6,'nebelstoss'],[10,'krallenhieb'],[12,'bruchkante'],[14,'wasserwoge'],[16,'gezeitenzug'],[18,'panzerung'],[20,'schuttstrom'],[22,'frostbiss'],[26,'kraftschlag'],[30,'sogbrecher'],[32,'sturmflut'],[38,'schild'],[44,'wuchtstoss'],[56,'panzerbrecher']],
-};
+  krabbo:[[1,'rempler'],[1,'wasserstrahl'],[4,'schockwelle'],[6,'nebelstoss'],[8,'deckung'],[10,'krallenhieb'],[12,'bruchkante'],[14,'wasserwoge'],[16,'gezeitenzug'],[18,'panzerung'],[20,'schuttstrom'],[22,'frostbiss'],[24,'quellsegen'],[26,'kraftschlag'],[28,'schildwacht'],[30,'sogbrecher'],[32,'sturmflut'],[38,'schild'],[41,'brandungsramme'],[44,'wuchtstoss'],[56,'panzerbrecher']],};
 
 // ============================ ITEMS ============================
 const ITEMS={
@@ -2083,7 +2186,7 @@ const TRAINERPLAENE={
   '1-0':kader('flatterix',['blattli',10,'blattsauger']),
   '1-1':kader('giftling',['dornkeim',12,'gifthieb']),
   '1-2':kader('spuki',['flatterix',14,'windschere']),
-  '1-3':kader('lichthirsch',['dornkeim',15,'rankennetz'],['grimling',16,'ausholer']),
+  '1-3':kader('lichthirsch',['dornkeim',15,'rankennetz','taukelch'],['grimling',16,'ausholer']),
   '1-4':kader('blattli',['schlingling',17,'blattsauger'],['giftling',18,'giftwolke']),
   'arena-1-0':kader('dornkeim',['lichthirsch',11,'blattschuss']),
   'arena-1-1':kader('schlingling',['spuki',13,'schattenzehr']),
@@ -2110,7 +2213,7 @@ const TRAINERPLAENE={
   '3-0':kader('zappzap',['flamko',21,'glutstoss'],['wolkenross',22,'luftwirbel','sturzpfeil']),
   '3-1':kader('faustli',['schaltling',23,'leitfunke','nietenhieb'],['flamko',24,'glutstoss','brandmal']),
   '3-2':kader('wolkenross',['flatterix',25,'windschere'],['zwitscherling',26,'luftwirbel','sturzpfeil']),
-  '3-3':kader('schaltling',['wolkenross',26,'luftwirbel'],['zappzap',27,'blitzfang'],['faustli',28,'konter','fintenstoss']),
+  '3-3':kader('schaltling',['wolkenross',26,'luftwirbel','aufwind'],['zappzap',27,'blitzfang','pulspaar'],['faustli',28,'konter','fintenstoss']),
   '3-4':kader('flamko',['faustli',28,'ausholer'],['zappzap',29,'donnerwelle'],['wolkenross',30,'windschere']),
   'arena-3-0':kader('faustli',['zwitscherling',22,'luftwirbel'],['zappzap',23,'blitzfang']),
   'arena-3-1':kader('flatterix',['flamko',24,'glutregen'],['wolkenross',25,'funkenflug']),
@@ -2123,7 +2226,7 @@ const TRAINERPLAENE={
 
   // Aschekrater
   '4-0':kader('schaltling',['brockel',27,'steinstaub'],['erzling',28,'bruchkante','nietenhieb']),
-  '4-1':kader('kieselknirps',['flamko',29,'glutstoss','brandmal'],['faustli',30,'konter','fintenstoss']),
+  '4-1':kader('kieselknirps',['flamko',29,'glutstoss','brandmal','sonnenruf'],['faustli',30,'konter','fintenstoss']),
   '4-2':kader('erzling',['wuestling',31,'steinstaub'],['brockel',32,'bruchkante','schuttstrom']),
   '4-3':kader('flamko',['faustli',32,'ausholer'],['wuestling',33,'schuttstrom'],['kieselknirps',34,'bruchkante','fintenstoss']),
   '4-4':kader('brockel',['erzling',34,'stahlpanzer'],['flamko',35,'glutregen'],['schaltling',36,'leitfunke','nietenhieb']),
@@ -2140,12 +2243,12 @@ const TRAINERPLAENE={
   // Nebelmoor
   '5-0':kader('giftling',['rotfell',33,'moorlicht','nachhall'],['spuki',34,'schattenzehr']),
   '5-1':kader('schlingling',['firnling',35,'eiswind','klirrbiss'],['giftschlinge',36,'giftnebel','fieberstich']),
-  '5-2':kader('rotfell',['spuki',37,'moorlicht'],['giftling',38,'nachhall']),
+  '5-2':kader('rotfell',['spuki',37,'moorlicht','nebelruf','schleierraub'],['giftling',38,'nachhall']),
   '5-3':kader('spuki',['schlingling',38,'giftwolke'],['frosti',39,'klirrbiss'],['nesselqualle',40,'gezeitenzug','sogbrecher']),
   '5-4':kader('frosti',['draklin',40,'schuppenriss'],['rotfell',41,'moorlicht','nachhall'],['giftschlinge',42,'drachensturm']),
   'arena-5-0':kader('rotfell',['nesselqualle',34,'nebelstoss'],['frosti',35,'klirrbiss']),
   'arena-5-1':kader('spuki',['giftling',36,'gifthieb','fieberstich'],['schlingling',37,'laugenbiss']),
-  'arena-5-2':kader('giftschlinge',['rotfell',38,'moorlicht','nachhall'],['firnling',39,'eiswind','klirrbiss']),
+  'arena-5-2':kader('giftschlinge',['rotfell',38,'moorlicht','nachhall'],['firnling',39,'eiswind','klirrbiss','schneeruf','winteratem']),
   'arena-5-3':kader('nesselqualle',['schlingling',40,'giftwolke','fieberstich'],['spuki',41,'nachhall']),
   'arena-5-4':kader('firnling',['giftschlinge',41,'schuppenriss'],['draklin',42,'fintenstoss','drachensturm']),
   '5-boss':kader('firnling',
@@ -2159,7 +2262,7 @@ const TRAINERPLAENE={
   '6-0':kader('brockel',['kieselknirps',39,'konter'],['faustli',40,'fintenstoss'],['zwitscherling',40,'sturzpfeil']),
   '6-1':kader('erzling',['wuestling',41,'bruchkante'],['kieselknirps',41,'fintenstoss'],['brockel',42,'schuttstrom']),
   '6-2':kader('zwitscherling',['wolkenross',43,'funkenflug'],['firnling',43,'klirrbiss'],['erzling',44,'stahlpanzer']),
-  '6-3':kader('faustli',['draklin',44,'schuppenriss'],['erzling',45,'nietenhieb'],['kieselknirps',46,'geroellhagel']),
+  '6-3':kader('faustli',['draklin',44,'schuppenriss','ahnenruf','talbeben'],['erzling',45,'nietenhieb','schildwacht'],['kieselknirps',46,'geroellhagel']),
   '6-4':kader('firnling',['brockel',46,'steinstaub'],['wuestling',47,'rudelbiss'],['draklin',48,'drachensturm']),
   'arena-6-0':kader('wuestling',['zwitscherling',40,'leitfunke'],['brockel',41,'schuttstrom'],['faustli',41,'konter']),
   'arena-6-1':kader('faustli',['brockel',42,'bruchkante'],['erzling',43,'nietenhieb'],['kieselknirps',43,'fintenstoss']),
@@ -2177,22 +2280,22 @@ const TRAINERPLAENE={
   '7route-2':kader('schlingling',['lichthirsch',52,'rankennetz','moosgriff'],['dornkeim',53,'rankengriff'],['blattli',54,'moosgriff','urwaldzorn']),
   '7route-3':kader('wolkenross',['zwitscherling',55,'leitfunke'],['schaltling',56,'ueberlastung'],['zappzap',57,'blitzfang','blitzkaskade']),
   '7route-4':kader('faustli',
-    ['krabbo',58,'bruchkante','gezeitenzug'],['erzling',58,'nietenhieb','felslawine'],['wuestling',59,'geroellhagel'],
+    ['krabbo',58,'bruchkante','gezeitenzug','quellsegen'],['erzling',58,'nietenhieb','felslawine'],['wuestling',59,'geroellhagel'],
     ['kieselknirps',60,'schuttstrom'],['brockel',60,'bruchkante','erdbeben']),
 
   // Die 22 Plätze der Liga gehören 22 verschiedenen Familien.
   '7-0':kader('flatterix',
     ['zwitscherling',52,'luftwirbel','sturzpfeil','leitfunke','sturmschwinge'],
-    ['wolkenross',52,'luftwirbel','blitzfang','orkanschlag','wuchtstoss'],
+    ['wolkenross',52,'luftwirbel','blitzfang','orkanschlag','sturmluecke'],
     ['frosti',53,'eiswind','klirrbiss','sogbrecher','reifschleier'],
     ['zappzap',53,'donnerwelle','blitzfang','gewittersturm','eiswind']),
   '7-1':kader('wuestling',
-    ['faustli',54,'konter','fintenstoss','steinwurf','titanenfaust'],
-    ['erzling',54,'bruchkante','nietenhieb','stahlpanzer','erzsturm'],
+    ['faustli',54,'konter','fintenstoss','kurzerhaken','titanenfaust'],
+    ['erzling',54,'bruchkante','nietenhieb','gehaertet','ambossfall'],
     ['kieselknirps',55,'bruchkante','schuttstrom','fintenstoss','urfaust'],
     ['dreiwart',55,'konter','fintenstoss','seelenriss','titanenfaust']),
   '7-2':kader('zappzap',
-    ['nesselqualle',56,'gezeitenzug','giftnebel','fieberstich','todesstroemung'],
+    ['nesselqualle',56,'gezeitenzug','regenlied','regenbrecher','todesstroemung'],
     ['firnling',56,'klirrbiss','frostexplosion','ewigerfrost','drachensturm'],
     ['schaltling',57,'leitfunke','kettenblitz','blitzfang','nietenhieb'],
     ['krabbo',57,'sogbrecher','schuttstrom','gezeitenzug','panzerbrecher']),
@@ -2200,14 +2303,14 @@ const TRAINERPLAENE={
     ['rotfell',58,'moorlicht','nachhall','brandmal','neunschweifzorn'],
     ['giftschlinge',58,'gifthieb','fieberstich','hydragift','drachensturm'],
     ['dornkeim',59,'gifthieb','fieberstich','rankengriff','dornengericht'],
-    ['spuki',59,'moorlicht','nachhall','seelenschrei','schattenzehr']),
+    ['spuki',59,'moorlicht','nachhall','seelenschrei','bannriss']),
   '7-4':kader('schaltling',
     ['flatterix',60,'luftwirbel','windschere','sturzpfeil','einschuechtern'],
-    ['aquappi',60,'sogbrecher','gezeitenzug','flutkrone','blitzschlag'],
+    ['aquappi',60,'sogbrecher','gezeitenzug','flutkrone','quellsegen'],
     ['blattli',61,'rankennetz','moosgriff','wurzelgericht','gifthieb'],
     ['grimling',61,'rudelbiss','alphabiss','konter','fintenstoss'],
     ['flamko',62,'glutregen','brandmal','vulkanherz','bruchkante'],
-    ['draklin',62,'schuppenriss','fintenstoss','glutwelle','urzeitatem'])
+    ['draklin',62,'schuppenriss','fintenstoss','zwillingsbiss','urzeitatem'])
 };
 
 function trainerPlatz(familie,lvl,...kern){
@@ -5967,11 +6070,11 @@ function drawDouble(){
     if(m.hp<=0){bctx.fillStyle='#504660';bctx.fillRect(x-1,80,3,3);}
   });
 
-  const WB=curWeather();
+  const WB=kampfWetter();
   if(WB){
-    const wb=25+WB.name.length*5.5;bctx.fillStyle='rgba(20,14,30,.45)';rr(bctx,BW-8-wb,BH-22,wb,16,7);bctx.fill();
+    const wb=25+wetterTitel().length*5.5;bctx.fillStyle='rgba(20,14,30,.45)';rr(bctx,BW-8-wb,BH-22,wb,16,7);bctx.fill();
     bctx.fillStyle='#fff';bctx.font='bold 9px "Courier New",monospace';
-    bctx.fillText(WB.icon+' '+WB.name,BW-3-wb,BH-18);
+    bctx.fillText(WB.icon+' '+wetterTitel(),BW-3-wb,BH-18);
   }
   fx.texts.forEach(t=>{
     bctx.globalAlpha=Math.max(0,Math.min(1,t.life));
@@ -6082,12 +6185,12 @@ function drawBattle(){
   box(178,BH-92,p,dispOf(p),true);
 
   // Wetteranzeige
-  const WB=curWeather();
+  const WB=kampfWetter();
   if(WB){
     const wx=b.kind!=='wild'?20+b.enemyTeam.length*13.2:8;
-    bctx.fillStyle='rgba(20,14,30,.45)';rr(bctx,wx,55,25+WB.name.length*5.5,16,7);bctx.fill();
+    bctx.fillStyle='rgba(20,14,30,.45)';rr(bctx,wx,55,25+wetterTitel().length*5.5,16,7);bctx.fill();
     bctx.fillStyle='#fff';bctx.font='bold 9px "Courier New",monospace';bctx.textBaseline='top';
-    bctx.fillText(WB.icon+' '+WB.name,wx+5,59);
+    bctx.fillText(WB.icon+' '+wetterTitel(),wx+5,59);
   }
   // Gegner-Teamanzeige
   if(b.kind!=='wild'){
@@ -6127,6 +6230,86 @@ function effSpd(m){
   return v;
 }
 function curWeather(){const w=areaDef().weather;return w?WEATHER[w]:null;}
+// Nur der Kampf besitzt Wetter und Deckungen. Nichts davon wird am Kryptiden gespeichert.
+const WETTERRUNDEN=4;
+const KLIMA_BONUS=8;
+const STUFENFELD={atk:'stAtk',def:'stDef',spd:'stSpd'};
+const STUFENNAME={atk:'Angriff',def:'Verteidigung',spd:'Initiative'};
+const STUFENKURZ={atk:'ANG',def:'VER',spd:'INI'};
+function kampfWetter(){
+  const b=state.battle;
+  return b?.wetter&&!b.over?WEATHER[b.wetter.id]:curWeather();
+}
+function wetterTitel(){
+  const w=kampfWetter(),b=state.battle;
+  return w?w.name+(b?.wetter&&!b.over?' · '+b.wetter.rest:''):'';
+}
+function klimaAktiv(m){return !!m.klima&&WEATHER[m.klima]===kampfWetter();}
+function hilfszug(m){return ['heal','buff','wetter','hilfe','schutz'].includes(m.kind);}
+function hilfsziel(a,m){
+  if((m.kind==='hilfe'||m.partner)&&state.battle?.double){
+    const team=isEnemyMon(a)?eActive():pActive();
+    return team.find(z=>z!==a&&z.hp>0)||a;
+  }
+  return a;
+}
+function schutzPause(a,m){
+  if(m.kind!=='schutz')return false;
+  const b=state.battle,z=hilfsziel(a,m);
+  if(b?.vorherGeschuetzt?.has(z)||b?.geschuetzt?.has(z))return true;
+  return !!(b?.double&&!b.busy&&b.orders?.some(o=>o.m!==a&&o.move?.kind==='schutz'&&hilfsziel(o.m,o.move)===z));
+}
+function taktikAbschluss(){
+  const b=state.battle;
+  b.vorherGeschuetzt=b.geschuetzt;
+  b.geschuetzt=null;b.deckung=null;
+  if(b.wetter&&--b.wetter.rest<=0)b.wetter=null;
+}
+function zugVergleich(x,y){
+  return (y.move.prio||0)-(x.move.prio||0)||effSpd(y.att)-effSpd(x.att);
+}
+function serienText(m){
+  if(!m.serie)return '';
+  const [a,b]=m.serie;
+  return (a===b?a:a+'–'+b)+'×';
+}
+function effektStaerke(m){
+  return m.power+(klimaAktiv(m)?KLIMA_BONUS:0);
+}
+function staerkeText(m){return serienText(m)+m.power;}
+function heileAnteil(z,f){
+  const h=Math.min(z.maxHp-z.hp,Math.max(1,Math.floor(z.maxHp*f)));
+  if(h>0){z.hp+=h;fxGain(z,h);}
+  return h;
+}
+function erhoehe(z,stat,n){
+  const k=STUFENFELD[stat],alt=z[k]||0;
+  z[k]=Math.min(3,alt+n);
+  return STUFENNAME[stat]+(alt===3?' ist schon maximal.':' +'+(z[k]-alt)+'!');
+}
+async function hilfswirkung(a,m,txt){
+  const b=state.battle,z=hilfsziel(a,m),name=mName(z);
+  if(m.kind==='wetter'){
+    const w=WEATHER[m.wetter];
+    b.wetter={id:m.wetter,rest:WETTERRUNDEN};
+    txt+='<br>'+w.icon+' '+w.name+' für '+WETTERRUNDEN+' Runden · '+w.up+' +20 %, '+w.down+' −20 %';
+  }else if(m.kind==='schutz'){
+    if(schutzPause(a,m))txt+='<br>'+name+' braucht eine Runde Schutzpause.';
+    else{
+      if(!b.deckung){b.deckung=new Map();b.geschuetzt=new Set();}
+      b.deckung.set(z,m);b.geschuetzt.add(z);
+      txt+='<br>'+name+' ist vor der nächsten Attacke dieser Runde geschützt.';
+    }
+  }else{
+    const eff=[];
+    if(m.reinigt&&z.status){z.status=null;z.statusTurns=0;eff.push('Status geheilt');}
+    if(m.heal){const h=heileAnteil(z,m.heal);if(h)eff.push('+'+h+' KP');}
+    if(m.stat)eff.push(erhoehe(z,m.stat,m.stages||1));
+    txt+='<br>'+name+' · '+(eff.join(' · ')||'Bereits fit.');
+  }
+  setMsg(txt);drawBattle();await hpSettled();await readPause();return{};
+}
+
 function resetStages(m){
   m.stAtk=0;m.stDef=0;m.stSpd=0;
   m._robust=false;m._ewig=false;m._fokus=false;m._kraut=false;m._wasFull=(m.hp>=m.maxHp);
@@ -6300,7 +6483,7 @@ function renderActions(){
   const mv=mMoves(p);
   const gegner=b.double?eActive().filter(m=>m.hp>0):[b.enemy()];
   $('kampfZiel').innerHTML=gegner.map(m=>'<span>'+mName(m)+' · '+mTypes(m).join(' / ')+'</span>').join('');
-  const frei=mv.filter((m,i)=>apOf(p,i)>0&&gegner.some(z=>!wirkungslos(m,z))).length;
+  const frei=mv.filter((m,i)=>apOf(p,i)>0&&!schutzPause(p,m)&&gegner.some(z=>!wirkungslos(m,z))).length;
   kampfTaste('btnFight','fight','Attacken',!frei?'Verzweifler':b.double?mName(p):frei+' von '+mv.length+' bereit');
   const keys=kampfItems(b),steine=keys.some(k=>ITEMS[k].kind==='ball');
   kampfTaste('btnBag','bag','Beutel',!keys.length?'Leer':steine?'Items & Binden':'Items einsetzen');
@@ -6360,7 +6543,7 @@ function showSelfInfo(idx){
     const leer=ap<=0;
     return `<div style="display:flex;align-items:center;gap:5px;margin-top:3px;${leer?'opacity:.45':''}">
       <span class="badge" style="background:${TYPE_COLORS[mo.type]};min-width:74px;text-align:center">${mo.name}</span>
-      <span style="font-size:10px;opacity:.8;flex:1">${mo.power?'St. '+mo.power:'Effekt'} · ${moveAcc(mo)}% · AP ${ap}/${apMax}</span>
+      <span style="font-size:10px;opacity:.8;flex:1">${mo.power?'St. '+staerkeText(mo):'Effekt'} · ${moveAcc(mo)}% · AP ${ap}/${apMax}<br>${moveDesc(mo)}</span>
     </div>`;
   }).join('');
 
@@ -6493,7 +6676,7 @@ function calcDamage(att,move,def,vorschau=false){
   const stab=mTypes(att).indexOf(move.type)>=0?1.5:1;
   const crit=!vorschau&&Math.random()<.0625?1.8:1;
   let bonus=1;
-  const W=curWeather();
+  const W=kampfWetter();
   if(W){if(W.up===move.type)bonus*=1.2;if(W.down===move.type)bonus*=.8;}
   if(hasAbil(att,'hitzkopf')&&att.hp<att.maxHp*.3)bonus*=1.4;
   if(hasAbil(att,'kampfgeist')&&att.hp<att.maxHp*.5)bonus*=1.25;
@@ -6501,7 +6684,7 @@ function calcDamage(att,move,def,vorschau=false){
   if(hasAbil(def,'eisschild')||hasAbil(def,'panzerhaut'))bonus*=.8;
   if(heldEffect(def)==='schutz')bonus*=.85;
   if(schwebt(def))bonus*=.7;
-  const staerke=move.power+(kombiAktiv(move,def)?KOMBI_BONUS:0);
+  const staerke=effektStaerke(move)+(kombiAktiv(move,def)?KOMBI_BONUS:0);
   const raw=((2*att.level/5+2)*staerke*effAtk(att)/Math.max(1,effDef(def)))/16+2;
   const dmg=Math.max(1,Math.floor(raw*eff*stab*crit*bonus*(vorschau ? .935 : .87+Math.random()*.13)));
   return{dmg,mult,crit:crit>1};
@@ -6526,12 +6709,12 @@ function surviveHit(m){
 const effTxt=m=>m>1?' Sehr effektiv!':m<1?' Nicht sehr effektiv...':'';
 
 const VERZWEIFLER={name:'Verzweifler',type:'Normal',power:12,kind:'dmg',acc:100,sicher:true};
-// Ohne einsetzbare Attacken (AP leer oder immunes Gegenüber) könnte Regeneration einen Kampf endlos verlängern.
+// Ohne einsetzbare Schadensattacken (AP leer oder immunes Gegenüber) könnte Regeneration einen Kampf endlos verlängern.
 // Dann erholt sich niemand mehr, und jeder Verzweifler zieht mindestens ein Zehntel der KP ab.
 function alleOhneAP(){
   const spieler=pActive(),gegner=eActive();
   const erschoepft=(team,ziele)=>team.every(m=>m.hp<=0||mMoves(m).every((mv,i)=>
-    apOf(m,i)<=0||ziele.every(z=>z.hp<=0||wirkungslos(mv,z))));
+    !mv.power||apOf(m,i)<=0||ziele.every(z=>z.hp<=0||wirkungslos(mv,z))));
   return erschoepft(spieler,gegner)&&erschoepft(gegner,spieler);
 }
 async function applyMove(att,def,move,attIsPlayer,slot,followUp=false){
@@ -6555,23 +6738,23 @@ async function applyMove(att,def,move,attIsPlayer,slot,followUp=false){
     await readPause();return{};
   }
   const treffer=move.sicher||Math.random()*100<moveAcc(move)*(att.status==='frost'?.9:1);
-  if(!treffer&&move.kind!=='buff'&&move.kind!=='heal'){
+  if(!treffer&&!hilfszug(move)){
     setMsg(`<b>${an}</b> setzt <b>${move.name}</b> ein – daneben!`);
     await readPause();return{};
   }
   let txt=`<b>${an}</b> setzt <b>${move.name}</b> ein!`;
-  if(move.kind==='buff'){
-    const key=move.stat==='atk'?'stAtk':move.stat==='def'?'stDef':'stSpd';
-    const lbl=move.stat==='atk'?'Angriff':move.stat==='def'?'Verteidigung':'Initiative';
-    att[key]=Math.min(3,(att[key]||0)+move.stages);
-    txt+=`<br>${lbl} steigt!`;
-    setMsg(txt);drawBattle();await readPause();return{};
-  }
-  if(move.kind==='heal'){
-    const h=Math.min(att.maxHp-att.hp,Math.floor(att.maxHp*move.heal));
-    att.hp+=h;fxGain(att,h);
-    txt+=`<br>${an} erholt sich um ${h} KP!`;
-    setMsg(txt);await hpSettled();await readPause();return{};
+  const b=state.battle;
+  if(hilfszug(move))return hilfswirkung(att,move,txt);
+  const schild=b.deckung?.get(def);
+  if(schild&&!wirkungslos(move,def)){
+    b.deckung.delete(def);
+    if(!move.bricht){
+      const h=schild.blockHeilung?heileAnteil(def,schild.blockHeilung):0;
+      setMsg(txt+'<br>'+schild.name+' schützt '+mName(def)+'!'+(h?' +'+h+' KP':''));
+      if(h)await hpSettled();
+      await readPause();return{geblockt:true};
+    }
+    txt+=' '+schild.name+' durchbrochen!';
   }
   if(move.kind==='debuff'){
     const key=move.stat==='atk'?'stAtk':'stDef';
@@ -6587,48 +6770,68 @@ async function applyMove(att,def,move,attIsPlayer,slot,followUp=false){
 
     setMsg(txt);drawBattle();await readPause();return{};
   }
-  // Schadensattacke
-  let{dmg,mult,crit}=calcDamage(att,move,def);
-  if(schwebt(def)){
-    // Am Kampf merken, damit Wechsel keinen neuen Schutz und Spielstände keine Zusatzdaten erhalten.
-    const b=state.battle;
-    if(!b.abgefedert)b.abgefedert=new Set();
-    b.abgefedert.add(def);
-    txt+='<br>Schwebe federt den ersten Treffer ab!';
+  // Eine Serie hat eine gemeinsame Trefferprobe, aber einzelne Schadens- und Fähigkeitsproben.
+  // Zahlen und Texte werden zusammengefasst, damit sie sich auf dem Handy nicht überlagern.
+  const zahl=move.serie?rnd(...move.serie):1;
+  let anzahl=0,summe=0,kritisch=false,gegen=0,raub=0,mult=1;
+  const meldungen=new Set();
+  for(let i=0;i<zahl&&att.hp>0&&def.hp>0;i++){
+    const wurf=calcDamage(att,move,def);
+    let dmg=wurf.dmg;
+    mult=wurf.mult;kritisch=kritisch||wurf.crit;
+    if(schwebt(def)){
+      if(!b.abgefedert)b.abgefedert=new Set();
+      b.abgefedert.add(def);
+      meldungen.add('Schwebe federt den ersten Treffer ab!');
+    }
+    if(move===VERZWEIFLER&&alleOhneAP())dmg=Math.max(dmg,Math.ceil(def.maxHp/10));
+    const vorher=def.hp;
+    def._wasFull=vorher>=def.maxHp;
+    def.hp=Math.max(0,vorher-dmg);
+    const saved=surviveHit(def);
+    if(saved)meldungen.add(mName(def)+' hält durch – '+saved+'!');
+    const verlust=Math.max(0,vorher-def.hp);
+    anzahl++;summe+=verlust;
+    if(move.drain){
+      const h=Math.min(att.maxHp-att.hp,Math.floor(dmg*move.drain));
+      if(h){att.hp+=h;fxGain(att,h);meldungen.add(an+' saugt '+h+' KP ab!');}
+    }
+    if(move.status&&canStatus(def,move.status)&&Math.random()<move.chance){
+      def.status=move.status;def.statusTurns=0;
+      meldungen.add(mName(def)+' erleidet '+STATUS[move.status].name+'! '+STATUS[move.status].icon);
+    }
+    att._wasFull=att.hp>=att.maxHp;
+    if(hasAbil(def,'dornenpanzer')&&def.hp>0){
+      const back=Math.max(1,Math.floor(dmg*.12));gegen+=back;
+      att.hp=Math.max(0,att.hp-back);
+    }
+    if(hasAbil(def,'statik')&&canStatus(att,'laehmung')&&Math.random()<.3){
+      att.status='laehmung';meldungen.add('Statik lähmt '+an+'!');
+    }
+    if(hasAbil(def,'giftdorn')&&canStatus(att,'gift')&&Math.random()<.28){
+      att.status='gift';meldungen.add('Giftdorn vergiftet '+an+'!');
+    }
+    if(move.rueck&&verlust>0&&att.hp>0){
+      const r=Math.min(att.hp,Math.max(1,Math.floor(verlust*move.rueck)));
+      att.hp-=r;fxHit(att,r,1);meldungen.add('Rückstoß −'+r+' KP!');
+    }
+    const savedAtt=surviveHit(att);
+    if(savedAtt)meldungen.add(an+' hält durch – '+savedAtt+'!');
+    if(att.hp>0&&hasAbil(att,'seelenraub')){
+      const h=Math.min(att.maxHp-att.hp,Math.floor(dmg*.2));
+      att.hp+=h;raub+=h;
+    }
   }
-  if(move===VERZWEIFLER&&alleOhneAP())dmg=Math.max(dmg,Math.ceil(def.maxHp/10));
-  def._wasFull=(def.hp>=def.maxHp);
-  def.hp=Math.max(0,def.hp-dmg);
-  fxHit(def,dmg,crit?3:mult);
+  fxHit(def,summe,kritisch?3:mult);
+  if(move.serie)txt+=' <b>'+anzahl+' Treffer!</b>';
   if(kombiAktiv(move,def))txt+=' <b>Kombi! +'+KOMBI_BONUS+' Stärke.</b>';
-  if(crit)txt+=' <b>Volltreffer!</b>';
+  if(klimaAktiv(move))txt+=' '+WEATHER[move.klima].icon+' +'+KLIMA_BONUS+' Stärke.';
+  if(kritisch)txt+=' <b>Volltreffer!</b>';
   txt+=effTxt(mult);
-  if(move.drain){const h=Math.floor(dmg*move.drain);att.hp=Math.min(att.maxHp,att.hp+h);
-    fxGain(att,h);txt+=`<br>${an} saugt ${h} KP ab!`;}
-  if(move.status&&canStatus(def,move.status)&&Math.random()<move.chance){
-    def.status=move.status;def.statusTurns=0;
-    txt+=`<br>${mName(def)} erleidet ${STATUS[move.status].name}! ${STATUS[move.status].icon}`;
-  }
-  // Fähigkeiten des Getroffenen
-  if(hasAbil(def,'dornenpanzer')&&def.hp>0){
-    const back=Math.max(1,Math.floor(dmg*.12));att.hp=Math.max(0,att.hp-back);
-    fxHit(att,back,1);txt+=`<br>Dornenpanzer verletzt ${an} um ${back} KP!`;
-  }
-  if(hasAbil(def,'statik')&&canStatus(att,'laehmung')&&Math.random()<.3){
-    att.status='laehmung';txt+=`<br>Statik lähmt ${an}! ⚡`;
-  }
-  if(hasAbil(def,'giftdorn')&&canStatus(att,'gift')&&Math.random()<.28){
-    att.status='gift';txt+=`<br>Giftdorn vergiftet ${an}! ☠️`;
-  }
-  if(hasAbil(att,'seelenraub')){
-    const h=Math.min(att.maxHp-att.hp,Math.floor(dmg*.2));
-    if(h>0){att.hp+=h;fxGain(att,h);txt+=`<br>Seelenraub heilt ${an} um ${h} KP!`;}
-  }
-  // Tödlichen Treffer überstehen
-  const saved=surviveHit(def);
-  if(saved)txt+=`<br>💫 <b>${mName(def)}</b> hält durch – ${saved}!`;
-  const savedAtt=surviveHit(att);
-  if(savedAtt)txt+=`<br>💫 <b>${an}</b> hält durch – ${savedAtt}!`;
+  if(gegen){fxHit(att,gegen,1);meldungen.add('Dornenpanzer −'+gegen+' KP!');}
+  if(raub){fxGain(att,raub);meldungen.add('Seelenraub +'+raub+' KP!');}
+  if(move.plus&&att.hp>0)meldungen.add(an+' · '+erhoehe(att,move.plus,1));
+  if(meldungen.size)txt+='<br>'+[...meldungen].join(' ');
   if(move.debuff){const key=move.debuff==='spd'?'stSpd':move.debuff==='atk'?'stAtk':'stDef';
     def[key]=Math.max(-3,(def[key]||0)-(move.stages||1));
     const lbl=move.debuff==='spd'?'wird langsamer':move.debuff==='atk'?'greift schwächer an':'verteidigt schwächer';
@@ -6650,16 +6853,53 @@ async function bossMayHeal(e){
   await hpSettled();await readPause();
   return true;
 }
-function aiChooseIdx(e,p){
-  const mv=mMoves(e);let best=-1,bs=-1;
+// Erwartungswert für die Zugwahl. Jeder Treffer der Serie hat eine eigene Schadensprobe.
+function mittlereTreffer(m){return m.serie?(m.serie[0]+m.serie[1])/2:1;}
+function vorschaden(a,m,z,genau=true){
+  return calcDamage(a,m,z,genau).dmg*mittlereTreffer(m);
+}
+function hilfswert(e,m,p){
+  const z=hilfsziel(e,m);
+  if(m.kind==='wetter'){
+    const w=WEATHER[m.wetter];
+    if(kampfWetter()===w||e.hp<e.maxHp*.55)return 0;
+    const team=state.battle?.double?eActive():[e];
+    const bereit=team.some(t=>t.hp>0&&mMoves(t).some((k,i)=>apOf(t,i)>0&&k.power&&
+      (k.klima===m.wetter||k.type===w.up)&&!wirkungslos(k,p)));
+    return bereit?p.maxHp*(team.length>1?.49:.32):0;
+  }
+  if(m.kind==='schutz'){
+    if(schutzPause(e,m))return 0;
+    const rest=['gift','brand'].includes(p.status);
+    const erholt=hasAbil(z,'regenerator')||hasAbil(z,'lebenskraft')||heldEffect(z)==='regen';
+    if(rest||((z!==e||erholt)&&z.hp<z.maxHp*.42))return p.maxHp*.53;
+    return 0;
+  }
+  const hilfe=z!==e;
+  let wert=0;
+  if(m.reinigt&&z.status)wert+=.36;
+  if(m.heal&&z.hp<z.maxHp*.65)wert+=Math.min(m.heal,1-z.hp/z.maxHp)*(hilfe?2.2:1.28);
+  if(m.stat&&(z[STUFENFELD[m.stat]]||0)<1&&z.hp>z.maxHp*.45){
+    if(m.stat!=='spd'||effSpd(z)<effSpd(p))wert+=hilfe?.45:.19;
+  }
+  return p.maxHp*wert;
+}
+function aiChooseIdx(e,p,nachAktion=false){
+  const mv=mMoves(e),smart=!!state.battle?.trainer?.smart;
+  let best=-1,bs=0;
   mv.forEach((m,i)=>{
     if(apOf(e,i)<=0||wirkungslos(m,p))return;
-    let sc;
+    let sc=0;
     if(m.kind==='dmg'){
-      // Kein ausgewürfelter Volltreffer in der Vorschau. Die echte Probe erfolgt beim Angriff.
-      const {dmg}=calcDamage(e,m,p,!!state.battle?.trainer?.smart);
+      const dmg=vorschaden(e,m,p,smart);
       sc=dmg*(m.drain&&e.hp<e.maxHp?1.15:1);
-      if(state.battle?.trainer?.smart){
+      if(m.rueck){
+        const kosten=Math.max(1,Math.floor(Math.min(p.hp,dmg)*m.rueck));
+        sc*=kosten>=e.hp?.35:.85;
+      }
+      if(m.prio>0&&dmg>=p.hp&&effSpd(e)<=effSpd(p))sc+=p.maxHp*1.35;
+      if(m.prio<0&&effSpd(e)>effSpd(p)&&e.hp<e.maxHp*.45)sc*=.6;
+      if(smart){
         if(m.hitsAll&&state.battle.double&&pActive().filter(z=>z.hp>0&&!wirkungslos(m,z)).length>1)sc*=1.22;
         const art={def:'offen',spd:'langsam',atk:'matt'}[m.debuff];
         if(art&&p.hp>dmg&&mv.some((x,j)=>x.kombi===art&&apOf(e,j)>0&&!kombiAktiv(x,p)&&!wirkungslos(x,p)))sc*=1.38;
@@ -6669,11 +6909,11 @@ function aiChooseIdx(e,p){
     else if(m.kind==='status'){sc=effDef(p)*.55;}
     else if(m.kind==='heal'){sc=e.hp<e.maxHp*.28?e.maxHp*.3:0;}
     else if(m.kind==='buff'){
-      const stufe=e[{atk:'stAtk',def:'stDef',spd:'stSpd'}[m.stat]]||0;
+      const stufe=e[STUFENFELD[m.stat]]||0;
       sc=stufe<2&&e.hp>e.maxHp*.5?effAtk(e)*.4:0;
     }
-    else if(m.kind==='debuff'){sc=(p.stAtk||0)>-2?effAtk(p)*.35:0;}
-    else sc=0;
+    else if(m.kind==='debuff'){sc=(p[STUFENFELD[m.stat]]||0)>-2?effAtk(p)*.35:0;}
+    else if(!(nachAktion&&m.kind==='schutz'))sc=hilfswert(e,m,p);
     sc*=moveAcc(m)/100;
     if(sc>bs){bs=sc;best=i;}
   });
@@ -6722,6 +6962,7 @@ async function endOfTurn(){
     }
   }
   await statusTick(activesList());
+  taktikAbschluss();
 }
 
 async function doRound(action){
@@ -6737,10 +6978,12 @@ async function doRound(action){
     if(lead().hp>0&&b.enemy().hp>0){
       const healed=await bossMayHeal(b.enemy());
       if(!healed){
-        const e2=b.enemy(),ei=aiChooseIdx(e2,lead());
+        const e2=b.enemy(),ei=aiChooseIdx(e2,lead(),true);
         await applyMove(e2,lead(),mMoves(e2)[ei]||VERZWEIFLER,false,ei);
-        if(b.enemy().hp<=0)return enemyFaint();
-        if(lead().hp<=0)return playerFaint();
+        if(b.enemy().hp<=0||lead().hp<=0){
+          taktikAbschluss();
+          return b.enemy().hp<=0?enemyFaint():playerFaint();
+        }
       }
     }
     await endOfTurn();
@@ -6749,29 +6992,20 @@ async function doRound(action){
     b.busy=false;setActions('main');return;
   }
 
-  // Attacke: Reihenfolge nach Initiative
-  const move=action.idx===-1?VERZWEIFLER:mMoves(p)[action.idx];
-  const slot=action.idx;
-  const playerFirst=effSpd(p)>=effSpd(e);
-  const seq=playerFirst?[['p',move,slot],['e',null,null]]:[['e',null,null],['p',move,slot]];
+  // Beide Attacken stehen vor der Reihenfolge fest. Auch mit leeren AP gilt die echte Priorität.
+  const slot=action.idx,ei=aiChooseIdx(e,p);
+  const move=slot<0||apOf(p,slot)<=0?VERZWEIFLER:mMoves(p)[slot];
+  const seq=[{att:p,def:e,move,slot},{att:e,def:p,move:mMoves(e)[ei]||VERZWEIFLER,slot:ei}];
+  seq.sort(zugVergleich);
   let switchOffer=false;
-  for(const step of seq){
+  for(const zug of seq){
     if(b.over)return;
-    if(step[0]==='p'){
-      if(lead().hp<=0)continue;
-      const r=await applyMove(lead(),b.enemy(),step[1],true,step[2]);
-      if(r&&r.switchAfter)switchOffer=true;
-      if(b.enemy().hp<=0)return enemyFaint();
-      if(lead().hp<=0)return playerFaint();
-    }else{
-      if(b.enemy().hp<=0)continue;
-      const healed=await bossMayHeal(b.enemy());
-      if(!healed){
-        const e2=b.enemy(),ei=aiChooseIdx(e2,lead());
-        await applyMove(e2,lead(),mMoves(e2)[ei]||VERZWEIFLER,false,ei);
-        if(b.enemy().hp<=0)return enemyFaint();
-        if(lead().hp<=0)return playerFaint();
-      }
+    if(zug.att===e&&await bossMayHeal(e))continue;
+    const r=await applyMove(zug.att,zug.def,zug.move,zug.att===p,zug.slot);
+    if(r?.switchAfter)switchOffer=true;
+    if(e.hp<=0||p.hp<=0){
+      taktikAbschluss();
+      return e.hp<=0?enemyFaint():playerFaint();
     }
   }
   await endOfTurn();
@@ -7003,12 +7237,12 @@ function askReplace(p,newId){
     const g=$('actionSub');g.innerHTML='';
     setMsg(`<b>${mName(p)}</b> kann <b>${neu.name}</b> erlernen:<br>`+
       `<span class="badge" style="background:${TYPE_COLORS[neu.type]}">${neu.type}</span> `+
-      `${neu.power?'Stärke '+neu.power:'Effekt'} · Genauigkeit ${moveAcc(neu)}% · AP ${moveAP(neu)}<br>`+
+      `${neu.power?'Stärke '+staerkeText(neu):'Effekt'} · Genauigkeit ${moveAcc(neu)}% · AP ${moveAP(neu)}<br>`+
       `<span style="opacity:.85">${moveDesc(neu)}</span><br>`+
       `Es kennt schon 4 Attacken – welche ersetzen?`);
     p.moves.forEach((mid,i)=>{
       const mo=MOVES[mid],btn=document.createElement('button');
-      btn.innerHTML=mo.name+'<span class="mv-sub">'+mo.type+' · '+(mo.power?'St.'+mo.power:'Effekt')+
+      btn.innerHTML=mo.name+'<span class="mv-sub">'+mo.type+' · '+(mo.power?'St.'+staerkeText(mo):'Effekt')+
         ' · '+moveAcc(mo)+'% · AP '+moveAP(mo)+'</span>';
       btn.style.background=TYPE_COLORS[mo.type];
       btn.onclick=async()=>{
@@ -7039,7 +7273,7 @@ async function learnAtLevel(p){
       const nm=MOVES[id];
       setMsg(`✨ <b>${mName(p)}</b> erlernt <b>${nm.name}</b>!<br>`+
         `<span class="badge" style="background:${TYPE_COLORS[nm.type]}">${nm.type}</span> `+
-        `${nm.power?'Stärke '+nm.power:'Effekt'} · ${moveAcc(nm)}% · AP ${moveAP(nm)}<br>`+
+        `${nm.power?'Stärke '+staerkeText(nm):'Effekt'} · ${moveAcc(nm)}% · AP ${moveAP(nm)}<br>`+
         `<span style="opacity:.85">${moveDesc(nm)}</span>`);
       await readPause();
     }else{
@@ -7091,8 +7325,8 @@ function chooseDoubleMove(i){
   const mv=i===-1||apOf(m,i)<=0?VERZWEIFLER:mMoves(m)[i];if(!mv)return;
   const foes=eActive().filter(x=>x.hp>0);
   if(foes.length===0)return;
-  // Heilung und eigene Verstärkungen brauchen kein gegnerisches Ziel.
-  if(mv.hitsAll||foes.length===1||mv.kind==='heal'||mv.kind==='buff'){
+  // Hilfe ist an die eigene Seite gebunden, auch nach einem Partnerwechsel.
+  if(mv.hitsAll||foes.length===1||hilfszug(mv)){
     b.orders.push({m,move:mv,target:foes.length===1?foes[0]:null,slot:i});promptNext();return;
   }
   const g=$('actionSub');g.innerHTML='';
@@ -7176,7 +7410,7 @@ function aiTarget(e,foes){
   let best=foes[0],bs=-1;
   foes.forEach(f=>{
     const mv=aiChoose(e,f);
-    const sc=mv.power>0?calcDamage(e,mv,f,true).dmg/Math.max(1,f.hp):0;
+    const sc=mv.power>0?vorschaden(e,mv,f)/Math.max(1,f.hp):0;
     if(sc>bs){bs=sc;best=f;}
   });
   return best;
@@ -7275,12 +7509,12 @@ async function doRoundDouble(){
     const ei=aiChooseIdx(e,tgt);
     acts.push({att:e,move:mMoves(e)[ei]||VERZWEIFLER,target:tgt,side:'e',slot:ei});
   });
-  acts.sort((x,y)=>effSpd(y.att)-effSpd(x.att));
+  // Ohne AP entfällt auch der Vorrang der ursprünglich gewählten Attacke.
+  for(const a of acts)if(a.slot!=null&&apOf(a.att,a.slot)<=0)a.move=VERZWEIFLER;
+  acts.sort(zugVergleich);
   for(const a of acts){
     if(b.over)return;
     if(a.att.hp<=0)continue;
-    // Ersatz vor der Zielauswahl: Ohne AP gibt es niemals einen Flächentreffer.
-    if(a.slot!=null&&apOf(a.att,a.slot)<=0)a.move=VERZWEIFLER;
     if(a.move.hitsAll){
       const foes=(a.side==='p'?eActive():pActive()).filter(m=>m.hp>0);
       if(!foes.length)continue;
@@ -7379,6 +7613,18 @@ function zurueckZurWahl(){
 }
 function zugInfo(m,p){
   const wert={atk:'ANG',def:'VER',spd:'INI'}[m.stat];
+  if(m.kind==='wetter'){
+    const w=WEATHER[m.wetter];
+    return w.up+' ↑ '+w.down+' ↓ · '+WETTERRUNDEN+' Rd.';
+  }
+  if(m.kind==='hilfe'||m.kind==='schutz'){
+    if(m.kind==='schutz')return '1 Block'+(m.blockHeilung?' · +'+Math.round(m.blockHeilung*100)+'% KP':'');
+    const eff=[];
+    if(m.heal)eff.push('+'+Math.round(m.heal*100)+'% KP');
+    if(m.stat)eff.push(STUFENKURZ[m.stat]+' +'+(m.stages||1));
+    if(m.reinigt)eff.push('heilt Status');
+    return eff.join(' · ');
+  }
   if(m.kind==='heal')return 'Heilt '+Math.round(100*m.heal)+' % KP';
   if(m.kind==='buff'){
     const stufe=p[{atk:'stAtk',def:'stDef',spd:'stSpd'}[m.stat]]||0;
@@ -7386,7 +7632,8 @@ function zugInfo(m,p){
   }
   if(m.kind==='debuff')return 'Ziel · '+wert+' −'+m.stages;
   const acc=moveAcc(m);
-  return (m.power?'St. '+m.power:STATUS[m.status].name)+(acc<100?' · '+acc+'%':'');
+  const basis=m.power?'St. '+staerkeText(m):STATUS[m.status].name;
+  return basis+(klimaAktiv(m)?'+'+KLIMA_BONUS:'')+(acc<100?' · '+acc+'%':'');
 }
 function wirkungHinweis(move,ziel,kurz=false){
   if(wirkungslos(move,ziel))return kurz?'×':'× Ohne Wirkung';
@@ -7400,29 +7647,45 @@ function wirkungHinweis(move,ziel,kurz=false){
   if(f<1)return '<strong class="schwach">'+(kurz?'↓':'↓ Schwach')+'</strong>';
   return kurz?'=':'Neutral';
 }
+function zugMerkmal(m,p,doppel){
+  if(m.kind==='hilfe'||m.kind==='schutz')return hilfsziel(p,m)===p?'Selbst':'Partner';
+  if(m.kind==='wetter')return 'Wetter';
+  if(m.hitsAll&&doppel)return 'beide';
+  if(m.rueck)return 'Rückstoß';
+  if(m.bricht)return 'Bruch';
+  if(m.prio)return m.prio>0?'Schnell':'Spät';
+  if(m.plus)return '+'+STUFENKURZ[m.plus];
+  if(m.klima)return WEATHER[m.klima].icon;
+  return '';
+}
 function showMoves(){
   const b=state.battle;if(!b)return;
   const p=b.double?(selectorMon()||lead()):lead();
   const mv=mMoves(p),ziele=b.double?eActive().filter(m=>m.hp>0):[b.enemy()];
   const g=$('actionSub');g.innerHTML='';
-  const bereit=(m,i)=>apOf(p,i)>0&&ziele.some(z=>!wirkungslos(m,z));
+  const bereit=(m,i)=>apOf(p,i)>0&&!schutzPause(p,m)&&ziele.some(z=>!wirkungslos(m,z));
   const leer=mv.every((m,i)=>apOf(p,i)<=0);
   const notfall=!mv.some((m,i)=>m.power&&bereit(m,i));
   setMsg(leer?`<b>${mName(p)}</b> hat keine AP mehr. Verzweifler bleibt einsetzbar.`:
     notfall?'Keine Schadensattacke trifft. Verzweifler ist verfügbar.':
     ziele.length>1?`<b>1</b> ${mName(ziele[0])} · <b>2</b> ${mName(ziele[1])}<br><small>↑ stark · = normal · ↓ schwach · × wirkungslos</small>`:
-    `<b>${mName(p)}</b> → ${mName(ziele[0])}<br><small>Zieltyp · ${mTypes(ziele[0]).join(' / ')}</small>`);
+    `<b>${mName(p)}</b> → ${mName(ziele[0])}<br><small>${mTypes(ziele[0]).join(' / ')} · ↑ stark · = normal · ↓ schwach</small>`);
   const knopf=(m,i)=>{
     const notzug=i===-1,ap=notzug?0:apOf(p,i);
     const btn=document.createElement('button');btn.className='attacke';
     const gesperrt=!notzug&&!bereit(m,i);
     let hinweis='';
+    const detail=zugMerkmal(m,p,ziele.length>1);
     if(ziele.length>1&&(m.power||m.kind==='status')){
       hinweis=ziele.map((z,j)=>'<b class="zielNr">'+(j+1)+'</b>'+wirkungHinweis(m,z,true)).join(' ');
-    }else if(m.power)hinweis=wirkungHinweis(m,ziele[0]);
-    const info=gesperrt?(ap?'× Ohne Wirkung':'Keine AP'):zugInfo(m,p)+(hinweis?' · '+hinweis:'');
-    btn.innerHTML=m.name+'<span class="mv-sub">'+m.type+(notzug?' · ohne AP':' · AP '+ap+'/'+maxAPof(p,i))+
-      (m.hitsAll&&ziele.length>1?' · beide':'')+'<br>'+info+'</span>';
+    }else if(m.power)hinweis=wirkungHinweis(m,ziele[0],!!(detail||m.serie));
+    const info=gesperrt?(!ap?'Keine AP':schutzPause(p,m)?'1 Runde Schutzpause':'× Ohne Wirkung'):
+      zugInfo(m,p)+(hinweis?' · '+hinweis:'');
+    const tempo=(m.rueck||m.bricht)&&m.prio?(m.prio>0?' ⚡':' ↓'):'';
+    const meta=notzug?'ohne AP':detail?ap+' AP · '+detail:'AP '+ap+'/'+maxAPof(p,i);
+    btn.innerHTML=m.name+tempo+'<span class="mv-sub">'+m.type+' · '+meta+'<br>'+info+'</span>';
+    btn.title=moveDesc(m);
+    btn.setAttribute('aria-label',m.name+' · '+m.type+' · '+meta+' · '+info.replace(/<[^>]*>/g,'')+' · '+moveDesc(m));
     kampfFarbe(btn,m.type);
     btn.disabled=gesperrt;
     btn.onclick=()=>{
@@ -7792,7 +8055,7 @@ function renderDetail(){
     <div class="mvlist">${mMoves(m).map((x,i)=>
       `<div class="mvrow">
          <span class="mvname" style="background:${TYPE_COLORS[x.type]}">${x.name}</span>
-         <span class="mvmeta">${x.type}${x.power?' · Stärke '+x.power:' · Status'} · AP ${apOf(m,i)}/${maxAPof(m,i)}</span>
+         <span class="mvmeta">${x.type}${x.power?' · Stärke '+staerkeText(x):' · Status'} · AP ${apOf(m,i)}/${maxAPof(m,i)}</span>
          <div class="mvdesc">${moveDesc(x)}</div>
        </div>`).join('')}</div>`;
   list.appendChild(box);
@@ -7993,8 +8256,9 @@ function renderMenu(){
     hint.className='teamHint';
     hint.textContent='Team '+state.team.length+'/6 · Antippen für Werte, Attacken und Ausrüstung.';
     if(state.team.length===1)hint.textContent+=' In wilden Kämpfen kannst du unter Beutel mit einem Bindungsstein neue Gefährten gewinnen.';
-    const training=state.team.filter(m=>relearnPool(m).some(id=>MOVES[id].power>=20&&
-      MOVES[id].power>Math.max(...mMoves(m).filter(mv=>mv.type===MOVES[id].type).map(mv=>mv.power),0)));
+    const basis=m=>m.power*mittlereTreffer(m);
+    const training=state.team.filter(m=>relearnPool(m).some(id=>basis(MOVES[id])>=20&&
+      basis(MOVES[id])>Math.max(...mMoves(m).filter(mv=>mv.type===MOVES[id].type).map(basis),0)));
     if(training.length)hint.textContent+=' Stärkere Attacken im Rasthaus für '+training.map(m=>mName(m)).join(', ')+'.';
     if(state.team.length<6||training.length)list.appendChild(hint);
   }
@@ -8330,7 +8594,7 @@ function renderTeacher(){
       const mo=MOVES[mid];
       const r=document.createElement('div');r.className='row';
       r.innerHTML=`<div class="rn"><span class="badge" style="background:${TYPE_COLORS[mo.type]}">${mo.name}</span>
-        <span style="opacity:.75"> · ${mo.power?'St.'+mo.power:'Effekt'} · ${moveAcc(mo)}% · AP ${moveAP(mo)}</span>
+        <span style="opacity:.75"> · ${mo.power?'St.'+staerkeText(mo):'Effekt'} · ${moveAcc(mo)}% · AP ${moveAP(mo)}</span>
         <div style="opacity:.8;margin-top:2px">${moveDesc(mo)}</div></div><div class="chev">›</div>`;
       r.onclick=()=>{
         m.moves[i]=a.move;m.ap[i]=moveAP(MOVES[a.move]);
@@ -8357,7 +8621,7 @@ function renderTeacher(){
     const cur=document.createElement('div');
     cur.style.cssText='font-size:10px;opacity:.8;margin-bottom:6px;line-height:1.5';
     cur.innerHTML='<b>Kennt bereits:</b><br>'+mMoves(m).map(x=>
-      `${x.name} <span style="opacity:.75">(${x.type} · ${x.power?'St.'+x.power:'Effekt'} · ${moveAcc(x)}% · AP ${moveAP(x)})</span>`
+      `${x.name} <span style="opacity:.75">(${x.type} · ${x.power?'St.'+staerkeText(x):'Effekt'} · ${moveAcc(x)}% · AP ${moveAP(x)})</span>`
     ).join('<br>');
     l.appendChild(cur);
 
@@ -8391,7 +8655,7 @@ function renderTeacher(){
       const r=document.createElement('div');r.className='row';
       if(!afford)r.style.opacity='.5';
       r.innerHTML=`<div class="rn"><span class="badge" style="background:${TYPE_COLORS[mo.type]}">${mo.name}</span>
-        <span style="opacity:.75"> · ${mo.power?'St.'+mo.power:'Effekt'} · ${moveAcc(mo)}% · AP ${moveAP(mo)}</span>
+        <span style="opacity:.75"> · ${mo.power?'St.'+staerkeText(mo):'Effekt'} · ${moveAcc(mo)}% · AP ${moveAP(mo)}</span>
         <div style="opacity:.85;margin-top:2px">${moveDesc(mo)}</div></div><div class="chev">›</div>`;
       r.onclick=()=>{
         if(state.money<RELEARN_PRICE){

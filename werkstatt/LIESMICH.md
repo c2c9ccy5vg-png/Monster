@@ -126,3 +126,21 @@ In `TRAINERPLAENE` steht zuerst die Reserve für das nächste Treffen. Danach fo
 Bei einer Revanche bekommt ein kleines Team einen Partner hinzu. Bei drei oder mehr Mitgliedern ersetzt die Reserve den vorletzten Platz. Der Fortschritt in den Hallen bestimmt die Level bis zur aktuellen Grenze. Für die Hallenmeister, Bor und die Liga werden optionale Rückkämpfe nach dem Titel möglich. Der Dialog nennt Größe und Höchstlevel vor der Bestätigung. Storybegegnungen, einmalige Belohnungen und die Aufzeichnung des Meisterteams bleiben davon getrennt.
 
 `pruefen/trainerteams.js` testet die Aufstellungen mit allen Startern, legale Attacken, Rückkämpfe, Immunitäten und Kombis. Zusätzlich wurden neun komplette Reisen mit typgerechter Wahl des nächsten Partners nach einem Ausfall simuliert. Alle erreichten den Titel und besiegten Hera. Mit einfacher Wechselstrategie schafften es in der letzten Vergleichsserie sechs von neun innerhalb der Versuchsgrenzen. Die Simulation misst keine menschliche Spielschwierigkeit.
+
+## Kampf und Attacken vom 30.12.2026
+
+[Die Attacken nach Typ](Attacken.md) zeigen Stärke, Genauigkeit, AP, Wirkung und Lernstufen. 68 neue Attacken und 142 Einträge in den Lernlisten der 27 regulären Familien und von Nebelwisp ergeben 208 Attacken, je 16 pro Typ. Verzweifler bleibt ein separater Notangriff. Der Lehrer im Rasthaus bietet verpasste Attacken ab der jeweiligen Stufe an. Bereits erlernte Attacken und ihre AP bleiben beim Laden erhalten.
+
+- Im Einzel und Doppel gilt zuerst die Priorität der gewählten Attacke, danach die Initiative. Die KI bezieht die erwartete Trefferzahl, Rückstoß, die Chance auf einen schnellen Sieg, den Zustand des Partners und Wettervorteile ein.
+- Eine Serie kostet einen AP und hat eine gemeinsame Genauigkeitsprobe. Jeder Treffer prüft anschließend Schaden, Fähigkeiten und Überleben einzeln. Der Dreifachschlag von Dreiwart trifft jetzt bis zu dreimal mit Stärke 10 bei weiterhin 5 AP und 85 % Genauigkeit. Nach einem K. o. endet die Serie sofort. Für Rückstoß zählt nur der tatsächliche KP-Verlust des Ziels.
+- Schutz wirkt gegen die erste gegnerische Attacke der Runde einschließlich ihrer Nebeneffekte. In der Folgerunde kann das Ziel normal handeln, aber keinen neuen Schutz erhalten. Die Anzeige „Bruch“ kennzeichnet Attacken, die den Schutz durchbrechen.
+- Partnerhilfe gilt im Doppel für den anderen aktiven Gefährten, allein für den Anwender. Sie braucht keine gegnerische Zielwahl. Beim Blocken von Flächenattacken wird jedes Ziel einzeln behandelt.
+- Gerufenes Wetter gilt für beide Teams vier Runden einschließlich des Aufrufs. Fünf Wetterarten nutzen die vorhandenen Typeneffekte. Passende Spezialattacken erhalten acht Punkte Stärke zusätzlich. Das Wetter des Gebiets bleibt erhalten. Nur das Kampfobjekt verwaltet verbleibende Runden und Schutz.
+
+### Prüfung
+
+`pruefen/taktik.js` läuft wie `pruefen/trainerteams.js` mit der Testkopie aus `haken_alle.py`. Geprüft werden unter anderem die Erlernbarkeit, Schutzpausen, Trefferfolgen gegen Robust und Schwebe, Rückstoß, Wetterwechsel, der AP-Notangriff sowie die Zielwahl im Doppel.
+
+Lokal wurden alle 208 Attacken auf beiden Seiten im Einzel und Doppel ausgeführt. Sechs Spielcodes aus der Vorversion behielten für insgesamt 198 Kryptiden die Attacken und AP. Die Tasten der Attacken wurden in Qt WebEngine in sechs Fenstergrößen von 320 × 568 bis 1024 × 768 geprüft, darunter ein Querformat für Smartphones.
+
+In neun automatischen Reisen mit allen drei Startern und einer Zugwahl, die Rückstoß, Trefferfolgen und Priorität einbezieht, wurden insgesamt 2.166 Kämpfe gespielt. Alle neun erreichten den Titel, vier Kronensplitter und den Sieg über Hera. Die bisherige einfachere Spielweise erreichte das in sieben von neun Versuchen. Zwei Reisen mit Blattli überschritten das Versuchslimit in der Moorhalle und in der Liga. Die Simulationen überspringen Wartezeiten. Gerätetests und die Einschätzung der Schwierigkeit durch Spieler stehen aus.
