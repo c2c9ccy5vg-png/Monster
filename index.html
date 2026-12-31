@@ -130,6 +130,12 @@
   .det{background:#fff;border:2px solid var(--ink);border-radius:10px;padding:9px;font-size:11.5px;}
   .det .dtop{display:flex;align-items:center;gap:10px;}
   .det .dtop canvas{width:56px;height:56px;image-rendering:pixelated;flex:none;}
+  .ringkarte{background:#e8e1d3;border:1px solid #d6c6ab;padding:9px;border-radius:10px;font:12px/1.35 var(--lesetext);color:#40374d;margin:0 0 8px}
+  .ringkarte p{margin:4px 0 0}
+  .ringnetz{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:6px 0;background:linear-gradient(#927650,#927650) 50% 24%/52% 3px no-repeat, linear-gradient(#927650,#927650) 50% 76%/52% 3px no-repeat, linear-gradient(#927650,#927650) 24% 50%/3px 52% no-repeat,linear-gradient(#927650,#927650) 76% 50%/3px 52% no-repeat}
+  .ringnetz div{background:#315c42;color:white;padding:5px;border-radius:7px;text-align:center;font-size:11px}
+  .ringnetz .ort-2{background:#215a78}.ringnetz .ort-3{background:#775023}.ringnetz .ort-4{background:#904435}
+  .ringnetz .hier{outline:2px solid #f1b837;box-shadow:inset 0 0 0 1px #fff3af}
   .det .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:7px 0;text-align:center;}
   .det .stats div{background:#f2ecdc;border-radius:6px;padding:4px 2px;font-size:10.5px;}
   .det .stats b{display:block;font-size:12px;}
@@ -431,6 +437,7 @@
   #kampfZiel{font:700 12px/1.35 var(--lesetext);border:none;background:#eae2d4}
   #actionSub.moves .attacke{font:700 13px/1.1 var(--lesetext);padding:1px 2px 1px 6px}
   #actionSub.moves .attacke .mv-sub{font:11px/1.15 var(--lesetext)}
+  .zugArt{font:bold 10px var(--lesetext);border-radius:3px;padding:0 2px;background:#fff2;color:#fff4cd;white-space:nowrap}
   #actionSub .zielNr{margin-right:1px;color:#e3daf5}
   #actionSub .zielNr+strong{font-size:12px}
   #actionSub .stark{color:#a7f2b1}#actionSub .schwach{color:#ffd184}
@@ -716,7 +723,7 @@ const CHART={
   Normal:{Stein:.5,Metall:.5,Geist:0},
   Feuer:{Pflanze:2,Eis:2,Metall:2,Geist:2,Wasser:.5,Stein:.5,Feuer:.5,Drache:.5},
   Wasser:{Feuer:2,Stein:2,Pflanze:.5,Wasser:.5,Drache:.5},
-  Pflanze:{Wasser:2,Stein:2,Feuer:.5,Pflanze:.5,Gift:.5,Eis:.5,Flug:.5,Drache:.5,Metall:.5},
+  Pflanze:{Wasser:2,Stein:2,Elektro:2,Feuer:.5,Pflanze:.5,Gift:.5,Flug:.5,Drache:.5},
   Elektro:{Wasser:2,Flug:2,Stein:.5,Elektro:.5,Drache:.5,Pflanze:.5},
   Stein:{Feuer:2,Elektro:2,Eis:2,Flug:2,Wasser:.5,Pflanze:.5,Kampf:.5,Metall:.5},
   Geist:{Geist:2,Gift:2,Normal:0},
@@ -724,7 +731,7 @@ const CHART={
   Gift:{Pflanze:2,Kampf:2,Stein:.5,Gift:.5,Geist:.5,Metall:0},
   Kampf:{Normal:2,Stein:2,Eis:2,Metall:2,Flug:.5,Geist:.5,Gift:.5},
   Flug:{Pflanze:2,Kampf:2,Elektro:.5,Stein:.5,Metall:.5},
-  Drache:{Drache:2,Metall:.5},
+  Drache:{Drache:2,Eis:.5},
   Metall:{Eis:2,Stein:2,Drache:2,Feuer:.5,Wasser:.5,Elektro:.5,Metall:.5}
 };
 const typeMult=(mt,dt)=>(CHART[mt]&&CHART[mt][dt]!=null)?CHART[mt][dt]:1;
@@ -753,8 +760,8 @@ const STATUS={
 // Wird für jedes Ziel im Moment des Treffers ausgewertet, auch nach dem Zug des Partners.
 const KOMBI={
   langsam:{text:'bei gesenkter Initiative oder Lähmung',aktiv:z=>z.stSpd<0||z.status==='laehmung'},
-  matt:{text:'bei gesenktem Angriff',aktiv:z=>z.stAtk<0},
-  offen:{text:'bei gesenkter Verteidigung',aktiv:z=>z.stDef<0},
+  matt:{text:'bei gesenkter Offensive',aktiv:z=>z.stAtk<0},
+  offen:{text:'bei gesenkter Abwehr',aktiv:z=>z.stDef<0},
   status:{text:'bei einem Statusproblem',aktiv:z=>!!z.status}
 };
 const KOMBI_BONUS=10;
@@ -781,9 +788,13 @@ function moveAcc(m){
 }
 function moveDesc(m){
   if(!m)return '';
-  const st=s=>s==='atk'?'Angriff':s==='def'?'Verteidigung':'Initiative';
-  const own=s=>s==='atk'?'den eigenen Angriff':s==='def'?'die eigene Verteidigung':'die eigene Initiative';
-  const foe=s=>s==='atk'?'den Angriff':s==='def'?'die Verteidigung':'die Initiative';
+  return m.art+(m.kontakt?' · Kontakt':'')+' · '+zugText(m);
+}
+function zugText(m){
+  if(!m)return '';
+  const st=s=>s==='atk'?'Offensive':s==='def'?'Abwehr':'Initiative';
+  const own=s=>s==='atk'?'die eigene Offensive':s==='def'?'die eigene Abwehr':'die eigene Initiative';
+  const foe=s=>s==='atk'?'die Offensive':s==='def'?'die Abwehr':'die Initiative';
   const p=[];
   if(m.kind==='wetter'){
     const w=WEATHER[m.wetter];
@@ -829,12 +840,12 @@ function moveDesc(m){
 // ============================ FÄHIGKEITEN ============================
 const ABILITIES={
   hitzkopf:{name:'Hitzkopf',desc:'Unter 30% KP +40% Schaden'},
-  regenerator:{name:'Regenerator',desc:'Heilt jede Runde 6% KP'},
-  dornenpanzer:{name:'Dornenpanzer',desc:'Angreifer erleidet 12% zurück'},
+  regenerator:{name:'Regenerator',desc:'Heilt jede Runde 4 % KP'},
+  dornenpanzer:{name:'Dornenpanzer',desc:'Bei Kontakt 12 % der verlorenen KP zurück'},
   statik:{name:'Statik',desc:'Berührung lähmt manchmal'},
   robust:{name:'Robust',desc:'Übersteht aus voller Gesundheit einen tödlichen Treffer'},
   schwebe:{name:'Schwebe',desc:'Erster Treffer pro Kampf verursacht 30% weniger Schaden'},
-  eisschild:{name:'Eisschild',desc:'Erleidet 20% weniger Schaden'},
+  eisschild:{name:'Eisschild',desc:'Erleidet 15 % weniger Schaden'},
   giftdorn:{name:'Giftdorn',desc:'Berührung vergiftet manchmal'},
   flink:{name:'Flink',desc:'Initiative +25%'},
   felsenfest:{name:'Felsenfest',desc:'Immun gegen Statusprobleme'},
@@ -842,9 +853,9 @@ const ABILITIES={
   sturmherz:{name:'Sturmherz',desc:'Initiative +35%'},
   seelenraub:{name:'Seelenraub',desc:'Heilt 20% des Schadens'},
   ewigkeit:{name:'Ewigkeit',desc:'Übersteht einen Treffer und heilt'},
-  panzerhaut:{name:'Panzerhaut',desc:'Erleidet 20% weniger Schaden'},
+  panzerhaut:{name:'Panzerhaut',desc:'Erleidet 15 % weniger Schaden'},
   kampfgeist:{name:'Kampfgeist',desc:'Unter 50% KP +25% Schaden'},
-  drachenmut:{name:'Drachenmut',desc:'Initiative +20%'}
+  drachenmut:{name:'Drachenmut',desc:'Initiative +10 %'}
 };
 const ABIL_OF={flamko:'hitzkopf',aquappi:'regenerator',blattli:'dornenpanzer',zappzap:'statik',
   brockel:'robust',spuki:'schwebe',frosti:'eisschild',giftling:'giftdorn',flatterix:'flink',
@@ -869,231 +880,238 @@ const WEATHER={
 };
 
 // ============================ ATTACKEN ============================
-function M(name,type,power,extra){return Object.assign({name,type,power,kind:'dmg'},extra||{});}
+// Die Kategorie bestimmt das Wertepaar. Kontakt ist davon unabhängig.
+function schaden(art,kontakt){
+  return (name,type,power,extra)=>({name,type,power,kind:'dmg',art,kontakt,...extra});
+}
+const K=schaden('Physisch',true), F=schaden('Physisch',false), E=schaden('Energie',false);
+function M(name,type,power,extra){return {name,type,power,...extra};}
 const MOVES={
   // Priorität vor Initiative. Serien teilen sich die Trefferprobe und kosten einmal AP.
-  vorstoss:M('Vorstoß','Normal',11,{prio:1,apOverride:12}),
+  vorstoss:K('Vorstoß','Normal',11,{prio:1,apOverride:12}),
   deckung:M('Deckung','Normal',0,{kind:'schutz',prio:3,apOverride:5}),
 
   sonnenruf:M('Sonnenruf','Feuer',0,{kind:'wetter',wetter:'sonne',prio:2,apOverride:4}),
-  funkenbiss:M('Funkenbiss','Feuer',9,{prio:1,status:'brand',chance:.15,apOverride:10}),
-  glutperlen:M('Glutperlen','Feuer',7,{serie:[2,3],acc:95,apOverride:10}),
-  brandritt:M('Brandritt','Feuer',29,{rueck:.30,acc:95}),
+  funkenbiss:K('Funkenbiss','Feuer',9,{prio:1,status:'brand',chance:.15,apOverride:10}),
+  glutperlen:E('Glutperlen','Feuer',7,{serie:[2,3],acc:95,apOverride:10}),
+  brandritt:K('Brandritt','Feuer',29,{rueck:.30,acc:95}),
   herdwache:M('Herdwache','Feuer',0,{kind:'hilfe',reinigt:true,stat:'atk',prio:2,apOverride:4}),
-  flammenlauf:M('Flammenlauf','Feuer',14,{plus:'spd'}),
-  mittagsglut:M('Mittagsglut','Feuer',21,{klima:'sonne',acc:100,apOverride:6}),
+  flammenlauf:K('Flammenlauf','Feuer',14,{plus:'spd'}),
+  mittagsglut:E('Mittagsglut','Feuer',21,{klima:'sonne',acc:100,apOverride:6}),
 
   regenlied:M('Regenlied','Wasser',0,{kind:'wetter',wetter:'regen',prio:2,apOverride:4}),
-  springflut:M('Springflut','Wasser',12,{prio:1,acc:95,apOverride:10}),
-  perlenkette:M('Perlenkette','Wasser',8,{serie:[2,2],apOverride:12}),
+  springflut:K('Springflut','Wasser',12,{prio:1,acc:95,apOverride:10}),
+  perlenkette:E('Perlenkette','Wasser',8,{serie:[2,2],apOverride:12}),
   quellsegen:M('Quellsegen','Wasser',0,{kind:'hilfe',heal:.3,prio:2,apOverride:5}),
-  regenbrecher:M('Regenbrecher','Wasser',17,{klima:'regen',hitsAll:true,apOverride:8}),
-  brandungsramme:M('Brandungsramme','Wasser',26,{rueck:.25,debuff:'def',acc:90}),
+  regenbrecher:E('Regenbrecher','Wasser',17,{klima:'regen',hitsAll:true,apOverride:8}),
+  brandungsramme:K('Brandungsramme','Wasser',26,{rueck:.25,debuff:'def',acc:90}),
 
-  samensalve:M('Samensalve','Pflanze',6,{serie:[2,4],acc:90,apOverride:10}),
+  samensalve:F('Samensalve','Pflanze',6,{serie:[2,4],acc:90,apOverride:10}),
   taukelch:M('Taukelch','Pflanze',0,{kind:'hilfe',heal:.18,reinigt:true,prio:2,apOverride:5}),
   blattwall:M('Blattwall','Pflanze',0,{kind:'schutz',partner:true,blockHeilung:.1,prio:3,apOverride:4}),
-  morgenknospe:M('Morgenknospe','Pflanze',15,{klima:'sonne',drain:.45,apOverride:8}),
-  wurzeltritt:M('Wurzeltritt','Pflanze',13,{plus:'def'}),
-  dornenspurt:M('Dornenspurt','Pflanze',15,{prio:1,rueck:.25,apOverride:8}),
+  morgenknospe:E('Morgenknospe','Pflanze',15,{klima:'sonne',drain:.45,apOverride:8}),
+  wurzeltritt:K('Wurzeltritt','Pflanze',13,{plus:'def'}),
+  dornenspurt:K('Dornenspurt','Pflanze',15,{prio:1,rueck:.25,apOverride:8}),
 
-  zuendfunke:M('Zündfunke','Elektro',10,{prio:1,plus:'spd',apOverride:8}),
+  zuendfunke:E('Zündfunke','Elektro',10,{prio:1,plus:'spd',apOverride:8}),
   polwechsel:M('Polwechsel','Elektro',0,{kind:'hilfe',stat:'spd',stages:2,prio:2,apOverride:5}),
-  pulspaar:M('Pulspaar','Elektro',10,{serie:[2,2],acc:90,apOverride:8}),
-  wolkenblitz:M('Wolkenblitz','Elektro',20,{klima:'regen',acc:100,apOverride:7}),
+  pulspaar:E('Pulspaar','Elektro',10,{serie:[2,2],acc:90,apOverride:8}),
+  wolkenblitz:E('Wolkenblitz','Elektro',20,{klima:'regen',acc:100,apOverride:7}),
 
   sandruf:M('Sandruf','Stein',0,{kind:'wetter',wetter:'sturm',prio:2,apOverride:4}),
-  duenenbruch:M('Dünenbruch','Stein',19,{klima:'sturm',debuff:'spd',apOverride:7}),
-  geroll:M('Geröllramme','Stein',31,{rueck:.25,prio:-1,acc:100}),
+  duenenbruch:F('Dünenbruch','Stein',19,{klima:'sturm',debuff:'spd',apOverride:7}),
+  geroll:K('Geröllramme','Stein',31,{rueck:.25,prio:-1,acc:100}),
 
   nebelruf:M('Nebelruf','Geist',0,{kind:'wetter',wetter:'nebel',prio:2,apOverride:4}),
-  spuktritt:M('Spuktritt','Geist',11,{prio:1,apOverride:10}),
-  schleierraub:M('Schleierraub','Geist',14,{klima:'nebel',drain:.55,apOverride:8}),
-  bannriss:M('Bannriss','Geist',16,{bricht:true,apOverride:8}),
+  spuktritt:K('Spuktritt','Geist',11,{prio:1,apOverride:10}),
+  schleierraub:K('Schleierraub','Geist',14,{klima:'nebel',drain:.55,apOverride:8}),
+  bannriss:E('Bannriss','Geist',16,{bricht:true,apOverride:8}),
 
   schneeruf:M('Schneeruf','Eis',0,{kind:'wetter',wetter:'schnee',prio:2,apOverride:4}),
-  reifsplitter:M('Reifsplitter','Eis',9,{serie:[2,2],acc:95,apOverride:10}),
-  firngrat:M('Firngrat','Eis',18,{klima:'schnee',status:'frost',chance:.2,apOverride:7}),
-  frostsporn:M('Frostsporn','Eis',10,{prio:1,debuff:'spd',apOverride:8}),
+  reifsplitter:F('Reifsplitter','Eis',9,{serie:[2,2],acc:95,apOverride:10}),
+  firngrat:F('Firngrat','Eis',18,{klima:'schnee',status:'frost',chance:.2,apOverride:7}),
+  frostsporn:K('Frostsporn','Eis',10,{prio:1,debuff:'spd',apOverride:8}),
   eismantel:M('Eismantel','Eis',0,{kind:'hilfe',stat:'def',stages:2,prio:2,apOverride:5}),
 
-  nadelwirbel:M('Nadelwirbel','Gift',5,{serie:[3,4],apOverride:8}),
+  nadelwirbel:F('Nadelwirbel','Gift',5,{serie:[3,4],apOverride:8}),
   gegengift:M('Gegengift','Gift',0,{kind:'hilfe',reinigt:true,stat:'def',prio:2,apOverride:4}),
-  giftdurchstich:M('Giftdurchstich','Gift',13,{bricht:true,status:'gift',chance:.35,apOverride:8}),
+  giftdurchstich:K('Giftdurchstich','Gift',13,{bricht:true,status:'gift',chance:.35,apOverride:8}),
 
-  kurzerhaken:M('Kurzer Haken','Kampf',12,{prio:1,apOverride:10}),
-  doppelkick:M('Doppelkick','Kampf',9,{serie:[2,2],apOverride:10}),
-  schulterwurf:M('Schulterwurf','Kampf',23,{prio:-1,debuff:'def',acc:100,apOverride:8}),
-  schutzbruch:M('Schutzbruch','Kampf',15,{bricht:true,debuff:'def',apOverride:8}),
+  kurzerhaken:K('Kurzer Haken','Kampf',12,{prio:1,apOverride:10}),
+  doppelkick:K('Doppelkick','Kampf',9,{serie:[2,2],apOverride:10}),
+  schulterwurf:K('Schulterwurf','Kampf',23,{prio:-1,debuff:'def',acc:100,apOverride:8}),
+  schutzbruch:K('Schutzbruch','Kampf',15,{bricht:true,debuff:'def',apOverride:8}),
   schlachtruf:M('Schlachtruf','Kampf',0,{kind:'hilfe',stat:'atk',stages:2,prio:2,apOverride:4}),
-  wagnis:M('Wagnis','Kampf',32,{rueck:.35,acc:90}),
+  wagnis:K('Wagnis','Kampf',32,{rueck:.35,acc:90}),
 
-  windspitze:M('Windspitze','Flug',10,{prio:1,apOverride:15}),
-  federtanz:M('Federtanz','Flug',7,{serie:[3,3],acc:85,apOverride:7}),
+  windspitze:E('Windspitze','Flug',10,{prio:1,apOverride:15}),
+  federtanz:F('Federtanz','Flug',7,{serie:[3,3],acc:85,apOverride:7}),
   aufwind:M('Aufwind','Flug',0,{kind:'hilfe',stat:'spd',heal:.15,prio:2,apOverride:5}),
-  klippensturz:M('Klippensturz','Flug',28,{rueck:.25,acc:95}),
-  sturmluecke:M('Sturmlücke','Flug',12,{bricht:true,prio:1,apOverride:7}),
+  klippensturz:K('Klippensturz','Flug',28,{rueck:.25,acc:95}),
+  sturmluecke:E('Sturmlücke','Flug',12,{bricht:true,prio:1,apOverride:7}),
 
-  zinnenflug:M('Zinnenflug','Drache',12,{prio:1,acc:95,apOverride:10}),
-  zwillingsbiss:M('Zwillingsbiss','Drache',10,{serie:[2,2],acc:95,apOverride:8}),
+  zinnenflug:K('Zinnenflug','Drache',12,{prio:1,acc:95,apOverride:10}),
+  zwillingsbiss:K('Zwillingsbiss','Drache',10,{serie:[2,2],acc:95,apOverride:8}),
   schuppenhut:M('Schuppenhut','Drache',0,{kind:'schutz',prio:3,blockHeilung:.08,apOverride:3}),
   ahnenruf:M('Ahnenruf','Drache',0,{kind:'hilfe',stat:'atk',heal:.12,prio:2,apOverride:4}),
-  kammstoss:M('Kammstoß','Drache',13,{plus:'atk',apOverride:10}),
-  talbeben:M('Talbeben','Drache',12,{hitsAll:true,debuff:'def',apOverride:8}),
-  unwetterzahn:M('Unwetterzahn','Drache',19,{klima:'sturm',bricht:true,apOverride:7}),
-  gratbrecher:M('Gratbrecher','Drache',30,{rueck:.3,acc:95}),
-  winteratem:M('Winteratem','Drache',16,{klima:'schnee',hitsAll:true,apOverride:7}),
+  kammstoss:K('Kammstoß','Drache',13,{plus:'atk',apOverride:10}),
+  talbeben:F('Talbeben','Drache',12,{hitsAll:true,debuff:'def',apOverride:8}),
+  unwetterzahn:K('Unwetterzahn','Drache',19,{klima:'sturm',bricht:true,apOverride:7}),
+  gratbrecher:K('Gratbrecher','Drache',30,{rueck:.3,acc:95}),
+  winteratem:E('Winteratem','Drache',16,{klima:'schnee',hitsAll:true,apOverride:7}),
 
-  stahlfeder:M('Stahlfeder','Metall',11,{prio:1,apOverride:10}),
-  eisenhagel:M('Eisenhagel','Metall',6,{serie:[2,4],acc:95,apOverride:8}),
+  stahlfeder:F('Stahlfeder','Metall',11,{prio:1,apOverride:10}),
+  eisenhagel:F('Eisenhagel','Metall',6,{serie:[2,4],acc:95,apOverride:8}),
   schildwacht:M('Schildwacht','Metall',0,{kind:'schutz',partner:true,prio:3,apOverride:5}),
-  gehaertet:M('Härteschlag','Metall',15,{plus:'def',apOverride:10}),
-  bolzenbruch:M('Bolzenbruch','Metall',17,{bricht:true,acc:95,apOverride:10}),
-  magnetfeld:M('Magnetfeld','Metall',10,{hitsAll:true,debuff:'spd',apOverride:10}),
-  ambossfall:M('Ambossfall','Metall',28,{prio:-1,acc:100}),
-  kernschmelze:M('Kernschmelze','Metall',29,{rueck:.33,acc:95,plus:'atk',apOverride:4}),
+  gehaertet:K('Härteschlag','Metall',15,{plus:'def',apOverride:10}),
+  bolzenbruch:F('Bolzenbruch','Metall',17,{bricht:true,acc:95,apOverride:10}),
+  magnetfeld:E('Magnetfeld','Metall',10,{hitsAll:true,debuff:'spd',apOverride:10}),
+  ambossfall:K('Ambossfall','Metall',28,{prio:-1,acc:100}),
+  kernschmelze:E('Kernschmelze','Metall',29,{rueck:.33,acc:95,plus:'atk',apOverride:4}),
 
   // Normal
-  rempler:M('Rempler','Normal',10), krallenhieb:M('Krallenhieb','Normal',14),
-  kraftschlag:M('Kraftschlag','Normal',19), wuchtstoss:M('Wuchtstoß','Normal',25),
+  rempler:K('Rempler','Normal',10), krallenhieb:K('Krallenhieb','Normal',14),
+  kraftschlag:K('Kraftschlag','Normal',19), wuchtstoss:K('Wuchtstoß','Normal',25),
   kampfschrei:{name:'Kampfschrei',type:'Normal',power:0,kind:'buff',stat:'atk',stages:2},
   schild:{name:'Schild',type:'Normal',power:0,kind:'buff',stat:'def',stages:2},
   erholung:{name:'Erholung',type:'Normal',power:0,kind:'heal',heal:.35,apOverride:5},
   einschuechtern:{name:'Einschüchtern',type:'Normal',power:0,kind:'debuff',stat:'atk',stages:2},
   // Feuer
-  flammenwurf:M('Flammenwurf','Feuer',15), glutwelle:M('Glutwelle','Feuer',20), infernoklinge:M('Infernoklinge','Feuer',27),
-  glutstoss:M('Glutstoß','Feuer',12,{status:'brand',chance:.35}),
+  flammenwurf:E('Flammenwurf','Feuer',15), glutwelle:E('Glutwelle','Feuer',20), infernoklinge:K('Infernoklinge','Feuer',27),
+  glutstoss:K('Glutstoß','Feuer',12,{status:'brand',chance:.35}),
   hitzeschild:{name:'Hitzeschild',type:'Feuer',power:0,kind:'buff',stat:'def',stages:2},
   // Wasser
-  wasserstrahl:M('Wasserstrahl','Wasser',15), wasserwoge:M('Wasserwoge','Wasser',20), sturmflut:M('Sturmflut','Wasser',27),
+  wasserstrahl:E('Wasserstrahl','Wasser',15), wasserwoge:E('Wasserwoge','Wasser',20), sturmflut:E('Sturmflut','Wasser',27),
   aquaheilung:{name:'Aquaheilung',type:'Wasser',power:0,kind:'heal',heal:.35,apOverride:5},
-  nebelstoss:M('Nebelstoß','Wasser',11,{debuff:'spd',stages:1}),
+  nebelstoss:E('Nebelstoß','Wasser',11,{debuff:'spd',stages:1}),
   // Pflanze
-  blattschuss:M('Blattschuss','Pflanze',15), blattklinge:M('Blattklinge','Pflanze',20), urwaldzorn:M('Urwaldzorn','Pflanze',27),
-  blattsauger:M('Blattsauger','Pflanze',13,{drain:.5}),
+  blattschuss:F('Blattschuss','Pflanze',15), blattklinge:K('Blattklinge','Pflanze',20), urwaldzorn:E('Urwaldzorn','Pflanze',27),
+  blattsauger:E('Blattsauger','Pflanze',13,{drain:.5}),
   sporennebel:{name:'Sporennebel',type:'Pflanze',power:0,kind:'status',status:'laehmung',chance:.85},
   // Elektro
-  blitzschlag:M('Blitzschlag','Elektro',15), donnerschlag:M('Donnerschlag','Elektro',20), gewittersturm:M('Gewittersturm','Elektro',27),
-  funkenflug:M('Funkenflug','Elektro',12,{status:'laehmung',chance:.35}),
+  blitzschlag:E('Blitzschlag','Elektro',15), donnerschlag:K('Donnerschlag','Elektro',20), gewittersturm:E('Gewittersturm','Elektro',27),
+  funkenflug:E('Funkenflug','Elektro',12,{status:'laehmung',chance:.35}),
   donnerwelle:{name:'Donnerwelle',type:'Elektro',power:0,kind:'status',status:'laehmung',chance:.9},
   // Stein
-  steinwurf:M('Steinwurf','Stein',15), felslawine:M('Felslawine','Stein',20), bergsturz:M('Bergsturz','Stein',27),
+  steinwurf:F('Steinwurf','Stein',15), felslawine:F('Felslawine','Stein',20), bergsturz:F('Bergsturz','Stein',27),
   panzerung:{name:'Panzerung',type:'Stein',power:0,kind:'buff',stat:'def',stages:2},
-  steinstaub:M('Steinstaub','Stein',11,{debuff:'atk',stages:1}),
+  steinstaub:E('Steinstaub','Stein',11,{debuff:'atk',stages:1}),
   // Geist
-  spukschlag:M('Spukschlag','Geist',15), schattenkralle:M('Schattenkralle','Geist',20), seelenriss:M('Seelenriss','Geist',27),
+  spukschlag:K('Spukschlag','Geist',15), schattenkralle:K('Schattenkralle','Geist',20), seelenriss:E('Seelenriss','Geist',27),
   fluch:{name:'Fluch',type:'Geist',power:0,kind:'debuff',stat:'atk',stages:2},
-  schattenzehr:M('Schattenzehr','Geist',13,{drain:.5}),
+  schattenzehr:E('Schattenzehr','Geist',13,{drain:.5}),
   // Eis
-  frostbiss:M('Frostbiss','Eis',15), eissturm:M('Eissturm','Eis',20), gletscherbruch:M('Gletscherbruch','Eis',27),
-  frosthauch:M('Frosthauch','Eis',12,{status:'frost',chance:.3}),
-  eiswind:M('Eiswind','Eis',11,{debuff:'spd',stages:2}),
+  frostbiss:K('Frostbiss','Eis',15), eissturm:E('Eissturm','Eis',20), gletscherbruch:F('Gletscherbruch','Eis',27),
+  frosthauch:E('Frosthauch','Eis',12,{status:'frost',chance:.3}),
+  eiswind:E('Eiswind','Eis',11,{debuff:'spd',stages:2}),
   // Gift
   // Manöver, die den nächsten Treffer vorbereiten oder den Zustand des Ziels ausnutzen.
-  glutregen:M('Glutregen','Feuer',15,{hitsAll:true,apOverride:10}),
-  brandmal:M('Brandmal','Feuer',18,{kombi:'status',apOverride:10}),
-  gezeitenzug:M('Gezeitenzug','Wasser',12,{hitsAll:true,debuff:'spd',stages:1,apOverride:10}),
-  sogbrecher:M('Sogbrecher','Wasser',19,{kombi:'langsam',apOverride:10}),
-  rankennetz:M('Rankennetz','Pflanze',13,{hitsAll:true,debuff:'atk',stages:1,apOverride:8}),
-  moosgriff:M('Moosgriff','Pflanze',17,{kombi:'matt',drain:.25,apOverride:10}),
-  leitfunke:M('Leitfunke','Elektro',14,{debuff:'def',stages:1}),
-  blitzfang:M('Blitzfang','Elektro',19,{kombi:'langsam',apOverride:10}),
-  bruchkante:M('Bruchkante','Stein',15,{debuff:'def',stages:1}),
-  schuttstrom:M('Schuttstrom','Stein',18,{kombi:'offen',apOverride:10}),
+  glutregen:E('Glutregen','Feuer',15,{hitsAll:true,apOverride:10}),
+  brandmal:E('Brandmal','Feuer',18,{kombi:'status',apOverride:10}),
+  gezeitenzug:E('Gezeitenzug','Wasser',12,{hitsAll:true,debuff:'spd',stages:1,apOverride:10}),
+  sogbrecher:K('Sogbrecher','Wasser',19,{kombi:'langsam',apOverride:10}),
+  rankennetz:F('Rankennetz','Pflanze',13,{hitsAll:true,debuff:'atk',stages:1,apOverride:8}),
+  moosgriff:K('Moosgriff','Pflanze',17,{kombi:'matt',drain:.25,apOverride:10}),
+  leitfunke:E('Leitfunke','Elektro',14,{debuff:'def',stages:1}),
+  blitzfang:K('Blitzfang','Elektro',19,{kombi:'langsam',apOverride:10}),
+  bruchkante:K('Bruchkante','Stein',15,{debuff:'def',stages:1}),
+  schuttstrom:F('Schuttstrom','Stein',18,{kombi:'offen',apOverride:10}),
   moorlicht:{name:'Moorlicht',type:'Geist',power:0,kind:'status',status:'brand',chance:.8},
-  nachhall:M('Nachhall','Geist',19,{kombi:'status',apOverride:10}),
-  reifschleier:M('Reifschleier','Eis',15,{debuff:'atk',stages:1}),
-  klirrbiss:M('Klirrbiss','Eis',18,{kombi:'langsam',apOverride:10}),
-  laugenbiss:M('Laugenbiss','Gift',15,{debuff:'def',stages:1}),
-  fieberstich:M('Fieberstich','Gift',19,{kombi:'status',apOverride:10}),
-  fintenstoss:M('Fintenstoß','Kampf',18,{kombi:'offen',apOverride:10}),
-  windschere:M('Windschere','Flug',15,{hitsAll:true,apOverride:10}),
-  sturzpfeil:M('Sturzpfeil','Flug',19,{kombi:'langsam',apOverride:10}),
-  schuppenriss:M('Schuppenriss','Drache',16,{debuff:'def',stages:1,apOverride:10}),
-  nietenhieb:M('Nietenhieb','Metall',19,{kombi:'offen',apOverride:10}),
-  rudelbiss:M('Rudelbiss','Normal',19,{kombi:'matt',apOverride:10}),
+  nachhall:E('Nachhall','Geist',19,{kombi:'status',apOverride:10}),
+  reifschleier:E('Reifschleier','Eis',15,{debuff:'atk',stages:1}),
+  klirrbiss:K('Klirrbiss','Eis',18,{kombi:'langsam',apOverride:10}),
+  laugenbiss:K('Laugenbiss','Gift',15,{debuff:'def',stages:1}),
+  fieberstich:K('Fieberstich','Gift',19,{kombi:'status',apOverride:10}),
+  fintenstoss:K('Fintenstoß','Kampf',18,{kombi:'offen',apOverride:10}),
+  windschere:E('Windschere','Flug',15,{hitsAll:true,apOverride:10}),
+  sturzpfeil:K('Sturzpfeil','Flug',19,{kombi:'langsam',apOverride:10}),
+  schuppenriss:K('Schuppenriss','Drache',16,{debuff:'def',stages:1,apOverride:10}),
+  nietenhieb:K('Nietenhieb','Metall',19,{kombi:'offen',apOverride:10}),
+  rudelbiss:K('Rudelbiss','Normal',19,{kombi:'matt',apOverride:10}),
   // --- Signaturattacken der Legendären ---
-  weltenwurzel:M('Weltenwurzel','Pflanze',24,{drain:.35,acc:85,apOverride:5}),
-  sturmzorn:M('Sturmzorn','Elektro',25,{status:'laehmung',chance:.3,acc:85,apOverride:5}),
-  nachtschlund:M('Nachtschlund','Geist',25,{debuff:'atk',stages:1,acc:85,apOverride:5}),
-  ewigkeitsschlag:M('Ewigkeitsschlag','Normal',27,{acc:85,apOverride:5}),
+  weltenwurzel:E('Weltenwurzel','Pflanze',24,{drain:.35,acc:85,apOverride:5}),
+  sturmzorn:E('Sturmzorn','Elektro',25,{status:'laehmung',chance:.3,acc:85,apOverride:5}),
+  nachtschlund:K('Nachtschlund','Geist',25,{debuff:'atk',stages:1,acc:85,apOverride:5}),
+  ewigkeitsschlag:K('Ewigkeitsschlag','Normal',27,{acc:85,apOverride:5}),
   // --- Kampf ---
-  fausthieb:M('Fausthieb','Kampf',14),
-  wirbelschlag:M('Wirbelschlag','Kampf',19),
-  titanenfaust:M('Titanenfaust','Kampf',26),
+  fausthieb:K('Fausthieb','Kampf',14),
+  wirbelschlag:K('Wirbelschlag','Kampf',19),
+  titanenfaust:K('Titanenfaust','Kampf',26),
   ausholer:{name:'Kampfhaltung',type:'Kampf',power:0,kind:'buff',stat:'atk',stages:2},
-  konter:M('Konter','Kampf',12,{debuff:'def',stages:1}),
+  konter:K('Konter','Kampf',12,{debuff:'def',stages:1}),
   // --- Flug ---
-  windstoss:M('Windstoß','Flug',14),
-  sturmflug:M('Sturmflug','Flug',19),
-  orkanschlag:M('Orkanschlag','Flug',26),
-  luftwirbel:M('Luftwirbel','Flug',11,{debuff:'spd',stages:2}),
+  windstoss:E('Windstoß','Flug',14),
+  sturmflug:K('Sturmflug','Flug',19),
+  orkanschlag:K('Orkanschlag','Flug',26),
+  luftwirbel:E('Luftwirbel','Flug',11,{debuff:'spd',stages:2}),
   // --- Drache ---
-  drachenklaue:M('Drachenklaue','Drache',15),
-  drachenstoss:M('Drachenstoß','Drache',20),
-  drachensturm:M('Drachensturm','Drache',27),
+  drachenklaue:K('Drachenklaue','Drache',15),
+  drachenstoss:K('Drachenstoß','Drache',20),
+  drachensturm:E('Drachensturm','Drache',26,{hitsAll:true}),
   drachentanz:{name:'Drachentanz',type:'Drache',power:0,kind:'buff',stat:'atk',stages:2},
   // --- Metall ---
-  metallklaue:M('Metallklaue','Metall',14),
-  stahlschlag:M('Stahlschlag','Metall',19),
-  erzsturm:M('Erzsturm','Metall',26),
+  metallklaue:K('Metallklaue','Metall',14),
+  stahlschlag:K('Stahlschlag','Metall',19),
+  erzsturm:F('Erzsturm','Metall',26),
   stahlpanzer:{name:'Stahlpanzer',type:'Metall',power:0,kind:'buff',stat:'def',stages:2},
   // --- Attacken der Schriftrollen ---
-  lichtlanze:M('Lichtlanze','Normal',22,{acc:100,sicher:true}),
+  lichtlanze:E('Lichtlanze','Normal',22,{acc:100,sicher:true}),
   sturmruf:{name:'Sturmruf',type:'Flug',power:0,kind:'buff',stat:'spd',stages:2},
-  aderlass:M('Aderlass','Geist',20,{drain:.6}),
-  urfaust:M('Berserkerschlag','Kampf',27),
-  kronenschlag:M('Kronenschlag','Metall',30),
+  aderlass:E('Aderlass','Geist',20,{drain:.6}),
+  urfaust:K('Berserkerschlag','Kampf',27),
+  kronenschlag:K('Kronenschlag','Metall',30),
   // ============ Signatur-Attacken: je eine pro Entwicklungsreihe, ab ca. Lv.56 ============
-  vulkanherz:M('Vulkanherz','Feuer',28,{debuff:'atk',stages:1}),
-  flutkrone:M('Flutkrone','Wasser',28,{debuff:'spd',stages:1}),
-  wurzelgericht:M('Wurzelgericht','Pflanze',28,{drain:.3}),
-  blitzkaskade:M('Blitzkaskade','Elektro',26,{status:'laehmung',chance:.3}),
-  erdbeben:M('Erdbeben','Stein',30),
-  seelenschrei:M('Seelenschrei','Geist',28,{debuff:'def',stages:1}),
-  frostkrone:M('Frostkrone','Eis',26,{status:'frost',chance:.3}),
-  giftkrone:M('Giftkrone','Gift',28,{status:'gift',chance:.3}),
-  himmelssturz:M('Himmelssturz','Flug',22,{switchAfter:true,apOverride:8}),
-  panzerbrecher:M('Panzerbrecher','Stein',28,{debuff:'def',stages:1}),
-  urzeitatem:M('Urzeitatem','Drache',28,{debuff:'def',stages:1}),
-  titanschlag:M('Titanschlag','Metall',28,{debuff:'spd',stages:1}),
-  finalfaust:M('Finalfaust','Kampf',32),
-  sturmkrone:M('Sturmkrone','Flug',28,{debuff:'spd',stages:1}),
-  dornengericht:M('Dornengericht','Gift',28,{status:'gift',chance:.3}),
-  gipfelsturz:M('Gipfelsturz','Stein',28,{debuff:'atk',stages:1}),
-  ueberlastung:M('Überlastung','Elektro',26,{status:'laehmung',chance:.3}),
-  ewigerfrost:M('Ewiger Frost','Eis',28,{status:'frost',chance:.3}),
-  morgenlicht:M('Morgenlicht','Normal',24,{drain:.4}),
-  todesstroemung:M('Tödliche Strömung','Wasser',28,{status:'gift',chance:.3}),
-  alphabiss:M('Alphabiss','Kampf',30),
-  urgifthauch:M('Urgifthauch','Gift',28,{status:'gift',chance:.35}),
-  wuestensturm:M('Wüstensturm','Stein',30),
-  neunschweifzorn:M('Neunschweifzorn','Geist',28,{debuff:'def',stages:1}),
-  hydragift:M('Hydragift','Gift',28,{status:'gift',chance:.3}),
-  dreifachschlag:M('Dreifachschlag','Kampf',10,{serie:[3,3],acc:85,apOverride:5}),
-  sternengalopp:M('Sternengalopp','Flug',30),
+  vulkanherz:E('Vulkanherz','Feuer',28,{debuff:'atk',stages:1}),
+  flutkrone:E('Flutkrone','Wasser',26,{debuff:'spd',stages:1}),
+  wurzelgericht:E('Wurzelgericht','Pflanze',27,{drain:.25}),
+  blitzkaskade:E('Blitzkaskade','Elektro',26,{status:'laehmung',chance:.3}),
+  erdbeben:F('Erdbeben','Stein',29,{hitsAll:true}),
+  seelenschrei:E('Seelenschrei','Geist',28,{debuff:'def',stages:1}),
+  frostkrone:E('Frostkrone','Eis',26,{status:'frost',chance:.3}),
+  giftkrone:K('Giftkrone','Gift',28,{status:'gift',chance:.3}),
+  himmelssturz:K('Himmelssturz','Flug',22,{switchAfter:true,apOverride:8}),
+  panzerbrecher:K('Panzerbrecher','Stein',28,{debuff:'def',stages:1}),
+  urzeitatem:E('Urzeitatem','Drache',28,{debuff:'def',stages:1}),
+  titanschlag:K('Titanschlag','Metall',28,{debuff:'spd',stages:1}),
+  finalfaust:K('Finalfaust','Kampf',30),
+  sturmkrone:E('Sturmkrone','Flug',28,{debuff:'spd',stages:1}),
+  dornengericht:F('Dornengericht','Gift',26,{debuff:'spd',stages:1,acc:95}),
+  gipfelsturz:F('Gipfelsturz','Stein',28,{debuff:'atk',stages:1}),
+  ueberlastung:E('Überlastung','Elektro',32,{rueck:.25,acc:95}),
+  ewigerfrost:E('Ewiger Frost','Eis',28,{status:'frost',chance:.3}),
+  morgenlicht:E('Morgenlicht','Normal',26,{drain:.4,acc:100,apOverride:10}),
+  todesstroemung:E('Tödliche Strömung','Wasser',28,{status:'gift',chance:.3}),
+  alphabiss:K('Alphabiss','Kampf',30),
+  urgifthauch:E('Urgifthauch','Gift',28,{status:'gift',chance:.35}),
+  wuestensturm:E('Wüstensturm','Stein',26,{klima:'sturm',acc:90}),
+  neunschweifzorn:E('Neunschweifzorn','Geist',26,{kombi:'status',acc:95}),
+  hydragift:E('Hydragift','Gift',9,{serie:[3,3],status:'gift',chance:.12,acc:90,apOverride:5}),
+  dreifachschlag:K('Dreifachschlag','Kampf',10,{serie:[3,3],acc:85,apOverride:5}),
+  sternengalopp:K('Sternengalopp','Flug',30),
   // ============ Spreiz-Attacken: treffen im Doppelkampf automatisch beide Gegner ============
-  schockwelle:M('Schockwelle','Normal',8,{hitsAll:true}),
-  kettenblitz:M('Kettenblitz','Elektro',14,{hitsAll:true}),
-  frostexplosion:M('Frostexplosion','Eis',14,{hitsAll:true}),
-  giftnebel:M('Giftnebel','Gift',12,{hitsAll:true,status:'gift',chance:.25}),
-  geroellhagel:M('Geröllhagel','Stein',14,{hitsAll:true}),
-  sturmschwinge:M('Sturmklinge','Flug',27,{debuff:'spd',stages:1}),
-  urdrache:M('Drachenodem','Drache',27),
-  stahlkern:M('Stahlbrecher','Metall',27,{debuff:'def',stages:1}),
-  rankengriff:M('Rankengriff','Pflanze',26,{drain:.4}),
-  seelenfeuer:M('Seelenfeuer','Geist',26,{debuff:'atk',stages:1}),
-  flutwelle:M('Flutwelle','Wasser',26,{debuff:'spd',stages:2}),
-  donnerlanze:M('Donnerlanze','Elektro',26,{status:'laehmung',chance:.3}),
-  feuersturm:M('Feuersturm','Feuer',26,{status:'brand',chance:.3}),
-  giftflut:M('Giftflut','Gift',26,{status:'gift',chance:.35}),
-  erdstoss:M('Erdstoß','Stein',26,{debuff:'def',stages:1}),
-  frostnova:M('Frostnova','Eis',26,{status:'frost',chance:.28}),
-  urgewalt:M('Urgewalt','Normal',29),
-  giftstachel:M('Giftstachel','Gift',15), saeurewelle:M('Säurewelle','Gift',20), toxinflut:M('Toxinflut','Gift',27,{status:'gift',chance:.25}),
-  gifthieb:M('Gifthieb','Gift',12,{status:'gift',chance:.4}),
+  schockwelle:E('Schockwelle','Normal',8,{hitsAll:true}),
+  kettenblitz:E('Kettenblitz','Elektro',14,{hitsAll:true}),
+  frostexplosion:E('Frostexplosion','Eis',14,{hitsAll:true}),
+  giftnebel:E('Giftnebel','Gift',12,{hitsAll:true,status:'gift',chance:.25}),
+  geroellhagel:F('Geröllhagel','Stein',14,{hitsAll:true}),
+  sturmschwinge:K('Sturmklinge','Flug',27,{debuff:'spd',stages:1}),
+  urdrache:E('Drachenodem','Drache',27,{bricht:true}),
+  stahlkern:K('Stahlbrecher','Metall',27,{debuff:'def',stages:1}),
+  rankengriff:K('Rankengriff','Pflanze',26,{drain:.4}),
+  seelenfeuer:E('Seelenfeuer','Geist',26,{debuff:'atk',stages:1}),
+  flutwelle:E('Flutwelle','Wasser',26,{debuff:'spd',stages:2}),
+  donnerlanze:E('Donnerlanze','Elektro',23,{bricht:true,acc:100,apOverride:5}),
+  feuersturm:E('Feuersturm','Feuer',26,{status:'brand',chance:.3}),
+  giftflut:E('Giftflut','Gift',26,{status:'gift',chance:.35}),
+  erdstoss:F('Erdstoß','Stein',26,{debuff:'def',stages:1}),
+  frostnova:E('Frostnova','Eis',26,{status:'frost',chance:.28}),
+  urgewalt:E('Urgewalt','Normal',29),
+  giftstachel:K('Giftstachel','Gift',15), saeurewelle:E('Säurewelle','Gift',20), toxinflut:E('Toxinflut','Gift',27,{status:'gift',chance:.25}),
+  gifthieb:K('Gifthieb','Gift',12,{status:'gift',chance:.4}),
   giftwolke:{name:'Giftwolke',type:'Gift',power:0,kind:'status',status:'gift',chance:.9}
 };
+
+for(const zug of Object.values(MOVES))if(!zug.power){zug.art="Status";zug.kontakt=false;}
 
 // ============================ SPRITES ============================
 const SP={
@@ -1184,6 +1202,8 @@ const HUMAN=['....BBBB....','...BBBBBB...','...FFFFFF...','...FKFFKF...','...FFF
 // Fehlt ein Eintrag, greift wie bisher das 12x12-Pixel-Raster aus SP. So können
 // Sprites einzeln nach und nach ersetzt werden, ohne den Rest anzufassen.
 const SPRITE_IMG_SRC={
+  abyssalor:'data:image/png;base64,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',
+  pyrorex:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAMAAABrrFhUAAADAFBMVEVMaXEVCw0fEhYrGh0eEBMaDhAoGBwRCAkPBggYDA8kFhkuHCAhFBg0IicNBQYwHiI8KCw4JCcsGyAyICQSCQwnFhlJMDMUCQpGLjE1ISQbEBNELC9RNjllRkc7JipMMzZfQUNnSUpBKy5NNjknGh8/KC0kExZLMTRtTU5sSkpaPkATBgcnHSMIAwY3JimEYF9WODljREVxT05dP0FXOT15V1YuICdQNDZfREUiFhz9+XRSOTwgBgdYPD9DCQj88W0YCAl1UlE7Iic4CAdBLTJGMjc4GyJPIiCKJhFBJypMCAd1KB5kEQoUDBMxCgqOLRg8KzF+W1orHSVhHR5yU1RyGQ95MCMhGSAoBQf9fB5HJCf7cBr911ylPhpkMTWuRxtaISBZFQ8lDA81Ji7RcylTCwdePD5XHBT2mi5EJi97Hg6jIRMvEhX8tDv1cR7gfCPDThrqgib8hyNuEgnjcBxvKBzWZBzbVhpkQEO4XiVtQ0I4FxtMKC/DXyXDaytCGBi3SxuIPSf+11JrISHygSFdKyLDWRxmJSf3tUZvKyvlTxh9KRtoMS1SKzDaPxTnkzTvky34vUW3PBTvjCRmMB6TPRz/4lbzWRfCQRjqRxaDGg6iRyOrWSb++GpbLS/+zlE+Dw+sMhVOJSurTiP1qDZfNzmeOBrunDW5JhX/qjPMZyD4ZBqfLhjPTBfDLxeXMRT8kyfhmj+KNxyePx9dDwiBMB7PVR1uODlaJS1fGhGRMSRnIRPsYhnsWBracCDJYCC5VBtLFBCBOCbXfyqMGhJPGRmCPjj+w0J+JRLhhi3+oCtxMidCHR1NGyVBGyXhYhq1ZTHmeCT6xk+vPR+WHxLHejCHMSL94mSPOyz/72DZNBd+NxmfUyN+NDBXMDjQOhjQMROVSimXQC/qpD06FBK2dDJ0PS5zIAvdSRbjPBeuWzS6UCbqtEXdjjaUXTH96mbvrUL1TxT/zUVyMRWkZUL8vU97SER4EAvVijWRa2plPDyJVU2gTDmvKBGOTTPrxFX3SgNaAAAAAXRSTlMAQObYZgAAAAlwSFlzAAAD6AAAA+gBtXtSawAAIABJREFUeJztfQdU09f7fnbIIgkhIWFDBjuyhwFEZA9BlrL33iggyBYEVJYKoqCCogiiIChu3AP33qPubdVaa+f3f95fjn+wVeuotW14z2mPwCfjPp/7ufcdz/tcBGLERmzERmzERmzERuwfaePGjR+PkGQb998HYN06X18Xl7f/zdd38uRx4xD/bVsnyQC4uXV3r1mzcOHb/rZuXWLi6dPW1oj/srlJLgDR0QkJRUVTpmzblpDwx79Onrxixdatc+b8Z4ePkGwAoqOdnLZvP3iwp2f+/IUL39zm3NwSEnbsKC3197927V1L47/eoiUbgMmTd+xoayspmTv32bOVK6Ojxb91c3Nzc3KaMyc1NS7u4MGMjIsX161D/DdtsiQDEB3d3d3WduHChQtz586fv2CBm9vOnQsXJiQEB0dF3by5f39JSUlJR8e2bffvv31r/NdbtGQCMO7/O7MeHkuWLFo0Zkxb26pVKSlr1ri4TJ7c2dnWtn//hQujR1+4UFGxdeu1a2vW/MccoHGSDICbm5vb63+vW1dTM3r0mDEnTwYGBgbeu7dw4YoVdXWLFsHvliyprZ058+LFNWuuXRtaGv8D5ibZALi5JSYODSY0tKFh9Ohz5/z9V62aOfP06dbWoKDRo0ePDgpKT6+uvnjx/v1t2+bPr64eguxfb26SDcDduzDM1z9Nnix+AOLiAgNnzkxMnDNnyRIY/smTM2du25aSkpLi7x8YuGDBf2gDvCvZAPj6lpZu2zb0ADQ2woCTkwMDt21bubKoaMmSMWNg+PPnp6Rk/J+lpMycuWfPf2YD9JVsAFxcoqI6On79dWg4+fmLFpWUiIff2lpSMmbMmDHffw8THwbv779168WLe/b8Z1KgLpIOQH19Q4O//+nTr9Md0dGvXn37bUYGDP/XX0+ehOHX1fn7+/unpGzdmp0NDvB/ZvqDSTgA69atXRsUtGBBYqJ4SFjswoUnT1ZUPHu2Zk1iYkUFuL9LlgQGbt167x64vitXJiaGhw9PjkVHu7i4uf1ryyLrJB0AD49vv21rAwBaWhAINNrWNjR0//5Vq2Cat7eD+/P99zNnVld/883Fi/B/mPziAU+e/MMPCxcGB2dlZWe3tv5rnWIPyQYgOnr37m+/LS29fz8x0dLSwcHAwNs7NdXf/5tvfvghKgpSHxUV9+9XV2/btmrVs2fXru3ZM3lya+vAwODgq1ePH9fUJCcfPOjv39r6rw2KoyUdADe3//0vKGj+fBjwtGlKSizWpUs9PdeuhYd3d0NAXFGxYMGqVRD6XLvm5NTSEh197FhJCTwYixY1NCQnp6QsWPDnW6KLyz92gXSTdADWrXv0KCho27bExKQkQ0M1NQeHnJz+/rCwTZva2xctqqtbtWrVquzs7u69ewMCLCwmTcrKamg4d66iorR069YFCy5eXLnyhx/eP3xIpv76a2Ojry/8FBEREYH4J9k6yQYAidy5MysrKGjmzPBwRUVDQzu7srL+/hs3AgKCgy9cOHly1arqaienwkJ1dW1tO7vx47dvT06Oi5s///79+/dh8AsXvq8oCsXTZcsGB6GA5u8P4bObW0uLvj6Ho6MDf5eSQnxtQ0o6ACiUmVl9/fffJyYGBBgampl5et65k53922+bNt282dAwf35iYmGhnZ2SkpoajWZpOWeOvz+UwsAhPn163bp3T30XFyic19bu39/QAMWVCxcaGkpKenogvRYerq3t7IzBSEvjcGQy4usaStIBwGK1tQ8dam/39VVVNTJSVFRVffLk8eOlSy9ffv48O3vyZBZLU9PExMiIwcBgnJzEi96ePTt3trS8b1u7e3f16p6ejg4onUMInZLS01NXV1ICG2dcXFragQPGxiwWBsNg0Olf+THASjoAeLy9/ezZaWmLF5ub6+tram7YEBV15syRI4ODWVnh4SKRiYmmJpdLobi7b9q0YMGaNb6+48YRCFJSNjbvfk9r6wMHPDwOHEhIgFApMbG6ev78wEAosKanQ3B94UJNTXBwebmtLYkEMCC+puElHQAEAoeztT17VktLTc3QcOrUpqb29jt3ysrgC6qqjh2rpESjycjIy+/cWV3d2trSIiUlL4/DyciQye+D4E0LD/f1nTNn1arAwPnzt22bMqWi4sKFkpL0dA+PadMWLz58WFoa8TUNJ+kA2NiYml6/fv26j09u7vnz7e2XL/P5+vq5uYaGSkoKClQqmezuPn58Y2N9vZeXrKy8PBrNYCgoaGgoKKDRYnfmQ2zcOF/fe/eg0L5t2+nTfX3p6c+fJycHB8+aNW+euztcISeH+DpmI+kAIBD29i9edHZOnXrjRlzcgwdXr5qYmJhwuRwOEkkg4HC6unv3NjaGhnp5YTC+voWFEydSqXS6ujqNxuFgMB+zibm5Xbs2f76/f3//3r3e3n5+BQVtbVlZs2Z5ednYCARMJuJrmb1kA4DFmpq+fLl7d0FBe3tOTkjIhAnGxocPf/dddDSPx+erq6uo7Nt3/nxZGcDh7b16taurhQWPh0ZjsR/vwoSHX7wI6ZWuLi8ve/ulSzdvPniwqUlZWbywIr6OYSUbAD293Nx58yiUFy/273/wYPlyHx87u9jY//0vLm7TJisrBQVjYwiD5eV1dDAYGRkUKjPz2LHu7vHj9fQ+7fN8fSGMbm2NjaVSudz4+JycqKijRxkMGs3BAfE1TG8EgOXLOzsjIi5frqkJCTE3Z7O/+w7IUMuWLV/O5fL5HA4WKydHIBw4MG2alxeTaWFRVnbgwKcnOMePT0z08PD0DAggEul0O7uzZ+PimpoCAiIjw8Lc3PT0/nbHWE/SAUAg5ORyc48ciYq6fFkkUlZuaWluvn37+vWQEBUVZWUcTlYWnJ+JE2fNcnLy8qLTBQJdXV1dHA6Lfds7fcjntbRUVTk7QypERoZOj48vLp47d/16Hq+318nJwgKNRvzdJifpACAQWGxAwIMHU6ey2RzO8uVWVvHxbDaEQBgMDB6FIhJ1dV1dT52i0dhscFiUlRUUOBwCYegdpKWJRHCLPuTTIiIOH7a0tLSUk8Ni0Wgajc+/fj011dc3O3vLFh7P1vYrJEiwkg6AnJySkokJi6WgoK0NqSoOh0gkEGDpIxJJJDKZx3NwCA0dGNi7196eTgenRV5++NckEjU0jIyo1OG/e9sjIjYY/NBVVKq6el5efn5paWfntGlUqoLCcGD/JpOTdAAEAhMTRUVlZQMDNpvJhKFLSREIZDKRCMsUGm1qOmvWwEBqalrakSNCIQaDxw+9Vl5eRWXsWDU1On3oi2Ox6uo43Id9NgZDoXh6uroePLhsma0tnc5mvxu6L2YSDwAez2IZGxsbq6u/votyckQiDodGUyjKylTq7NlTphQXb9w4d+6OHUePmpq+vkpamsHQ1Bw1SkuLRkOjkUjxK0kkVVVtbfFPf25SUkymUAiUjKYmNptK5fPl5RF/t+ElEwD8sCeZQODz6fQhR0ZHh8mkUoVCWBnCwk6caGqKj4+MzMwECFxdp02DVJiUlIrKqFGjRmlqUigyMkiktLSUFJWqrT1hgpISkfjhiU4CwcHB23tgoK+PzWYwKJS/rViGl2wAMBgZmeHb1vAvPGlSeDiZTKMpKnK53t4nTuTkXL1qbMznU6nFxR0dq1dDOhuPV1QcNcrEBIqmDAYOJyWFRmtrm5iMGqWmJhR+zDTW0UGh9u6dMWP79qVLaTQSCYf70Mfns0ziARAIVFTeHrzo6bW0zJlz+DAUSsPCoqI6OxcvVlXV0FBWnjixvr6x0dHR2ZnJrKr68UcfHysrFovLVVGRlaXRIJU6YYKaGoXC4334PcRgBAIkcuJER8eBgWXLAgJ4PBmZv8UVEkg6ADiclZW8vJ4eDjfcZ5OTEwgsLAoLZ87MzORyr14NDa2tvXJFVdXMjE7n8WJj58yBMFko3LTp+PGff1ZVBRdaU5NK5XAmTIDhKykxGF5eROLwBfb9hkTCVisv7+VVWTllSlNTUhKFIhDAEv2FgyKcpAOgoKCtTaXi8erqQuHrHUBWNimJw8Hhjh7dsePyZTOzQ4fa2iA1pqGBRkMqLDQ0JMTePi/P23v37tu39+37+WcTEy0tNptIBHcIhg/T/+3JknebrCyfz+fzeAoKixcPDAQHOziQyTo6ONyHg/hJJuEAIJFaWubmFAqBAMsYfGUdHSTS0bG3l0wWCo8cOXPmzJmNG48fT0/39hYKORw+H0gU5eV5eY6Os2bV1NTU7Ns3apShoUjEZsvIZGa+eGFiYmYGRXMUikz+2K+OQrHZJBKDAVSNKVMuXXJ3R6Op1C9aNEdKNgB6emj0qFFKSqamhYXFxTAINJpAMDX18+vsPHxYJPLzq6l58cLVFSgMS5caGxsYuLoODra15efPmJGaOnfu2rXt7Zs3a2uzWDQavMfAQHMzJNDpdA6Hx5OX/9hCNx7PYKiry8ioqHh6zpvX2JiUZGdHIo0AIP2lJgBCWlooHDVKJCKTc3J6eg4d8vQUCJydVVUXL+7sbG4OCQkNTU7u6poxo6ho9mwtrdzczZtratraCgpu3759+/jxQ4e8vW/e7Ow8ciQyctq0vXvz89va9uyJj+dyY2JYLFtbNPrjqQ4oFMwgBkNDg0Lp6wsOjo+H6OLLjB4h8QCgUCQSkTh2LJs9a1ZqanPzlCnz5jGZBgZaWhs25OTs3p2YODhYUfHNN6tX37jx888vX549u3bt2rWbN2/YkJtrbGxmpq6uq9vb29OzYsWuXTk5cXHPnzc0pKYGB1dWamiIRNra6uofn9KQlSWRzMygRkyj3bmTnx8fz2R+sRmAknQAyGQuF4tVVQ0JWb36/Hkrq+LiAwfq669c0dL65Zfs7Li4BQuAEP/s2dat/f2nTrW21tQ8fbp5s6Ghj4+SEiS7FBWp1GnTzpzp6MjI6Oy8fTs4+MwZaJ3JysrJOXsWQBAK31wF3hfcSEvLy0MyhUhUVBSJ6HQKpaioqSkyksn8Yo4QWdIBQKGUlNBoT88HDy5dgnDG1HTSpN27o6I2b3748NmzkyeTk0tKlizZvx+aoaqr09Pr6k6devlSUxOu1dJSUlJRkZEpLMzK6uuLjU1KioigUgMCPDza2gYHQ0PnzHFyIpFotDed4fcToIhEBQUUikBQVzcy4vMdHLKyDh0yNf2ia4CSZAOAxRoY0GiOjv39SUkikYoKk+ns/MsvT58ODFRXd3SAcMq334rb5dvbg4IWLUpP7+oyNMzNhaaJqVPNzGxt9fRASk8ggCKZ2Pvj8ebM6evz8uJwNm2ysZGSenP6Mpna2u+e0HJyfD6LBYVSyEE6Oqamzp6tq4tG79w5AsCXMR0dFsveft68tDQmU11dQQGDUVB4+bKoqK6urk5878UGIkrt7SdOnDwZFQVLpJqaoiKbTaHAdD1w4NYtWVnwH7W1lZT09XV1MzO7uhgMDmfiRIHg954gDjdhwvuID2SyigqfTyYrKKioLF26e7efHxAyuro+lYn2JybxACAQTCbMgB07kpKIRBRKSopEys09dSouLiUlKGjo/p88uW3btWutradOQVqkqsrMjM9nMFAoeXkSickEmiQWy2KpqhoaGhoaGDg7z56tr29rC9SJ3xMlcLhRo7jcdy9qBALUIGRkOBw229FxyhQ/P0fHmTNjY7/QDECMACArGxCQlpaQgMUCUQmDAYpMfv6xY998U1oqXgVAMm3r1urqpqZ9+2bP7utLSVm/XkZm4kQUChxpaKCQlcXj8Xgq1cpKS0tLy9CQy7WzU1PLyzt1auNGXd3hq4CUFJcL9aJ3J8qgqqSiQqeTSOrqYWGPHy9blp29ebOFxRcj0MtKHgAo1PCfxo/v7g4NxeGUlRUVIZElK4vBzJgBcfi9e21t4AmcO5eScv/+qVP79m3YYGYWH79+/bFjoaFOTo6OtrZUKqwb4nfCYjU0VFXV1LS0VFWVlVVVVVTq66Oipk+fNGn48NTURo3y8XmfMwScEj4fjY6MdHWtqystra+n0YjEv9AVQkkyAAQCuJrwLzk5KGvr6V26lJ3t4ABfG1KiwAGXkvL1LS+/cmXNmvnzgSgbF1ddvWZNWlplZV6eeF13dDx0qKsL2qiHc4Qgm6ehoaiopgbNVVAmc3RMTy8t9fAQE6FgEmMwhoaQNKdQ3u0NIpF0OpAnHRyam+PiKivt7EYAoP1FMwCPNzJSVRUnGKlUmAGysk+eXL7M5Y4da2SkokKhAGnVxsbSkkQqK5sz55tvKirOndu6dc2affv6+tLSyspIJIGAwxEKeTwLC6DPvZmsRCIho6uiYmbG5dLpCgqOjmFhxcUwieExUFaGQEjMGmAwZGXf9v3E/0ejIabw9q6paWq6ehXIMh9TYHuPSTgA0tLm5j/+qKwMXxqL5fNhUhUWzphx5w4kN8zMgJEBXh1ci8VeurRiRWJibe2SJd98c+PGy5dXr16/DgRWW9uAACoVjYZC9h8/Q1aWTIbSiYaGUEilHj6sosJi7do1d66TU0SEkREGw2KNHTtqlJXV2wHAYsFvlJWFlpmAgKKi2trZs7lcZ2cA4C94BKQlHQAK5ccfTUxkZAAANFpBQUfHxqa3Ny2tqkpbW0MDfHs0GoMROxxSUjB5fX2htfX06dzcn37S13dw2LFj7tyiImiXwGLfNSXxeCSSSKRQ6HQqFYeLiTEysrWFZOvGjZqaKJSV1dix0IZHpQ4BMPQYEQgcjpycvDy04uXl3b7d2blxI5cL5DwyeQQAqc+8/0ikj8+PPyopQRlcWlpFRUFBVrasLCurrAz2bKEQjYay6NDHJCVt2FBV1dSUnj5r1vLlVVVHj/b2pqf39YWFHT7MZL6/TVZaGouFaYzBGBmBS3z79uDghg3a2tOm5eYCiYJGo1BezwAyeShNSiAoKgoEWCyFAg7X7dv5+VVVLBaDweN9Slve70ziARCJgMgkEjEYeLyyspYWnT5x4pMn/f1UKpUKTz+Z/OaipqPj4FBVtWvXwMD06RoatraurnPn9vXFx5uafljJm0DAYHA4mAGVlTU1BQW5ufb2mZm//QYJdTpdRkb8HigUizX0uTAD6HRZWWVlff28vDNnOjuXLoVKsbz8h7fnv9MkHAAiETxwTc2fftq5E4vV1DQ0hOcwP7++3sIChyMS31bHRyLDwlxd+/vLy4EmkZoKmSB1dSbz9U7xfmMyORw02sAgN/f48fb2K1cMDOLjm5tfvNDUBJIVDgdrPx6vpCQSDeV6AABFRXl5Z2dgpa5dGxV15IipKY934MBnH9tDlHQARCJggZib37jh5MTjqamBTFpx8ZQpjo4WFgIBJDTe9qpbt9avHxjYtevo0RkzTpyYPdvODlwgKnXIC5CTexcYRCIIJNnbX7ly8+bx41pa2trl5ampL14oKTk7czjifR2SIxTK0GswGABAIBAKN27MyUlOrq319obhr1z52Uc3iiQbACJRzOU2Nj5+HNocDAwUFXt7Dx7MyvLwiI1lMt9FZpWXnz4dfD+gSJ4/DwsUlQotlGg0AIBEAhjvei2ZrKhobu7oWFBw8+a+fZqaV682N9fW7tsnEonzyeCLAL1+KGssLS0QaGiwWNOmlZdHRbW3nzqVnl5f39V1797OnZ+ZEyZKLgA6/+exqasDcVlJafr0V6/Wrp0+3coqL2/GjOvXFy9evDgggET64yDEr2Myly7dsSMurrT0/PmYGBC+Y7Pt7SFoQiKpVPiyb6bXXhsSCQILCgqqqufPP3366NGVK+bmrq43b0ZFbdgA9SQgUGtrQ4OFSDTk4cF7ghhHbGxqamrqnTve3sBDO3YsM9PC4hOHj5B0ADAYSD5KSYlEY8eqqvr5bd8eFLR795Yt6urOzsuXm5sbGbFYFMrrFqc3hwC/hSl5/Xpycl9fTExMjLIy+Oh+fpmZBIKKChAj0ei309ewWJDVAZpDbu6NG0+fFhRUVh4/XlFx44a2No0Gnr2q6oQJQKkGt+z1q6hUJpPHO3x4YCAqqrJSW5vPb24uLc3MpFI/uXUKI+kAqKuLRACD2CGNiiopyc/39qZSZWRUVYHkAGR3iLX/OAw8XkHB2TkpydT0yZPUVBBTgHxAWdn27cDdZLPHjlVUhM3s7Z+rp0ejaWrS6Xy+piYI8ty8mZ1dV1dQEBLCZisrE4lKSrAoT5jAZg+51bAFolA43I4d27eLP8/Lq7m5sdHBAY3+ZEdYXbIBkJNTUtLUxOOZTDW1s2d3716y5OHDykp1dRDO1NIyMjI2ptEAjOFlqqGQCIeLj3dyWrr0t9+yskJCRCJnZz+/9PQZMw4fplIhhcrhoFDia9/mRKFQUCIhkWJiQIKtr2///oqKzZuNjZ2dLSyATg+pUSsrKnWo7ZJOnzp14kRr6xUroPnayorNdnDYvh2KcJ/cPywn6QCQyUBiJxCOHj1//tWrJUuCgxcvtrcHmQJDQ21tLtfTk8GAStBQdg7YGWLHBDrGQchi+/be3vx8SE2DS5STc+SIvLy+PhArgU0AAEBR9I+LKB5PoykpqauzWCDPPH36zZuPH2/YAJyBO3cmTPDxgdQ4tFi+3gSlpdlsJSU+PyKCzxeJjIwgqRoWlp0Nrvondw6SJR0AIhHKkAyGr++JE+fOpaWFhFhZcThUKiTBFRQoFAg0h9f2sFhzc3V1+JlAoFBIJAyGw1m2bMqU7durqpYu7ezMycnLg60KFk8QUwCHSE+PwzE2fptcBgqloWFmpqwcE2NsfP7899/n5//0U15eWdmDBz4+EyZAgwaFMjS5iUQVFUVFEgk2UCsr4B+Zml661N/v4MDjfbhM3+9sBAAitC+KRAkJdXU1NX5+5uZmZkymmRlQEKH0RCYPz7VisUB9hKotFqurGx+fl4fBUKmLF0NY4u19+fKJE4sXq6igUDSasfG0aSQSlwtOLRoNUosUyh9ztng8h6OhwWBYWVVWrl07Zkxj44YNAQEPH/78s4+Pqirc/6EHQEqKQlFUZLGgTR8Ka2w2kLCLiurrcbi3O9sfZMQRADQ1fXyMjcvLYQkqLxeJbG0dHGCpga7sNxNbeLyBwYQJXC7w/ry8Dh06fx7apzAYLtfPr7Y2Pz89/fx5e3uQy2Gz8/KKioqLVVX19YHPaWICxzC8baECd5pONzKqqgoOfvTo+++7uvz8cnLGjjU2plCEQmXloRUAj6fTzcygz5zBMDNTUIB0navrqlXAEfyM7nHiCABKSqqqiopOTo8e/e9/wcFQrAYKO4ViYfFmEgzCpVGjDAxANsPCws/v4UNoh6DR5OTU1ZcvDw7u6JgxAxLUOByTqaBQVQUtdL/9ZmzMYIwdCy61ouLbuZ94PGys+vrTpp0+XVLy6lV29osXLBadDqXzoVY4JBJWFhYLnHLYOGm0o0fr6wMDQ0OnT/+ssjhR0gEQCFRVRaLp06Oizp17+vTSJUvLefPmzAHn9/fPFYMBySkWC3aG3t4HD7S0DAyMjTU0CAQ02t6+rOzEiV27PD2B+A7y15BSPX68tra4+OhRaJE1MjIyotHe/qzKyrLZU6eamxcW5uRcuFBaeucOjaaszGYrKr72HQBkJpNOBxoMgwHB0vTp27eXlq5YAT7AZzXPCyQdABTK3DwkpKAgKKi52dra3d3UlMHo6jp8+PdFECRSTQ2KZpGRAsH69b/8oqkJ09rKCtxiJBL4+2lps2dD4AT8LSMj4ANPndrcPHeuh8fy5dAybWVFp0Ma7I/lFSyWw9HXB9bYli11dTdvlpeDCBv0KIh9ACjTgWCWUKira2pqbx8ff/bs3LlZWdOn29pC6/1n0SNRkg4AkxkT8+DByZOXLunomJpCOhuE8MLDf59iVlCAoomdHai3/PKLmhoMX1tbW1sohEAJh4uM9PBwdY2MhK+joABkWGirCwk5cyYubssWUItRVIQjF4ATANJqw9MrSKSDg7Hx1Klcbnj448ePHpWXQ7Brbg6FESQSFj19feARHD0aG1te7ue3bFlcXH5+WFhkpFAIv/+M4SNGACCRXr6sqKivl5ISCmGZQqPd3ZOSrK3fnAEolI+PpqaGBghY5ecD1Rmmv5ISlwuhMmxDPF5YWHm5eELSaDADrKwMDJYvf/CgosLPj0LR11dRweFgCyWTGQyIFyHKEL/7+PFAwoL+n71716599CgsTCRSU2OzIdxGo1ksfX0NDYHAySk7e8qUuXPnzoUN98gRT0+hELzVz6TGkSQdgICAtWtzcmxsGAx9fXA9wNERCN6M24hEODiFxYqNXbt29+7KSk1Nc3MrK3BtIB/AZAIZEo+XkQEKJfwbh9PWhp4QJaWrV8+cqaurrORygTINCxsMW0aGwWAwoB1XXp5A0NOLiLh0aWAgJMTTc8uWp08fPw4LMzcHcS0kEvIJbLazM5HIZLq6FhcXF+/adflyerqrq6ensrKMDA732QI6AZINAIHw5ElNzbhxOBzEVySSlhZoPdrZiQ8weG0wfA0NKrW+/vnz7m5Yn42NjYy4XAbj9eEZUAonEOBhgIQp9PYbGIwda2Bw6NCjR7W1K1YYG3O5RCL0kQH3j0ikUikUYAiCCKtAoKzs7v7dd2lppqaurpAVqqrS1FRXh+vgYYFoH2Q6PD3t7e3tIyMPHTp2zNERMgXwl8/khREkHYBbtwYHt2yRktLXnzqVTgeNUDW1fftCQzMzhx9wx2abm5NIiopNTY8ebd5sYGBlBXk8IhFyfiChKk57IpGysgQCPAxQwOTzYRm8fBlK5lFRxcWQJ9DUNDAA+iuUNiBPBM2v+vrAE1VXd3dfsWLz5jt3nj9valJSUlIC7wIEeoFEBUGQmZmZGYRAXl6hoWlpUILn8eAh+azhI0YA+O67gQFLSyDE5eZCY4uGxtWrRUU9PRkZra1DhBMSCVzdmJiHD58/Dw6+epXFMjWFqQ8Jc7gLYq8OvDYCAf4DKjudDhSW3bu3b5861cQuqu73AAANt0lEQVQkP7+3V1dXX19RkceDdhsikcdzdwd9QdhQWSyQRZo2zc/vyZP9+zdvBsVZIEIALcPLi89ns1VUVFTs7CgUB4cVKwIDu7t1dSdOtLD4C9Rkv5NsAGRlm5udnNzdjYy0tIyNORzw6fn8U6f8/UtKkpMPHHh9nY4OlSoS7do1OFhQMDBw9CgUQDU0wGkiEofnjOHpJxCwWAh5+HxT0+++Ky3dt8/HR01t7NgHD/bu1dXV0IBCiby8vHxERGbmy5ewToAsprIyVBFQqCdPnj69csXTE48HSv2sWY2N8+aZmgqFIJRBoXh79/enpPT1gWy7tzf0Io8A8HlWWNjfP2kSlQoiWZBsgkBVXt7b++LFnh5QAXh9MLKOjqfnvn3p6devV1WlpbW2dnfPni3m58N0f/M9paXhDuPxRGJ8/I4dOTlGRj4+sP2pqW3eHBvr5QUzBIWKiAgNPXjw4UORCMgXKJSy8tSpzs7QmvP4sYYGmUwmw14hI3P27L17aWmZmUePHjmyYsXWrUVFjo7QjunqumfPkNz2CACfarGxTk56elCahIMyILKGKqCNDQhklpQEBU2eLL4OgwkJSU3NyYmJ4XLDwmbO9PMzNYUg6O1hCMwiWAeo1NWrQXcMXCvIDVhZeXgkJcESiEQeOBAUtH//6tVQfUChQF0WlCbc3S9fLihwd8diwcVCoXg8L6+ystWr4c7392/d2tvr4ODlBQGQQPAX3H/ECAAtLbduAUkBZgD0iiKRrzeWceM6O58/37JF/BOov+XnL1+ure3pmZk5Zw5Uhd9NhweVAKgdycr29a1Y4emppQWhtJoalzt7dmystDQcxLZ27blzcDwrBDNIJBS9p061snJ3Dw7essXdHcIqCJRAH8DU1MFh/foTJ44dCwvz8gISLjjQf5FgToukA6CjA43txsZjxwI1FVyaofRidHRtrRgAG5umphMnNmyAdcLU1MNj/XpdXQhC3p2KhNoxhDm3bjU2BgRAwyVQYKC1LTYWdvjY2KCgjo41a1paYE/A49lsVVUTE21tgcDaGonk8SgUNhsOa+HxwEMA4l1jY2amri7oUb9ZrR4B4PNMTg6SIDxeTMzy5fb2JBKBMEQ1s7Ts7hYfkmxpmZV1/bqVFZTBSKSuLiCkiKO+d98JeAxgDsBRqpGRkCRXU7O3d3YuLMTj9fTmzWtoyM6Guw3RnpwcVI8NDWHaA+sEGiBhT4J0CCROQB9mzRqYq7+vVn+2yUk6ABiMgQGf7+4+e/axY7t2gUD18PDitaRBRMSVK8bGoNsD7dBw6pu7O5wmQiaDx/eu9waPEFIkCQnTpkVGGhtDSkUoJJNhAPPmJSdPnqynZ2MDPgGwjjQ1jYxAJh+N1tCAQ1mAXgXHqeBwFhYWFr/+6uoKakN/9DtHAPg8IxAWL/bzs7CYN6+nZ9u2AwciIgoLh0tZiE1OztMTMkDQxmZhsWVLdzcaLZ6c7/YGxQYrflLSpk2wruvrw5GccAwbArFz5/bt4mDbxkZHRyAICVm2bMMGU1MslkaLiYEiGMQlUITH4by8Zs1KTITDGj+ZB/Zuk3gAEIgtWxYsCAtbt+7gwY6OBQusrWNj9+z54xzAYEC2EI0GQiqT6ejI4VAofL74nIihtOTbSPE6OvLye/cmJJBIQiE0N4LbA6vLpk1D18TGHjuWkbF+vbs7BqOvD8LbWCz4JJBw5fEKC319IyK+mFDeFkkHIDzc37+x0cUlKmrMGH9/X9/x49esWbnyjw2IUP6Ami7Uah0dp083NQWyAuQEoLEJroCN8W2fIBCID96D49fAiwMZdHj2X/9dTq61FQQ5T5+WleVwVFVBNQCO6oIdBHYZG5svqhgeLukArFv39GlGxp49vr7nzi1Zsnr1+PEtLZMnR0f/MdqGwgcUNtFoXd316yEeAF1nsUSStDSBwGS+PUMHrg1oBy5cKBC4uwsEoCsx/O/jxkVFXbiQkvLDD7KyQuGdO2fPgr8PQ/9bDtFbJ+kAWFu/erV//717Li5AT4qLW7fu3dfCMMlkEsnLKyDg2rV583R1ITcDAMD5b29rqRk6WFFX19t7yxYUqrBw0yYUarg7e/duUNCSJdXV48a5u3t7Z2fPnNnS8vFq859s1pIOAALR1LRoUWlpePi4ccePNzQUFb3/aiQSanUwpY8dmzfPywvk8pKSlJXh2PV3vQYyxCQSwGVhsWlTQsLEiUNe3aRJOTmjR2dkuLlhsS0tjY0HD2Znt7T8rUdoNkk6AJMn19UlJ//wAwbj4gLUg7t3/+wVQFsxNb1+/dgxPz8/Pw+PQ4eEwveTVYEMS6WSSLAhBgfr6g7py9y9W1LS1rZwIUQGLi4nTjQ0zJw5fvwX3fh+bxIPAAJx6dL+/cHB4ugsNvbu3T+6wm8aHg/V/YCAuXPT00NDXV3FNYL33TVpaTwehaJSTU3Lyvr7vb11dcXcvujozs6CAjc38VW+vt9/X1IyZ86fff5fbpckHQAEorc3K0uc/voQIxDgkEOQ1gCXGBY3SJK/a+ECvSgiUVYWiYTzaCGrnJ0dFmZhAUfphoeHh78erqVlcPDo0bW179uIv5j1SjoACARsgx92pZwcCBgcOpSa6ucXGQnCtsASeB9XB8jT0EYBTjFQ3mbMSEvbu5dAeNPdtrZub29ru3v3L6n5fbyFSzoAH2qgKs7lbtw4ZcqOHba2QFVEo4e31b7dgA3GYkFRS0PDzq6srLQUJE/e9BxCQwsKXvMR/sEmJekAyMmxWCBgNjCwcaO6OgRDH1apIxCABSQjQ6OJRIsXDw56eOzdOzzLO27cpk1fYfv7eJN4AJhMLre4GA7VBPXoD73/rw/IAzIul7t5c3s7LKDvE87+xxpTsgGwsYEDDgcHm5vz8oDd83vJ5PcZBMXALYyPLyg4cQJEOkikL1Dr+bJmI9kA4PFeXuXlBQXt7Rs2gCj279sq/sykpOh0kejo0Vevdu/euBEeoU+WPvo6hpd0ALDYXbuysk6ehMNV4YTPj+fqwxK4dOnt2yDVJhIpKPzLlkGsZAMwbtyyZT09zc3Llh07tnEjZAE/PnUJWyH0kjY0nDp19SoclfeZXZ9/p42TVAB0dJhMGxtZ2d7ejIzz59nsxYtBaRzE7j7lvWi0Xbtu3hwcrKtratq4MT4eDk3/h5uOpANAIsHpcra2RUW7dtnZKSjY2YWGrl//aTLWkEw5fvzxY1fXgoLk5IKCGTM8PP4CPfAvayRJBoBAIJGUlVEoCwszs3377O2BuevpGRbm5PT+NPi7TE+vsLC2dtkykE/evfv586Ki7dtdXf/GQujHmgQDIBDASSK2thyOQACdZEZGdnbQIgfEGD7f0VEg+BQRYz09Dw8QXlRVtbd/8mRw8MgRM7NTpz5bEfpLmECSAbC0JJHgwFxooeDxzM19fMQipwwGMHp5PEiEgmyBtPTHfnEs9uHD4mJgDkMLdFGRvT3Q7ZYuHX6CyD/ALCUbAGvr7u4bN1RVNTRA2nr5cpBG5XKBsmhkBAAIhSCYAJ1ehw9/3IMAS+CKFcAA5/PV1fPyNmwQCnE4NNrODpziN5nqX9GsJRuA6GhwUdLS8vKEwoiI7u6srDt3RCJlZTK5qurhQz8/LhcUBOXlyWRb21271q//0Fy+lBQIYpNIt26BjAYckwZ9AXDqIBzdAodnamubmzMYiK9t0ZINgIvLmTPffpuRce9eQEBERFHR/v09PV1dCgoyMhERDx92dKxevXQpjQZHLZDJOByJ5Od39+6HPARycioq0HAjL0+jgYQ/COqIJbUnTNDW5vFAcgOkt2JiIiK+aqLURdIB6O1taMjIWLCgq0sguHTp3LmTJwMDT52CPt6EhCVL6upWraqsjIzEYIDyAoZE3rr1IV8Yjs9TVyeTUSg4wicmRlGRyUSh9PXhDNPKSmdnLNbZOSbGyqq4ePXqhITPPivm061XsgFwcVm7trS0uzs8PCLC2vrRo5KSwMBnzzw8dHWtrQcHgU6/YEF5+ZtHJOvp/XlQxGRqabFYkERlMH76qb+/rw8EmOTktLWNjM6eTUlZsQKo+HZ2S5f29ycnHzy4cCHi65iLpAOwaVNamrU1JCgsLevrz53LyKiuPn06KcnGJiEhKKii4tkzJ6e3H6H5PtPTY7M1NKDhUUeHTu/rO3hw69bycjiGicUKCVm9uqMjI8PXV1aWQikvnzmzp6ehoabmKxGlNkk6AOPHDxGlbt9OTk5MbGkRJ6zOnj13btUqX1/o8vvYd5WSgsGKU+h79wYGBgVlZDQ2Mplycqamu3YFBlZUBAVVV48fTyYHBLS2PnvW03PhQmjoh5P2/kIbL+kADDdIVw65ubNm1da+1hP5WJOSGgLN1zcj49y5jo6VK0E1gEyurJw/v65u9OiUFF9fOTkU6tYtJ6fq6o6Ox48/++C8z7UZkg7AujeWofDwhIS/4l1dXEpL4Zx6Nzc5OUtLLDYp6fTpwMBvv+3o6OoCmKSlbWxcXLq6du8OD0d8XVsn6QC8aX8VfXXSpKam0aNTU18vtnj8+PGtrdA0tXDhUFBlaXn37j+MMmkp6QD8dTZ58smTy5YNB3TSJJD1ft008dr+4ZTpTzeJBwCB2LHju+/eBCU8vKbm9zPgP2w7JB0AF5c/tmbcvfvVXd+/zyQegBEbsREbsREbsREbsREbsRFD/D32/wBKuHWM4ol/GQAAAABJRU5ErkJggg==',
   aeternis:'data:image/png;base64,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',
   alphagrimm:'data:image/png;base64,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',
   aquadon:'data:image/png;base64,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',
@@ -1478,86 +1498,89 @@ const BOSS_PAL={B:'#241638',F:'#e3b184',K:'#000',R:'#7a5da8',J:'#1a0f2e'};
 
 // ============================ DEX ============================
 // base: [hp, atk, def, spd]
+// Basiswerte in der Reihenfolge KP, Angriff, Verteidigung, Energie, Resistenz, Initiative.
 const DEX={
-  flamko:{name:'Flamko',type:'Feuer',base:[11,13,9,12],evo:'flamkor',evoLvl:14},
-  flamkor:{name:'Flamkor',type:'Feuer',base:[13,16,11,14],evo:'flamgeddon',evoLvl:30},
-  flamgeddon:{name:'Flamgeddon',type:'Feuer',base:[15,20,13,16]},
-  aquappi:{name:'Aquappi',type:'Wasser',base:[13,11,12,10],evo:'aquadon',evoLvl:14},
-  aquadon:{name:'Aquadon',type:'Wasser',base:[15,13,15,11],evo:'aquatlas',evoLvl:30},
-  aquatlas:{name:'Aquatlas',type:'Wasser',base:[18,16,18,12]},
-  blattli:{name:'Blattli',type:'Pflanze',base:[14,12,13,11],evo:'blattlon',evoLvl:14},
-  blattlon:{name:'Blattlon',type:'Pflanze',base:[16,15,15,12],evo:'blattgigant',evoLvl:30},
-  blattgigant:{name:'Blattgigant',type:'Pflanze',base:[20,18,19,13],evo:'blattmonarch',evoLvl:1,evoItem:'wurzelkristall'},
-  blattmonarch:{name:'Blattmonarch',type:'Pflanze',base:[24,21,22,15]},
-  zappzap:{name:'Zappzap',type:'Elektro',base:[10,12,9,16],evo:'zappzorn',evoLvl:14},
-  zappzorn:{name:'Zappzorn',type:'Elektro',base:[12,15,10,19],evo:'zapptitan',evoLvl:30},
-  zapptitan:{name:'Zapptitan',type:'Elektro',base:[14,18,12,22]},
-  brockel:{name:'Brockel',type:'Stein',base:[14,11,17,6],evo:'brockulus',evoLvl:14},
-  brockulus:{name:'Brockulus',type:'Stein',base:[17,14,20,7],evo:'brockoloss',evoLvl:30},
-  brockoloss:{name:'Brockoloss',type:'Stein',base:[20,17,24,8]},
-  spuki:{name:'Spuki',type:'Geist',base:[10,14,8,14],evo:'spukrator',evoLvl:14},
-  spukrator:{name:'Spukrator',type:'Geist',base:[12,17,10,16],evo:'spukfuerst',evoLvl:30},
-  spukfuerst:{name:'Spukfürst',type:'Geist',base:[14,21,12,18],evo:'spuktyrann',evoLvl:1,evoItem:'seelenanker'},
-  spuktyrann:{name:'Spuktyrann',type:'Geist',base:[17,25,14,21]},
-  frosti:{name:'Frosti',type:'Eis',type2:'Wasser',base:[12,12,12,10],evo:'frostor',evoLvl:14},
-  frostor:{name:'Frostor',type:'Eis',type2:'Wasser',base:[14,15,14,11],evo:'frostmonarch',evoLvl:30},
-  frostmonarch:{name:'Frostmonarch',type:'Eis',type2:'Wasser',base:[17,18,17,13]},
-  giftling:{name:'Giftling',type:'Gift',base:[11,13,10,13],evo:'giftkralle',evoLvl:14},
-  giftkralle:{name:'Giftlurch',type:'Gift',base:[13,16,12,15],evo:'giftrex',evoLvl:30},
-  giftrex:{name:'Giftrex',type:'Gift',base:[15,19,14,17]},
-  flatterix:{name:'Flatterix',type:'Normal',type2:'Flug',base:[11,12,10,15],evo:'flatterax',evoLvl:14},
-  flatterax:{name:'Flatterax',type:'Normal',type2:'Flug',base:[13,15,12,18],evo:'flatterlord',evoLvl:30},
-  flatterlord:{name:'Flatterlord',type:'Normal',type2:'Flug',base:[15,18,14,21]},
-  silvarion:{name:'Silvarion',type:'Pflanze',base:[21,16,19,14],legend:true},
-  voltrex:{name:'Voltrex',type:'Elektro',base:[20,17,16,21],legend:true},
-  umbrakor:{name:'Umbrakor',type:'Geist',base:[20,18,16,18],legend:true},
-  aeternis:{name:'Aeternis',type:'Normal',type2:'Drache',base:[23,19,21,19],legend:true},
-  abbild_silvarion:{name:'Abbild des Silvarion',type:'Pflanze',base:[19,15,17,13]},
-  abbild_voltrex:{name:'Abbild des Voltrex',type:'Elektro',base:[18,16,15,19]},
-  abbild_umbrakor:{name:'Abbild des Umbrakor',type:'Geist',base:[18,17,15,16]},
-  abbild_aeternis:{name:'Abbild des Aeternis',type:'Normal',type2:'Drache',base:[21,18,19,17]},
-  valenor:{name:'Valenor',type:'Metall',type2:'Eis',base:[25,22,23,20],legend:true},
-  nebelwisp:{name:'Nebelwisp',type:'Geist',base:[16,15,14,17]},
-  krabbo:{name:'Krabbo',type:'Wasser',type2:'Stein',base:[12,13,14,8],evo:'krabbor',evoLvl:14},
-  krabbor:{name:'Krabbor',type:'Wasser',type2:'Stein',base:[14,16,17,9],evo:'krabbolem',evoLvl:30},
-  krabbolem:{name:'Krabbolem',type:'Wasser',type2:'Stein',base:[17,19,20,10]},
-  draklin:{name:'Draklin',type:'Drache',base:[13,14,13,12],evo:'drakon',evoLvl:16},
-  drakon:{name:'Drakon',type:'Drache',base:[15,17,15,14],evo:'draconar',evoLvl:32},
-  draconar:{name:'Draconar',type:'Drache',base:[18,21,17,16]},
-  erzling:{name:'Erzling',type:'Metall',base:[13,12,17,7],evo:'erzkralle',evoLvl:15},
-  erzkralle:{name:'Erzritter',type:'Metall',base:[15,15,20,8],evo:'erzkoloss',evoLvl:31},
-  erzkoloss:{name:'Erzkoloss',type:'Metall',base:[18,18,23,9]},
-  faustli:{name:'Faustli',type:'Kampf',base:[13,15,11,12],evo:'fauster',evoLvl:14},
-  fauster:{name:'Fauster',type:'Kampf',base:[15,18,13,14],evo:'faustitan',evoLvl:30},
-  faustitan:{name:'Faustitan',type:'Kampf',base:[18,22,15,16]},
-  zwitscherling:{name:'Zwitscherling',type:'Flug',base:[10,10,7,15],evo:'sturmvogel',evoLvl:16},
-  sturmvogel:{name:'Sturmvogel',type:'Flug',base:[15,16,11,22]},
-  dornkeim:{name:'Dornkeim',type:'Gift',type2:'Pflanze',base:[9,9,10,6],evo:'dornranke',evoLvl:14},
-  dornranke:{name:'Dornranke',type:'Gift',type2:'Pflanze',base:[13,13,14,9],evo:'dornfuerst',evoLvl:30},
-  dornfuerst:{name:'Dornfürst',type:'Gift',type2:'Pflanze',base:[17,18,18,12]},
-  kieselknirps:{name:'Kieselknirps',type:'Kampf',type2:'Stein',base:[10,11,9,6],evo:'felsschlaeger',evoLvl:14},
-  felsschlaeger:{name:'Felsschläger',type:'Kampf',type2:'Stein',base:[14,16,13,9],evo:'bergbrecher',evoLvl:30},
-  bergbrecher:{name:'Bergbrecher',type:'Kampf',type2:'Stein',base:[19,21,17,11]},
-  schaltling:{name:'Schaltling',type:'Metall',type2:'Elektro',base:[10,9,12,10],evo:'reaktorit',evoLvl:16},
-  reaktorit:{name:'Reaktorit',type:'Metall',type2:'Elektro',base:[15,15,18,15]},
-  firnling:{name:'Firnling',type:'Drache',type2:'Eis',base:[11,11,10,11],evo:'firndrake',evoLvl:16},
-  firndrake:{name:'Firndrake',type:'Drache',type2:'Eis',base:[17,18,15,16]},
-  lichthirsch:{name:'Lichthirsch',type:'Normal',base:[14,12,12,14]},
-  nesselqualle:{name:'Nesselqualle',type:'Wasser',type2:'Gift',base:[15,15,13,13]},
-  grimling:{name:'Grimling',type:'Normal',type2:'Kampf',base:[9,10,8,11],evo:'grimmwolf',evoLvl:14},
-  grimmwolf:{name:'Grimmwolf',type:'Normal',type2:'Kampf',base:[13,15,11,16],evo:'alphagrimm',evoLvl:32},
-  alphagrimm:{name:'Alphagrimm',type:'Normal',type2:'Kampf',base:[17,20,14,20]},
-  schlingling:{name:'Schlingling',type:'Gift',base:[9,9,8,12],evo:'nattrax',evoLvl:16},
-  nattrax:{name:'Nattrax',type:'Gift',base:[15,18,14,19]},
-  wuestling:{name:'Wüstling',type:'Stein',type2:'Normal',base:[10,11,12,8],evo:'wuestenfuerst',evoLvl:16},
-  wuestenfuerst:{name:'Wüstenfürst',type:'Stein',type2:'Normal',base:[16,17,18,12]},
-  rotfell:{name:'Rotfell',type:'Geist',type2:'Normal',base:[10,9,9,13],evo:'neunschweif',evoLvl:18},
-  neunschweif:{name:'Neunschweif',type:'Geist',type2:'Normal',base:[15,15,14,20]},
-  giftschlinge:{name:'Giftschlinge',type:'Gift',type2:'Drache',base:[10,12,11,7],evo:'vielhaupt',evoLvl:20},
-  vielhaupt:{name:'Vielhaupt',type:'Gift',type2:'Drache',base:[16,19,17,10]},
-  dreiwart:{name:'Dreiwart',type:'Geist',type2:'Kampf',base:[15,16,17,10]},
-  wolkenross:{name:'Wolkenross',type:'Flug',type2:'Normal',base:[11,10,9,14],evo:'sternross',evoLvl:18},
-  sternross:{name:'Sternross',type:'Flug',type2:'Normal',base:[16,16,13,21]},
+  pyrorex:{name:'Pyrorex',type:'Feuer',type2:'Drache',base:[18,22,15,20,14,20],erbe:'drachenstoss'},
+  abyssalor:{name:'Abyssalor',type:'Wasser',type2:'Metall',base:[19,18,20,18,21,13],erbe:'magnetfeld'},
+  flamko:{name:'Flamko',type:'Feuer',base:[11,13,10,13,10,12],evo:'flamkor',evoLvl:14},
+  flamkor:{name:'Flamkor',type:'Feuer',base:[14,16,12,16,12,14],evo:'flamgeddon',evoLvl:30},
+  flamgeddon:{name:'Flamgeddon',type:'Feuer',base:[16,19,14,19,13,17],evo:'pyrorex',evoLvl:42,evoItem:'glutkern'},
+  aquappi:{name:'Aquappi',type:'Wasser',base:[12,10,12,12,13,10],evo:'aquadon',evoLvl:14},
+  aquadon:{name:'Aquadon',type:'Wasser',base:[14,12,15,15,16,12],evo:'aquatlas',evoLvl:30},
+  aquatlas:{name:'Aquatlas',type:'Wasser',base:[17,14,17,18,18,14],evo:'abyssalor',evoLvl:42,evoItem:'tiefenperle'},
+  blattli:{name:'Blattli',type:'Pflanze',base:[13,12,12,12,11,9],evo:'blattlon',evoLvl:14},
+  blattlon:{name:'Blattlon',type:'Pflanze',base:[16,15,16,14,13,10],evo:'blattgigant',evoLvl:30},
+  blattgigant:{name:'Blattgigant',type:'Pflanze',base:[18,17,18,17,15,13],evo:'blattmonarch',evoLvl:42,evoItem:'wurzelkristall'},
+  blattmonarch:{name:'Blattmonarch',type:'Pflanze',type2:'Stein',erbe:'bergsturz',base:[20,18,20,19,17,15]},
+  zappzap:{name:'Zappzap',type:'Elektro',base:[10,10,9,14,10,16],evo:'zappzorn',evoLvl:14},
+  zappzorn:{name:'Zappzorn',type:'Elektro',base:[12,12,10,17,13,19],evo:'zapptitan',evoLvl:30},
+  zapptitan:{name:'Zapptitan',type:'Elektro',base:[14,15,12,21,15,22]},
+  brockel:{name:'Brockel',type:'Stein',base:[14,12,17,8,9,6],evo:'brockulus',evoLvl:14},
+  brockulus:{name:'Brockulus',type:'Stein',base:[17,15,20,10,11,7],evo:'brockoloss',evoLvl:30},
+  brockoloss:{name:'Brockoloss',type:'Stein',base:[20,19,23,12,14,8]},
+  spuki:{name:'Spuki',type:'Geist',base:[10,12,8,14,11,14],evo:'spukrator',evoLvl:14},
+  spukrator:{name:'Spukrator',type:'Geist',base:[12,15,10,17,13,16],evo:'spukfuerst',evoLvl:30},
+  spukfuerst:{name:'Spukfürst',type:'Geist',base:[14,17,12,20,15,18],evo:'spuktyrann',evoLvl:42,evoItem:'seelenanker'},
+  spuktyrann:{name:'Spuktyrann',type:'Geist',base:[17,18,14,21,17,18]},
+  frosti:{name:'Frosti',type:'Eis',type2:'Wasser',base:[12,12,11,12,11,10],evo:'frostor',evoLvl:14},
+  frostor:{name:'Frostor',type:'Eis',type2:'Wasser',base:[14,14,13,15,14,11],evo:'frostmonarch',evoLvl:30},
+  frostmonarch:{name:'Frostmonarch',type:'Eis',type2:'Wasser',base:[16,16,15,18,17,13]},
+  giftling:{name:'Giftling',type:'Gift',base:[11,13,10,11,11,13],evo:'giftkralle',evoLvl:14},
+  giftkralle:{name:'Giftlurch',type:'Gift',base:[13,16,12,14,13,15],evo:'giftrex',evoLvl:30},
+  giftrex:{name:'Giftrex',type:'Gift',base:[16,20,15,17,15,17]},
+  flatterix:{name:'Flatterix',type:'Normal',type2:'Flug',base:[11,12,10,11,10,14],evo:'flatterax',evoLvl:14},
+  flatterax:{name:'Flatterax',type:'Normal',type2:'Flug',base:[13,15,12,13,12,17],evo:'flatterlord',evoLvl:30},
+  flatterlord:{name:'Flatterlord',type:'Normal',type2:'Flug',base:[15,18,14,15,14,20]},
+  silvarion:{name:'Silvarion',type:'Pflanze',base:[21,16,19,20,21,14],legend:true},
+  voltrex:{name:'Voltrex',type:'Elektro',base:[18,17,16,21,16,21],legend:true},
+  umbrakor:{name:'Umbrakor',type:'Geist',base:[19,17,15,21,18,18],legend:true},
+  aeternis:{name:'Aeternis',type:'Normal',type2:'Drache',base:[22,19,20,21,20,18],legend:true},
+  abbild_silvarion:{name:'Abbild des Silvarion',type:'Pflanze',base:[19,15,17,18,19,13]},
+  abbild_voltrex:{name:'Abbild des Voltrex',type:'Elektro',base:[17,16,15,19,15,19]},
+  abbild_umbrakor:{name:'Abbild des Umbrakor',type:'Geist',base:[18,16,14,19,17,16]},
+  abbild_aeternis:{name:'Abbild des Aeternis',type:'Normal',type2:'Drache',base:[20,18,18,19,18,17]},
+  valenor:{name:'Valenor',type:'Metall',type2:'Eis',base:[22,21,21,18,20,16],legend:true},
+  nebelwisp:{name:'Nebelwisp',type:'Geist',base:[16,12,14,19,18,17]},
+  krabbo:{name:'Krabbo',type:'Wasser',type2:'Stein',base:[12,13,14,11,10,8],evo:'krabbor',evoLvl:14},
+  krabbor:{name:'Krabbor',type:'Wasser',type2:'Stein',base:[14,16,17,13,12,9],evo:'krabbolem',evoLvl:30},
+  krabbolem:{name:'Krabbolem',type:'Wasser',type2:'Stein',base:[17,19,20,15,14,10]},
+  draklin:{name:'Draklin',type:'Drache',base:[12,13,12,12,11,12],evo:'drakon',evoLvl:16},
+  drakon:{name:'Drakon',type:'Drache',base:[15,16,14,14,14,14],evo:'draconar',evoLvl:32},
+  draconar:{name:'Draconar',type:'Drache',base:[18,20,16,18,16,16]},
+  erzling:{name:'Erzling',type:'Metall',base:[13,12,16,9,8,7],evo:'erzkralle',evoLvl:15},
+  erzkralle:{name:'Erzritter',type:'Metall',base:[15,15,19,11,10,8],evo:'erzkoloss',evoLvl:31},
+  erzkoloss:{name:'Erzkoloss',type:'Metall',base:[18,18,22,14,13,9]},
+  faustli:{name:'Faustli',type:'Kampf',base:[13,14,11,8,10,12],evo:'fauster',evoLvl:14},
+  fauster:{name:'Fauster',type:'Kampf',base:[15,17,13,10,12,14],evo:'faustitan',evoLvl:30},
+  faustitan:{name:'Faustitan',type:'Kampf',base:[18,21,15,12,15,16]},
+  zwitscherling:{name:'Zwitscherling',type:'Flug',base:[10,11,8,12,10,15],evo:'sturmvogel',evoLvl:16},
+  sturmvogel:{name:'Sturmvogel',type:'Flug',base:[15,16,12,19,15,20]},
+  dornkeim:{name:'Dornkeim',type:'Gift',type2:'Pflanze',base:[11,11,12,11,12,8],evo:'dornranke',evoLvl:14},
+  dornranke:{name:'Dornranke',type:'Gift',type2:'Pflanze',base:[14,14,15,14,15,10],evo:'dornfuerst',evoLvl:30},
+  dornfuerst:{name:'Dornfürst',type:'Gift',type2:'Pflanze',base:[17,17,17,19,18,12]},
+  kieselknirps:{name:'Kieselknirps',type:'Kampf',type2:'Stein',base:[12,13,12,8,10,8],evo:'felsschlaeger',evoLvl:14},
+  felsschlaeger:{name:'Felsschläger',type:'Kampf',type2:'Stein',base:[15,17,15,10,12,10],evo:'bergbrecher',evoLvl:30},
+  bergbrecher:{name:'Bergbrecher',type:'Kampf',type2:'Stein',base:[19,21,18,13,14,12]},
+  schaltling:{name:'Schaltling',type:'Metall',type2:'Elektro',base:[11,10,13,13,10,11],evo:'reaktorit',evoLvl:16},
+  reaktorit:{name:'Reaktorit',type:'Metall',type2:'Elektro',base:[15,15,17,19,14,15]},
+  firnling:{name:'Firnling',type:'Drache',type2:'Eis',base:[11,12,10,12,11,11],evo:'firndrake',evoLvl:16},
+  firndrake:{name:'Firndrake',type:'Drache',type2:'Eis',base:[16,17,15,17,15,16]},
+  lichthirsch:{name:'Lichthirsch',type:'Normal',base:[15,14,13,17,16,15]},
+  nesselqualle:{name:'Nesselqualle',type:'Wasser',type2:'Gift',base:[16,12,13,18,17,13]},
+  grimling:{name:'Grimling',type:'Normal',type2:'Kampf',base:[11,12,9,8,10,13],evo:'grimmwolf',evoLvl:14},
+  grimmwolf:{name:'Grimmwolf',type:'Normal',type2:'Kampf',base:[14,15,12,10,12,16],evo:'alphagrimm',evoLvl:32},
+  alphagrimm:{name:'Alphagrimm',type:'Normal',type2:'Kampf',base:[17,19,14,12,14,19]},
+  schlingling:{name:'Schlingling',type:'Gift',base:[10,11,9,12,10,13],evo:'nattrax',evoLvl:16},
+  nattrax:{name:'Nattrax',type:'Gift',base:[15,18,14,18,15,18]},
+  wuestling:{name:'Wüstling',type:'Stein',type2:'Normal',base:[11,12,12,10,10,9],evo:'wuestenfuerst',evoLvl:16},
+  wuestenfuerst:{name:'Wüstenfürst',type:'Stein',type2:'Normal',base:[17,17,17,17,14,12]},
+  rotfell:{name:'Rotfell',type:'Geist',type2:'Normal',base:[10,10,9,13,10,13],evo:'neunschweif',evoLvl:18},
+  neunschweif:{name:'Neunschweif',type:'Geist',type2:'Normal',base:[15,15,13,18,15,19]},
+  giftschlinge:{name:'Giftschlinge',type:'Gift',type2:'Drache',base:[12,13,12,12,11,8],evo:'vielhaupt',evoLvl:20},
+  vielhaupt:{name:'Vielhaupt',type:'Gift',type2:'Drache',base:[17,19,17,18,16,11]},
+  dreiwart:{name:'Dreiwart',type:'Geist',type2:'Kampf',base:[17,19,17,14,16,12]},
+  wolkenross:{name:'Wolkenross',type:'Flug',type2:'Normal',base:[11,11,9,12,11,14],evo:'sternross',evoLvl:18},
+  sternross:{name:'Sternross',type:'Flug',type2:'Normal',base:[16,17,13,16,16,19]},
 };
 const FAMILIES=['flamko','aquappi','blattli','zappzap','brockel','spuki','frosti','giftling','flatterix','krabbo','draklin','erzling','faustli',
   'zwitscherling','dornkeim','kieselknirps','schaltling','firnling','lichthirsch','nesselqualle',
@@ -1635,6 +1658,8 @@ const LORE={
   voltrex:'Herr der Stürme. Wo Voltrex erscheint, ziehen binnen Augenblicken Gewitterwolken auf, selbst über der sonst so trockenen Steppe.',
   umbrakor:'Schatten des Moores. Manche behaupten, es sei kein Kryptid im eigentlichen Sinn, sondern das Moor selbst, das eine Gestalt angenommen hat.',
   aeternis:'Wächter der Ewigkeit. Über der Meisterstadt erzählt man sich, Aeternis sei so alt wie die Region selbst – und werde sie überdauern, wenn alles andere vergangen ist.',
+  pyrorex:'Wo der Fels nach einem Brand noch tagelang warm bleibt, hat ein Pyrorex geruht. Vor dem Sprung glüht erst die Schwanzspitze, dann der Kamm.',
+  abyssalor:'Über Jahre lagern sich in seinen Schalen Schichten aus Erz und Perlmutt ab. Bei Sturm breitet es die Arme aus. Kleine Schwimmer finden dahinter ruhiges Wasser.',
   blattmonarch:'Berührt der Wurzelkristall die Rinde eines Blattgiganten, treibt seine Krone goldene Blätter. Ganze Wälder sollen sich einem Blattmonarch unterordnen.',
   spuktyrann:'Mit einem Seelenanker verschmilzt ein Spukfürst zu etwas Dunklerem. Manche sagen, es habe aufgehört, ein einzelnes Wesen zu sein.',
   nebelwisp:'Ein Rest von etwas Größerem, das sich im Nebelmoor verloren hat. Niemand weiß genau, was es ist – nur, dass es einem folgt, wenn man es einmal gesehen hat.',
@@ -1711,8 +1736,10 @@ const ITEMS={
   schnellfeder:{name:'Schnellfeder',desc:'Tragitem: +25% Initiative',price:1300,kind:'held',effect:'schnell'},
   fokusgurt:{name:'Fokusgurt',desc:'Tragitem: übersteht einen Treffer bei vollen KP',price:1800,kind:'held',effect:'fokus'},
   heilkraut:{name:'Heilkraut',desc:'Tragitem: heilt einmal 40% bei wenig KP',price:1600,kind:'held',effect:'heilkraut'},
-  wurzelkristall:{name:'Wurzelkristall',desc:'Seltenes Tragitem: Entwickelt Blattgigant beim Anlegen zu Blattmonarch.',price:0,kind:'held',effect:'evo'},
-  seelenanker:{name:'Seelenanker',desc:'Seltenes Tragitem: Entwickelt Spukfürst beim Anlegen zu Spuktyrann.',price:0,kind:'held',effect:'evo'},
+  glutkern:{name:'Glutkern',desc:'Als Tragitem ab Lv. 42 für Flamgeddon. Entsteht am Glutgrat.',price:0,kind:'held',effect:'evo'},
+  tiefenperle:{name:'Tiefenperle',desc:'Als Tragitem ab Lv. 42 für Aquatlas. Zu finden im Muschelgrund.',price:0,kind:'held',effect:'evo'},
+  wurzelkristall:{name:'Wurzelkristall',desc:'Seltenes Tragitem: Entwickelt Blattgigant ab Lv. 42 zu Blattmonarch.',price:0,kind:'held',effect:'evo'},
+  seelenanker:{name:'Seelenanker',desc:'Seltenes Tragitem: Entwickelt Spukfürst ab Lv. 42 zu Spuktyrann.',price:0,kind:'held',effect:'evo'},
   // --- Schriftrollen: nur passender Typ kann sie lernen ---
   r_pflanze:{name:'Rolle: Rankengriff',desc:'Nur für Pflanze-Kryptiden',price:0,kind:'scroll',move:'rankengriff',forType:'Pflanze'},
   r_geist:{name:'Rolle: Seelenfeuer',desc:'Nur für Geist-Kryptiden',price:0,kind:'scroll',move:'seelenfeuer',forType:'Geist'},
@@ -1926,7 +1953,7 @@ const NPC_DATA=[
    chat:['Ich übe jeden Tag die Typen-Tabelle, bis ich sie im Schlaf kann.','Manchmal wünsche ich mir, mutiger zu sein wie du.']},
   {n:'Händler Kurt',t:['Nimm das, für den Anfang.','Halt den Stein erst hin, wenn der Gegner kaum noch Kraft hat.'],gift:'vertrauensstein',n2:3,
    chat:['Ware kommt und geht, aber gute Preise bleiben.','Ich habe schon in jeder Stadt der Region gehandelt – Mooshain ist mein Lieblingsplatz.']},
-  {n:'Wanderer Ove',t:['Auf dem Weg nach Norden warten Trainer.','Sie sind stärker als das, was im Gras herumläuft.'],
+  {n:'Wanderer Ove',t:['Auf dem Weg nach Norden warten Trainer.','Siehst du das goldene Zeichen im Süden von Route 1? Stell dich nach deinem Sieg über Bruno darauf und drücke ✓. Der Ringweg führt bis zum Felsenpass.'],
    chat:['Ich ziehe nie lange an einem Ort. Aber Mooshain hat es mir angetan.','Pack genug Tränke ein, bevor du losziehst.']}],
  [{n:'Förstersfrau Ida',t:['Der Wald verschluckt Geräusche – und manchmal ganze Kryptiden.','Geist-Attacken prallen an Normal-Kryptiden völlig ab. Umgekehrt genauso.'],
    chat:['Ich kenne fast jeden Baum in diesem Wald beim Namen.','Der Wald redet mit einem, wenn man lange genug zuhört.']},
@@ -2025,19 +2052,19 @@ const CHAT_POOLS=[
 
 const AREA_DEFS=[
   {name:'Mooswiese',cap:12,style:{grass:'#8fce7a',grass2:'#83c46e',tall:'#5faa52',tall2:'#4e9648',path:'#e2cda6',water:'#4a7fc1',tree:'#2e6338',tree2:'#3c7a46',trunk:'#5a4632',sky1:'#bfe6f5',sky2:'#8fce7a'},
-   roster:['flamko','aquappi','blattli','flatterix','dornkeim','lichthirsch','grimling'],boss:'Wiesenwart Bruno',ambient:['fireflies','leaves','butterflies']},
+   roster:['flatterix','dornkeim','lichthirsch','grimling','zappzap','zwitscherling'],gewichte:[22,22,6,21,15,14],boss:'Wiesenwart Bruno',ambient:['fireflies','leaves','butterflies']},
   {name:'Flüsterwald',cap:18,style:{grass:'#79b869',grass2:'#6fae5f',tall:'#4e9648',tall2:'#3f7d3a',path:'#cdb488',water:'#3f6fa8',tree:'#245028',tree2:'#2e6338',trunk:'#4a3826',sky1:'#a8ceb0',sky2:'#79b869'},
-   roster:['blattli','spuki','giftling','flatterix','dornkeim','lichthirsch','grimling','schlingling'],boss:'Waldläuferin Mira',ambient:['fog','rays','leaves']},
+   roster:['blattli','spuki','giftling','flatterix','dornkeim','lichthirsch','grimling','schlingling'],gewichte:[10,17,16,12,12,6,12,15],boss:'Waldläuferin Mira',ambient:['fog','rays','leaves']},
   {name:'Kristallküste',cap:24,style:{grass:'#8fd0b8',grass2:'#84c6ae',tall:'#4aa88c',tall2:'#3f9a7e',path:'#ece0b8',water:'#3f92c9',tree:'#2e7a68',tree2:'#3a8a76',trunk:'#6a5a44',sky1:'#bfeaf5',sky2:'#8fd0b8'},
-   roster:['aquappi','krabbo','zappzap','frosti','nesselqualle','giftschlinge'],boss:'Küstenkapitän Sören',weather:'regen',ambient:['rain']},
+   roster:['aquappi','krabbo','zappzap','frosti','nesselqualle','giftschlinge'],gewichte:[11,23,17,19,17,13],boss:'Küstenkapitän Sören',weather:'regen',ambient:['rain']},
   {name:'Donnersteppe',cap:30,style:{grass:'#cfc684',grass2:'#c4ba78',tall:'#a89a4a',tall2:'#988a3e',path:'#e2ceA0',water:'#4a7fc1',tree:'#7a7040',tree2:'#8a8050',trunk:'#5a4632',sky1:'#f0dfa8',sky2:'#cfc684'},
-   roster:['zappzap','flatterix','faustli','flamko','zwitscherling','schaltling','wolkenross'],boss:'Steppenreiterin Ilka',weather:'sturm',ambient:['dust','butterflies']},
+   roster:['zappzap','flatterix','faustli','flamko','zwitscherling','schaltling','wolkenross','wuestling'],gewichte:[20,10,14,7,10,14,9,16],boss:'Steppenreiterin Ilka',weather:'sturm',ambient:['dust','butterflies']},
   {name:'Aschekrater',cap:36,style:{grass:'#c98a6a',grass2:'#bd8060',tall:'#a85a3a',tall2:'#984e30',path:'#8a6a55',water:'#c25a3a',tree:'#6a4030',tree2:'#7a4c38',trunk:'#4a2c20',sky1:'#e8a878',sky2:'#c98a6a'},
-   roster:['flamko','brockel','erzling','faustli','kieselknirps','schaltling','wuestling'],boss:'Kraterhexe Glut',weather:'sonne',ambient:['ash','rays']},
+   roster:['flamko','brockel','erzling','faustli','kieselknirps','schaltling','wuestling'],gewichte:[17,16,15,15,12,15,10],boss:'Kraterhexe Glut',weather:'sonne',ambient:['ash','rays']},
   {name:'Nebelmoor',cap:42,style:{grass:'#8a86b0',grass2:'#807ca6',tall:'#5a568c',tall2:'#4e4a7e',path:'#6f6a94',water:'#4a4a7a',tree:'#3a3660',tree2:'#46426e',trunk:'#2e2a48',sky1:'#a8a4c8',sky2:'#8a86b0'},
-   roster:['spuki','giftling','draklin','frosti','nesselqualle','firnling','schlingling','rotfell','giftschlinge'],boss:'Moorgeist Nebula',weather:'nebel',ambient:['fog','irrlichter']},
+   roster:['spuki','giftling','draklin','frosti','nesselqualle','firnling','schlingling','rotfell','giftschlinge'],gewichte:[14,13,10,10,9,9,11,14,10],boss:'Moorgeist Nebula',weather:'nebel',ambient:['fog','irrlichter']},
   {name:'Felsenpass',cap:48,style:{grass:'#b8ae98',grass2:'#aca28c',tall:'#8a7f6d',tall2:'#7a6f5d',path:'#cfbfa0',water:'#5a8ab8',tree:'#6a6050',tree2:'#7a7060',trunk:'#4a4238',sky1:'#d8cfc0',sky2:'#b8ae98'},
-   roster:['brockel','erzling','draklin','faustli','kieselknirps','zwitscherling','firnling','wuestling','wolkenross'],boss:'Felsvogt Granit',weather:'schnee',ambient:['snow']},
+   roster:['brockel','erzling','draklin','faustli','kieselknirps','zwitscherling','firnling','wuestling','wolkenross','dreiwart'],gewichte:[11,10,12,8,11,8,17,9,9,5],boss:'Felsvogt Granit',weather:'schnee',ambient:['snow']},
   {name:'Liga der Meister',cap:60,style:{grass:'#6a5f86',grass2:'#605578',tall:'#463c66',tall2:'#3e3459',path:'#544a70',water:'#3a3060',tree:'#302848',tree2:'#3a3054',trunk:'#241e38',sky1:'#8a7fa8',sky2:'#6a5f86'},
    roster:FAMILIES,bosses:['Meisterin Aria','Meister Kwon','Meisterin Vega','Meister Oberon','Champion Vera'],ambient:['rays']}
 ];
@@ -2053,7 +2080,8 @@ const TR_NAMES=[
 ];
 
 // ============================ MONSTER ============================
-function speciesForLevel(base,lvl){let c=base;while(DEX[c].evo&&lvl>=DEX[c].evoLvl)c=DEX[c].evo;return c;}
+// Trainer und Wildnis berücksichtigen nur Entwicklungen ohne Tragitem.
+function speciesForLevel(base,lvl){return wildSpecies(base,lvl);}
 function wildSpecies(base,lvl){
   let id=base;
   while(DEX[id].evo&&!DEX[id].evoItem&&lvl>=DEX[id].evoLvl)id=DEX[id].evo;
@@ -2067,29 +2095,40 @@ function canEvolve(p){
   return true;
 }
 function gelerntBis(id,lvl){
-  return LEARNSETS[FAMILY_OF[id]].filter(([stufe])=>stufe<=lvl).map(([,zug])=>zug);
+  const pool=LEARNSETS[FAMILY_OF[id]].filter(([stufe])=>stufe<=lvl).map(([,zug])=>zug);
+  return DEX[id].erbe?[...pool,DEX[id].erbe]:pool;
+}
+// pool beginnt bei der neuesten Attacke. Typ, Werte und Nutzen gehen vor reinem Lernalter.
+function kampfAuswahl(id,pool,trainer=false){
+  const d=DEX[id],eigen=k=>[d.type,d.type2].includes(MOVES[k].type);
+  function wert(k){
+    const m=MOVES[k],kraft=m.art==='Physisch'?d.base[1]:d.base[3];
+    return (m.power*mittlereTreffer(m)+(m.kombi?3:0))*moveAcc(m)*kraft*(m.rueck?.82:1);
+  }
+  const stark=pool.filter(k=>MOVES[k].power).sort((a,b)=>wert(b)-wert(a));
+  const haupt=stark.find(eigen)||stark[0];
+  const anders=stark.find(k=>MOVES[k].type!==MOVES[haupt].type);
+  const taktisch=pool.find(k=>!MOVES[k].power);
+  const signatur=pool.find(k=>k===d.erbe||LEARNSETS[FAMILY_OF[id]].some(([lvl,m])=>lvl>=56&&k===m));
+  const auswahl=[haupt,anders,signatur,trainer?taktisch:pool[0],...pool];
+  return [...new Set(auswahl.filter(Boolean))].slice(0,4);
 }
 function movesForLevel(id,lvl){
-  const pool=gelerntBis(id,lvl),wahl=pool.slice(-4);
-  // Bei natürlichen Begegnungen soll der eigene Typ auch nach Hilfsattacken erhalten bleiben.
-  const passt=k=>MOVES[k].power&&MOVES[k].type===DEX[id].type;
-  if(!wahl.some(passt)){
-    const eigen=pool.filter(passt).pop();
-    if(eigen)wahl[0]=eigen;
-  }
-  return wahl;
+  const pool=gelerntBis(id,lvl);
+  return pool.length<=4?pool:kampfAuswahl(id,pool.reverse());
 }
 function statsFor(id,lvl,shiny){
   const b=DEX[id].base,bonus=shiny?1.1:1;
   return{maxHp:Math.floor((20+lvl*b[0]/7)*bonus),atk:Math.floor((5+lvl*b[1]/9)*bonus),
-    def:Math.floor((5+lvl*b[2]/9)*bonus),spd:Math.floor((5+lvl*b[3]/9)*bonus)};
+    def:Math.floor((5+lvl*b[2]/9)*bonus),ene:Math.floor((5+lvl*b[3]/9)*bonus),
+    res:Math.floor((5+lvl*b[4]/9)*bonus),spd:Math.floor((5+lvl*b[5]/9)*bonus)};
 }
 function apFor(moves){return moves.map(id=>MOVES[id]?moveAP(MOVES[id]):10);}
 function makeMonster(id,lvl,shiny){
   shiny=shiny||false;
   const s=statsFor(id,lvl,shiny);
   const mv=movesForLevel(id,lvl);
-  return{id,level:lvl,shiny,maxHp:s.maxHp,hp:s.maxHp,atk:s.atk,def:s.def,spd:s.spd,
+  return{id,level:lvl,shiny,...s,hp:s.maxHp,
     xp:0,xpNext:lvl*45,moves:mv,ap:apFor(mv),status:null,statusTurns:0};
 }
 // AP auffüllen (Rasthaus, Heilung)
@@ -2106,7 +2145,7 @@ function refreshStats(m){
   m.maxHp=s.maxHp;
   if(ohnmaechtig)m.hp=0;                              // niemals von selbst aufstehen
   else m.hp=Math.max(0,Math.min(m.maxHp,(m.hp==null?s.maxHp:m.hp)+Math.max(0,diff)));
-  m.atk=s.atk;m.def=s.def;m.spd=s.spd;
+  m.atk=s.atk;m.def=s.def;m.ene=s.ene;m.res=s.res;m.spd=s.spd;
 }
 const mName=m=>(m.shiny?'✨':'')+(m.nick||DEX[m.id].name);
 const artName=m=>DEX[m.id].name;
@@ -2307,18 +2346,16 @@ const TRAINERPLAENE={
   '7-4':kader('schaltling',
     ['flatterix',60,'luftwirbel','windschere','sturzpfeil','einschuechtern'],
     ['aquappi',60,'sogbrecher','gezeitenzug','flutkrone','quellsegen'],
-    ['blattli',61,'rankennetz','moosgriff','wurzelgericht','gifthieb'],
-    ['grimling',61,'rudelbiss','alphabiss','konter','fintenstoss'],
-    ['flamko',62,'glutregen','brandmal','vulkanherz','bruchkante'],
-    ['draklin',62,'schuppenriss','fintenstoss','zwillingsbiss','urzeitatem'])
+    ['blattli',60,'rankennetz','moosgriff','wurzelgericht','gifthieb'],
+    ['grimling',60,'rudelbiss','alphabiss','konter','fintenstoss'],
+    ['flamko',60,'glutregen','brandmal','vulkanherz','bruchkante'],
+    ['draklin',60,'schuppenriss','fintenstoss','zwillingsbiss','urzeitatem'])
 };
 
 function trainerPlatz(familie,lvl,...kern){
   const id=speciesForLevel(familie,lvl),pool=gelerntBis(id,lvl).reverse();
-  const angriffe=pool.filter(k=>MOVES[k].power);
-  const eigen=angriffe.find(k=>MOVES[k].type===DEX[id].type);
-  const zweit=angriffe.find(k=>MOVES[k].type!==DEX[id].type);
-  const moves=[...new Set([...kern,eigen,zweit,...pool].filter(Boolean))].slice(0,4);
+  // Fest entworfene Kombinationen bleiben an erster Stelle.
+  const moves=[...new Set([...kern,...kampfAuswahl(id,pool,true),...pool])].slice(0,4);
   return {id,lvl,moves};
 }
 function festesTeam(key){
@@ -2496,10 +2533,10 @@ function legendFor(a){
 const QUESTS=[
   {id:'q0',area:0,npcIdx:1,name:'Mut zum Fangen',
    offer:'Ich würde so gern wissen, wie sich ein Blattli an jemanden bindet. Zeig mir deinen Eintrag im Katalog! Auch ein Partner von der Bindungswiese zählt.',
-   remind:'Auf Route 1 lebt Blattli im hohen Gras. Im Katalog zählt auch jede seiner Entwicklungen.',
+   remind:'Blattli lebt im Quellhain. Nach Bruno öffnet sich der Ringweg auf Route 1. Auch eine Entwicklung zählt.',
    check:()=>state.caught.some(id=>FAMILY_OF[id]==='blattli'),
    progress:()=>state.caught.some(id=>FAMILY_OF[id]==='blattli')?'Blattli verbündet ✓':'Noch kein Blattli verbündet',
-   complete:'Du hast wirklich eins gebunden – und behältst es natürlich, es ist ja deins! Aber jetzt weiß ich, dass es geht. Hier, das hat meine Oma mir gegeben. Sie sagte, es sei für "etwas Besonderes". Vielleicht weißt du, wofür.',
+   complete:'Du hast wirklich eins gebunden – und behältst es natürlich, es ist ja deins! Aber jetzt weiß ich, dass es geht. Hier, das hat meine Oma mir gegeben. Sie sagte, es sei für "etwas Besonderes". Ein Blattgigant ab Level 42 kann damit seine Krone entfalten.',
    reward:{money:150,item:'wurzelkristall'}},
   {id:'q1',area:1,npcIdx:2,name:'Die verlorenen Seiten',
    offer:'Ich suche seit Jahren nach den fehlenden Seiten eines uralten Buches. Man munkelt, die Wächter des Waldes bewachen sie – seine Trainer stellen jeden auf die Probe, der sich nähert.',
@@ -2624,15 +2661,15 @@ const SIDE_AREAS={
     npcs:[
       {n:'Flamko',key:'bond-flamko',pos:[4,2],bondStarter:'flamko',
        t:['Ein Flamko schaut neugierig aus dem hohen Gras. Seine Augen folgen jeder deiner Bewegungen.',
-          '<b>Flamko</b> · Typ Feuer<br><span style="opacity:.8">Flink und hitzköpfig. Wächst über zwei Entwicklungsstufen zu einem mächtigen Flammenwesen heran.</span>',
+          '<b>Flamko</b> · Typ Feuer<br><span style="opacity:.8">Flink und hitzköpfig. Greift mit Klauen und Feuer an. Am Glutgrat liegt das Geheimnis seiner vierten Gestalt.</span>',
           'Möchtest du das Bindungsritual mit diesem Flamko beginnen? Wähle „Bindung bestätigen“ oder drücke ✕, um dich weiter umzusehen.']},
       {n:'Aquappi',key:'bond-aquappi',pos:[10,2],bondStarter:'aquappi',
        t:['Ein Aquappi platscht leise im Tau. Es hält kurz inne und mustert dich aufmerksam.',
-          '<b>Aquappi</b> · Typ Wasser<br><span style="opacity:.8">Ruhig und ausdauernd. Wächst über zwei Entwicklungsstufen zu einem imposanten Wasserwesen heran.</span>',
+          '<b>Aquappi</b> · Typ Wasser<br><span style="opacity:.8">Ruhig und ausdauernd. Seine Spezialität ist die Abwehr von Energie. Seine vierte Gestalt schlummert im Muschelgrund.</span>',
           'Möchtest du das Bindungsritual mit diesem Aquappi beginnen? Wähle „Bindung bestätigen“ oder drücke ✕, um dich weiter umzusehen.']},
       {n:'Blattli',key:'bond-blattli',pos:[16,2],bondStarter:'blattli',
        t:['Ein Blattli wiegt sich im Wind, halb verborgen zwischen den Halmen. Es scheint zu warten.',
-          '<b>Blattli</b> · Typ Pflanze<br><span style="opacity:.8">Robust und geduldig. Wächst über zwei Entwicklungsstufen zu einem stattlichen Pflanzenwesen heran.</span>',
+          '<b>Blattli</b> · Typ Pflanze<br><span style="opacity:.8">Robust und geduldig. Seine Dornen wehren Berührungen ab. In Mooshain kennt man das Geheimnis seiner vierten Gestalt.</span>',
           'Möchtest du das Bindungsritual mit diesem Blattli beginnen? Wähle „Bindung bestätigen“ oder drücke ✕, um dich weiter umzusehen.']}
     ]
   },
@@ -2810,6 +2847,240 @@ const RIVAL_LINES=[
   ['Rivale Kai: "Bis hierher also. Zeig mir, was in dir steckt!"',
    'Rivale Kai: "Du hattest es immer in dir. Viel Glück."']
 ];
+const RINGKARTEN={
+  quellhain:[
+    'TTTTTTTTTTTTTTTTTTTTTT',
+    'TTTTTTT.......TT.....T',
+    'TTTTTTT...P...TT.....T',
+    'T...TTTT.MP...TTTTT..T',
+    'T.,,,TTT..P...TTTTT..T',
+    'T.,,,.....PM.PPPP...TT',
+    'T.,,,.MPPPPPPP..P,,.TT',
+    'T..PPPPTTT...TT.P,,.TT',
+    'TTT..PPTTT...TT,P,.MTT',
+    'TTTTTPP..T.....PPPPP.T',
+    'TTTTTP.,,T..W..PTTTTTT',
+    'TTT.TPP,,..WWW.PTTTTTT',
+    'TTT.TTP,,..WWW.PTT...T',
+    'TTT...P,,..WWWPP.....T',
+    'T.....P...T.WWK......T',
+    'T.PPPPPPPTT.WWKWWWWWWT',
+    'T....M..MTT...K...WWWT',
+    'T.T...,,PTT.PPM......T',
+    'TTTTT.,,PPPPPP.TT....T',
+    'TTTTTTT.PP,,,PTTT....T',
+    'T....TT..P,,,PPTT....T',
+    'T..,,...MP.,,,P...TTTT',
+    'T..TT..TTPP,,,PPP.TTTT',
+    'TTTTT.M...P..M..TTTTTT',
+    'TTTTT...........TTTTTT',
+    'TTTTTTTTTTTTTTTTTTTTTT'],
+  muschelgrund:[
+    'TTTTTTTTTTTTTTTTTTTTTT',
+    'TTTTTTTT.....WWWWWWWWT',
+    'TTTTT....P...WWWWWWWWT',
+    'TTT......P..PPWWWWWWWT',
+    'TTT.,,..PPPPPMPWWWWWWT',
+    'TTT.,,TTP..,,,PPPWWWWT',
+    'TTT.,,TTP..,,,,,PWWWWT',
+    'T.....PPPWW...,,PWWWWT',
+    'T.PMPPP.WWWWW.,,PWWWWT',
+    'T.....PKWWWWW...PPP.WT',
+    'T..TT.PKWWKWW.PPPPPPWT',
+    'T..TTTPKKKKPPPP.....WT',
+    'T..TT..WWMW,,.P.M.WWWT',
+    'T....,,WWWW,,WKWWWWWWT',
+    'T....,,..W...WKWWWWWWT',
+    'T.TT..P..WWWWWKW..WWWT',
+    'T.TTT.PP.WWWWWKW..WWWT',
+    'T...M..PPP..PPP..WWWWT',
+    'TWWWWWWP.PPPP.PTTWWWWT',
+    'TWWWWKKP,,,,,.PTTWWWWT',
+    'T..WWWWPPPP...PP.WWWWT',
+    'T.PPPWW.TTP..M.WWWWWWT',
+    'T...P....PPTT..WWWWWWT',
+    'TTTTPPPPPPMTTT.WWWWWWT',
+    'TTTT...,,..TTT.WWWWWWT',
+    'TTTTTTTTTTTTTTTTTTTTTT'],
+  windbruch:[
+    'TTTTTTTTTTTTTTTTTTTTTT',
+    'TTTTTTT.T.....TTTTT..T',
+    'TTTTTTT.T.P...TTTTT..T',
+    'TTTT,,,.T.P.....T..M.T',
+    'TTTT,,,...P.,,,.T.TTTT',
+    'TTTT.....PP.,,,.T.TTTT',
+    'T....TTT.P..,,,......T',
+    'T....TTPPPPP.....PPP.T',
+    'T.PPPPPP...M.....P...T',
+    'T......MTT.PTT.PPP.TTT',
+    'TTTTT.PPT.PP...P.TTTTT',
+    'TTTTT.PPPPM.PPPP,,.TTT',
+    'TTT,,,..T.PMPT..,,.TTT',
+    'TTT,,,,....P.TM.,,.TTT',
+    'TTT......TTPTPPP...TTT',
+    'T....TTT.M.PPP.P,,,..T',
+    'T..TTTPPPPPP..TP,,,..T',
+    'T..TTPP.MP...T.PP.TTTT',
+    'T....P,,,P...T..PPPPTT',
+    'T.PPPP,,,P...T..TTT..T',
+    'T....,,..P,,....TTT..T',
+    'TTTTT,,M.PP......,,,.T',
+    'TTTTT.....P..TTT.,,,.T',
+    'TTTTT..TT.P..TTTTTTTTT',
+    'TTTTT..TT....TTTTTTTTT',
+    'TTTTTTTTTTTTTTTTTTTTTT'],
+  glutgrat:[
+    'TTTTTTTTTTTTTTTTTTTTTT',
+    'TTTTTTT.TT.....TTTTTTT',
+    'TTTTTTT...,,,.PTTTTTTT',
+    'TTTT......,,,PP...TTTT',
+    'TTTT.LL......PLLPPTTTT',
+    'TTTT.LLLLTTT.PKKPPTTTT',
+    'TTTT.LLLLTTTTPLLLPTTTT',
+    'TTTT.LLL...TTPLLPP...T',
+    'T...,,.L.M.TTPLLKLLL.T',
+    'T.PPP,PKPP..PPLLKLLLLT',
+    'T..TPPPL.PPPP...PPPLLT',
+    'T..PPPP.....PTT,,,PLLT',
+    'T..M.PP.T,,.PTT,,,PM.T',
+    'TLLLL..TT,,PP.P,,,TTTT',
+    'TLLLLL..T..PLLPP.TTTTT',
+    'T...LL.....PLLLPPTT..T',
+    'T....L..PPPPLLL.M,,,.T',
+    'TTTTTLLLPTTPLLPPP,,,.T',
+    'T..TT.PPPTTPKKP......T',
+    'T.,,,PPT...PLL.T..TTTT',
+    'T.,,,P.T.,,PLLLLLL...T',
+    'T....P.T..PP.LLLLL...T',
+    'TTTT.PM.,,P.....L.TTTT',
+    'TTTT....,,P.TT..L.TTTT',
+    'TTTT........TT..L.TTTT',
+    'TTTTTTTTTTTTTTTTTTTTTT']
+};
+// Der alte Ringweg ist von der ersten Halle an frei erkundbar.
+// Gebiet 0 als Anker verhindert, dass ein Umweg Levelgrenzen oder Rasthäuser freischaltet.
+const RING={
+  quellhain:{name:'Quellhain',landschaft:1,spawn:[10,23],
+    roster:['blattli','dornkeim','lichthirsch','flatterix','grimling','spuki'],gewichte:[22,24,7,18,18,11],
+    fund:[3,7],hinweis:'Westen zum Glutgrat, Osten zur See. Blattli versteckt sich zwischen den Farnen.',
+    pickups:[{pos:[16,22],item:'vertrauensstein',msg:'Im Nest liegt ein Vertrauensstein. Die Schale ist noch warm.'}]},
+  muschelgrund:{name:'Muschelgrund',landschaft:2,spawn:[2,8],wetter:'regen',
+    roster:['aquappi','krabbo','nesselqualle','frosti','zappzap'],gewichte:[20,28,12,22,18],
+    fund:[2,21],hinweis:'Im Südwesten liegt die alte Perlbank. Zwei Klangsteine am Wasser wecken sie.',
+    pickups:[{pos:[15,20],item:'flutstein'}]},
+  glutgrat:{name:'Glutgrat',landschaft:4,spawn:[19,12],wetter:'sonne',
+    roster:['flamko','brockel','erzling','wuestling','kieselknirps'],gewichte:[20,25,14,24,17],
+    fund:[3,12],hinweis:'Im Westen steht ein erloschener Ofen. Im Süden findest du seine Glut.',
+    pickups:[{pos:[5,22],item:'glutstein',msg:'Auf der Asche liegt ein Glutstein. Seine Wärme könnte den Ofen im Westen wecken.'}]},
+  windbruch:{name:'Windbruch',landschaft:3,spawn:[2,8],wetter:'sturm',
+    roster:['zwitscherling','zappzap','schaltling','wolkenross','faustli','firnling'],gewichte:[23,17,14,18,20,8],
+    fund:[10,11],hinweis:'Drei alte Wege treffen im Steinkreis aufeinander. Auf dem Grat jagt Firnling.',
+    pickups:[{pos:[19,3],item:'schnellfeder'}]}
+};
+for(const [id,d] of Object.entries(RING)){
+  SIDE_AREAS[id]={...d,parentArea:0,npcs:[],rows:RINGKARTEN[id]};
+}
+// Jedes Paar definiert beide Richtungen. Routenpunkte sind begehbar, nur ✓ wechselt den Ort.
+const WEGNETZ={};
+for(const [a,x,y,b,u,v] of [
+  ['route0',11,14,'quellhain',10,23],['route1',10,8,'quellhain',10,2],
+  ['route2',11,10,'muschelgrund',9,2],['route3',12,8,'windbruch',10,23],
+  ['route4',11,10,'glutgrat',14,2],['route5',11,11,'windbruch',19,18],
+  ['route6',11,8,'windbruch',19,7],
+  ['quellhain',19,9,'muschelgrund',2,8],['quellhain',2,15,'glutgrat',19,12],
+  ['muschelgrund',19,10,'windbruch',2,8],['glutgrat',10,23,'windbruch',2,19]
+]){
+  (WEGNETZ[a]||(WEGNETZ[a]=[])).push({x,y,ziel:b,pos:[u,v]});
+  (WEGNETZ[b]||(WEGNETZ[b]=[])).push({x:u,y:v,ziel:a,pos:[x,y]});
+}
+for(const [id,d] of Object.entries(RING)){
+  const [x,y]=d.fund;
+  WEGNETZ[id].push({x,y,stein:id});
+}
+WEGNETZ.muschelgrund.push({x:13,y:4,stein:'nordklang'},{x:16,y:12,stein:'ostklang'});
+function ringOrt(){return state.loc==='side'?RING[state.sideId]:null;}
+function ringSpur(key){return state.events.includes('ring:'+key);}
+function ringMerke(key){if(!ringSpur(key))state.events.push('ring:'+key);}
+function wegHier(){
+  return WEGNETZ[weltOrt()]?.find(q=>q.x===state.px&&q.y===state.py);
+}
+function wegName(q){
+  if(q.stein)return ({nordklang:'Klangstein',ostklang:'Klangstein',muschelgrund:'Perlbank',quellhain:'Quellstein',glutgrat:'Alter Ofen',windbruch:'Steinkreis'})[q.stein];
+  if(RING[q.ziel])return RING[q.ziel].name;
+  const a=Number(q.ziel.slice(5));
+  return !a||state.citiesVisited.includes(a)?'Route '+(a+1):CITY_NAMES[a];
+}
+function ringTor(a){
+  const g=LORE_GATES[a];
+  if(!arenaCleared(a))return 'Zuerst die '+ARENA_NAMES[a]+' in '+CITY_NAMES[a]+' bezwingen.';
+  return g&&!state.found.includes(g.foundKey)?g.msg:'';
+}
+function ringNutzen(q){
+  loslassen();
+  if(q.stein){ringStein(q.stein);return;}
+  if(!arenaCleared(0)&&state.loc==='route'){toast('Der Ringweg öffnet sich nach dem Sieg über Bruno in der Mooshalle.',3400);return;}
+  const d=RING[q.ziel];
+  if(d){
+    state.sideId=q.ziel;ringMerke('ort:'+q.ziel);
+    gotoLoc('side',0,q.pos,'<b>'+d.name+'</b> · '+d.hinweis);return;
+  }
+  const a=Number(q.ziel.slice(5));
+  // Noch unbekannte Städte zuerst am Südeingang betreten, genau wie auf der Hauptroute.
+  if(a>0){
+    const sperre=ringTor(a-1);
+    if(sperre){toast(sperre,3900);return;}
+    if(!state.citiesVisited.includes(a)){
+      healAll();gotoLoc('stadt',a,SPAWN_SUED,'Über den Ringweg nach '+CITY_NAMES[a]);return;
+    }
+  }
+  gotoLoc('route',a,q.pos,'Route '+(a+1)+' · '+AREA_DEFS[a].name);
+}
+function ringStein(key){
+  if(ringSpur(key)){toast('Der Stein summt leise. Seine Gabe hast du bereits erhalten.');return;}
+  if(key==='nordklang'||key==='ostklang'){
+    ringMerke(key);saveGame(true);
+    toast(ringSpur('nordklang')&&ringSpur('ostklang')?'Zwei Töne verschmelzen. Im Südwesten öffnet sich die Perlbank.':
+      key==='nordklang'?'Ein tiefer Ton. Vom östlichen Steg kommt ein Echo.':'Ein hoher Ton. Im Norden antwortet ein Stein.',3600);return;
+  }
+  if(key==='muschelgrund'&&!(ringSpur('nordklang')&&ringSpur('ostklang'))){
+    toast('Die Perlbank ist verschlossen. Berühre die Klangsteine im Norden und am östlichen Steg.',3800);return;
+  }
+  if(key==='glutgrat'&&!state.found.includes('side:glutgrat:5:22')){
+    toast('Im Mauerwerk fehlt die Glut. Suche im Südwesten nach einer glitzernden Spur.',3500);return;
+  }
+  if(key==='windbruch'){
+    const fehlt=Object.keys(RING).filter(id=>!ringSpur('ort:'+id));
+    if(fehlt.length){toast('Im Stein fehlen die Zeichen von '+fehlt.map(id=>RING[id].name).join(' und ')+'.',3400);return;}
+  }
+  const [item,text]={
+    quellhain:['wurzelstein','Die Quelle spült einen Wurzelstein frei. Zeig Nele in Mooshain deinen Katalogeintrag von Blattli für den Wurzelkristall.'],
+    glutgrat:['glutkern','Ein Funke springt vom Stein in die Esse. Der Glutkern gehört einem Flamgeddon ab Lv. 42.'],
+    muschelgrund:['tiefenperle','Im Inneren der Muschel leuchtet eine Tiefenperle. Gib sie Aquatlas ab Lv. 42.'],
+    windbruch:['ahnenstein','Vier Pfade, eine Spur. Der Wind legt einen Ahnenstein frei.']
+  }[key];
+  ringMerke(key);addItem(item);saveGame(true);toast('<b>'+ITEMS[item].name+'</b> · '+text,4500);
+}
+function ringKarte(list){
+  const el=document.createElement('section');
+  el.className='ringkarte';
+  const hier=weltOrt(),frei=arenaCleared(0);
+  const ziel=wegHier();
+  const tafel=Object.entries(RING).map(([id,d])=>{
+    const route=WEGNETZ[id].filter(w=>w.ziel?.startsWith('route')).map(w=>Number(w.ziel.slice(5))+1);
+    const fund=ringSpur(id)?' ✓':'';
+    return '<div class="ort-'+d.landschaft+(id===hier?' hier':'')+'"><b>'+(id===hier?'◆ ':'')+d.name+fund+'</b><br>Route '+route.join(' / ')+'</div>';
+  });
+  const aufgabe={quellhain:'Quellstein im Nordwesten. Blattli in Mooshain zeigen.',glutgrat:'Glutstein im Südwesten finden, dann zum Ofen im Westen.',
+    muschelgrund:'Klangsteine am Wasser · '+Number(ringSpur('nordklang')+ringSpur('ostklang'))+'/2. Perlbank im Südwesten.',windbruch:'Alle vier Gebiete besuchen und zur Mitte zurückkehren.'};
+  const text=!frei?'Nach der Mooshalle zum goldenen Wegweiser im Süden von Route 1.':ringOrt()?
+    (ziel?'✓ / Enter · '+wegName(ziel)+' · ':'')+(ringSpur(hier)?'Gabe erhalten. ':aufgabe[hier]+' ')+
+      'Hier leben '+RING[hier].roster.map(k=>DEX[k].name).join(', ')+'.':
+    'Stell dich auf einen goldenen Wegweiser und drücke ✓ / Enter. Der erste steht im Süden von Route 1. Im Quellhain geht es links zum Glutgrat und rechts zur See.';
+  el.innerHTML='<b>RINGWEG</b> · '+Object.keys(RING).filter(k=>ringSpur('ort:'+k)).length+'/4 erkundet'+
+    '<div class="ringnetz">'+tafel.join('')+'</div><p>'+text+'</p>';
+  list.appendChild(el);
+}
+
 function rivalFor(a){
   const mp=MAPS[a];if(!mp.rival)return null;
   const d=AREA_DEFS[a],cap=d.cap;
@@ -4411,6 +4682,115 @@ function weltPruef(rows){
   for(const r of rows)for(let i=0;i<r.length;i++)h=Math.imul(h^r.charCodeAt(i),16777619);
   return h>>>0;
 }
+// Der Ringweg verwendet Vegetation und Bodenproben der jeweiligen Route.
+// Das Ergebnis wird nur beim ersten Aufruf eines Orts erstellt, wie ein geladenes Bodenbild.
+for(const [id,d] of Object.entries(RING)){
+  const rows=SIDE_AREAS[id].rows;
+  WELT.orte[id]={h:rows.length,k:weltPruef(rows),dinge:[],luft:WELT.orte['route'+d.landschaft]?.luft};
+}
+function ringBoden(id,o){
+  const a=RING[id].landschaft,quelle='route'+a,vorlage=weltBild['boden_'+quelle];
+  const D=WELT.orte[quelle].dinge,B=WELT.bilder,baum=[],gras=[];
+  for(let i=0;i<D.length;i+=4){
+    const b=D[i],w=B[b*5+2],h=B[b*5+3],x=Math.floor((D[i+1]+w/2)/TILE),y=Math.round(D[i+3]/TILE)-1;
+    const t=ROUTES[a].rows[y]?.[x];
+    if(t==='T'&&h>=27&&w>=24&&!baum.includes(b))baum.push(b);
+    if(t===','&&h>=10&&h<=15&&w>=18&&!gras.includes(b))gras.push(b);
+  }
+  const boden=document.createElement('canvas'),rows=SIDE_AREAS[id].rows;
+  boden.width=WELT_B;boden.height=rows.length*TILE;
+  const z=boden.getContext('2d');z.imageSmoothingEnabled=false;
+  const wasser=a===4?['#512d43','#aa4534','#ff8636','#ffd54d','#f55321']:['#736b66','#e5c785','#fff4bd','#5ecdbb','#227ba3'];
+  const weg=[null,['#785740','#a97d50','#c59b6a'],['#be9964','#e6c594','#ffebbd'],['#ae754f','#d69257','#ecc483'],['#825548','#b68060','#d7ae88']][a];
+  const rasen=[null,[[1,4],[4,4],[2,5],[5,14]],[[4,1],[5,1],[13,1],[4,1]],[[2,2],[5,2],[4,4],[3,4]],[[2,4],[4,4],[12,3],[8,6]]][a];
+  const wild=[null,[[7,4],[8,4],[14,12]],[[6,3],[7,2],[7,13]],[[6,3],[7,3],[16,12]],[[6,3],[7,4],[7,3]]][a];
+  const farbe=(c,x,y,w=1,h=1)=>{z.fillStyle=c;z.fillRect(x,y,w,h);};
+  const feld=(x,y)=>rows[y]?.[x];
+  const stempel=(pool,x,y,r,tief)=>{
+    const b=pool[Math.floor(r*pool.length)];
+    if(b==null)return;
+    const mitte=x+Math.round((TILE-B[b*5+2])/2),ende=y+TILE;
+    o.dinge.push(b,mitte,ende-B[b*5+3]+tief,ende);
+  };
+  rows.forEach((row,j)=>[...row].forEach((t,i)=>{
+    const x=i*TILE,y=j*TILE,r=h2(i+41*a,j+83),r2=h2(i+89,j+a*53);
+    const muster=t===','?wild:rasen,[u,v]=muster[Math.floor(r*muster.length)];
+    z.drawImage(vorlage,u*TILE,v*TILE,TILE,TILE,x,y,TILE,TILE);
+    if(t==='T'){
+      z.fillStyle='#1928324a';z.beginPath();z.ellipse(x+11,y+17,12,5,0,0,Math.PI*2);z.fill();
+      stempel(baum,x,y,r,Math.floor(r2*4)-2);
+    }else if(t===','){
+      stempel(gras,x,y-9,r2,0);stempel(gras,x,y,r,0);
+    }else if(t==='M'||(t==='.'&&r<.12)){
+      for(let n=0;n<10;n++){
+        const xx=x+2+Math.floor(h2(i*31+n,j)*16),yy=y+5+Math.floor(h2(j*17+n,i)*16);
+        farbe('#33324170',xx,yy,3,2);
+        farbe(a===4?'#f68e48':a===2?'#ff8c74':a===1?'#ffe475':'#fffbdd',xx,yy-1,2,2);
+        farbe('#fff6b8',xx+1,yy-1);
+      }
+    }else if(t==='W'||t==='L'||t==='P'){
+      const nass=t!=='P',reihe=nass?wasser:weg;
+      const verbunden=(u,v)=>[t,'K'].includes(feld(u,v));
+      const rand=[!verbunden(i-1,j),!verbunden(i+1,j),!verbunden(i,j-1),!verbunden(i,j+1)];
+      farbe(reihe[reihe.length-1],x,y,22,22);
+      for(let k=0;k<24;k++){
+        const sx=Math.floor(h2(k+91+i,j)*18),sy=Math.floor(h2(k+j,i+8)*21);
+        const c=nass?(a===4?'#ffce5464':'#9de9ed65'):(k%2?'#28141e20':'#fff7c337');
+        farbe(c,x+sx,y+sy,1+k%5,1+(nass?0:k%3));
+      }
+      for(let f=0;f<4;f++)if(rand[f]){
+        const breite=nass?4:2;
+        for(let l=0;l<22;l++){
+          const n=Math.floor(h2(Math.floor(l/3)+x,y+f)*3),d=breite+n;
+          for(let k=d;k>=0;k--){
+            const c=reihe[Math.max(0,Math.min(breite-1,k-(n>>1)))];
+            farbe(c,x+(f<2?(f?21-k:k):l),y+(f<2?l:(f===2?k:21-k)));
+          }
+        }
+      }
+    }else if(t==='K'){
+      z.save();z.translate(x+11,y+11);
+      if(feld(i-1,j)==='K'||feld(i+1,j)==='K'||(feld(i,j-1)!=='K'&&feld(i,j+1)!=='K'&&['P','M'].includes(feld(i-1,j))))z.rotate(Math.PI/2);
+      farbe('#452f37',-11,-11,22,22);
+      for(let k=-10;k<11;k+=4){farbe('#986344',-9,k,18,3);farbe('#d39e62',-9,k,18);farbe('#734537',-4,k+2,11);}
+      for(const q of [-10,8]){farbe('#4d3834',q,-11,2,22);farbe('#c58d53',q,-11,1,22);farbe('#ffdb90',q,0,2,2);}
+      z.restore();
+    }
+  }));
+  weltBild['boden_'+id]=boden;
+}
+// Goldene Wegzeichen und farbige Schreine sind begehbar, auch im Kachelersatz.
+function ringZeichen(id,cx,cy,t){
+  const wege=WEGNETZ[id];if(!wege)return;
+  const g=wctx;
+  for(const q of wege){
+    const x=q.x*TILE+11-cx,y=q.y*TILE+11-cy;
+    const hier=state.px===q.x&&state.py===q.y;
+    const fertig=q.stein&&ringSpur(q.stein);
+    const dunkel='#3b2937',gold=fertig?'#abacaf':'#ffc947',hell=fertig?'#f4f4f4':'#fff5b4';
+    const farbe=fertig?'#676571':q.stein?(id==='glutgrat'?'#ff6431':id==='quellhain'?'#6bcc6f':'#41d9de'):'#245361';
+    const r=(c,u,v,w,h)=>{g.fillStyle=c;g.fillRect(x+u,y+v,w,h);};
+    r('#27142766',-10,6,20,4);r(dunkel,-10,-6,20,13);r(dunkel,-7,-9,14,18);
+    r(gold,-9,-5,18,11);r(gold,-6,-8,12,16);r(hell,-6,-8,12,2);
+    r(dunkel,-7,-4,14,9);r(dunkel,-5,-6,10,13);
+    r(farbe,-6,-3,12,7);r(farbe,-4,-5,8,11);
+    if(q.stein){
+      for(let u=-3;u<=3;u++)r(hell,u,Math.abs(u)-4,1,9-2*Math.abs(u));
+      r(farbe,-1,-1,3,4);
+      for(const u of [-12,9]){r(dunkel,u,-9,4,16);r(gold,u+1,-8,2,13);r(hell,u,-9,4,2);}
+    }else{
+      r(gold,-4,-1,8,3);
+      for(let k=0;k<5;k++)r(hell,4-k,-k,2,k*2+1);
+    }
+    const bob=Math.round(Math.sin(t*3+q.x)*1.6);
+    if(!fertig){
+      r(dunkel,-4,-17+bob,9,3);r(dunkel,-2,-14+bob,5,2);r(hell,-3,-16+bob,7,1);
+      r(gold,-2,-15+bob,5,1);r(gold,-1,-14+bob,3,1);
+    }
+    if(hier)for(const d of [-1,1]){r(dunkel,d*12-1,-3,3,7);r(hell,d*12,-2,1,5);}
+  }
+}
+
 function weltKarteStimmt(id,o){
   if(weltPasst[id]===undefined){
     const rows=state.loc==='arena'?ARENA_DEFS[state.area].rows:locRows();
@@ -4427,6 +4807,10 @@ function weltLade(n){
   b.src=WELT_ORDNER+n+'.png';
 }
 function weltNamen(id,area){
+  if(RING[id]){
+    const a=RING[id].landschaft;
+    return ['blatt','blatt_'+a,'boden_route'+a];
+  }
   const o=WELT.orte[id];
   return ['blatt','blatt_'+area,'boden_'+id].concat(o.dunkel?['licht_'+id,'licht_held']:[],o.nebel?['nebel_'+id,'nebel']:[]);
 }
@@ -4440,19 +4824,17 @@ function weltVorladen(area){
     L.push(['stadt'+a,a],['route'+a,a]);
     if(a!==area)continue;
     L.push(['halle'+a,a]);
-    for(const id in SIDE_AREAS)if(SIDE_AREAS[id].parentArea===a)L.push([id,a]);
+    for(const id in SIDE_AREAS)if(SIDE_AREAS[id].parentArea===a&&(!RING[id]||weltOrt()===id))L.push([id,a]);
   }
   for(const [id,a] of L)if(WELT.orte[id])weltNamen(id,a).forEach(weltLade);
-  for(const q of ['gebiet'+area,weltOrt()])if(WELT_KAMPF.includes(q)){weltLade('kampf_'+q);weltLade('kampf_'+q+'_2');}
+  for(const q of ['gebiet'+(ringOrt()?.landschaft||area),weltOrt()])if(WELT_KAMPF.includes(q)){weltLade('kampf_'+q);weltLade('kampf_'+q+'_2');}
 }
 
 // ---- Bedingte Dinge: Schranken, Funde, Spiegel ----
 function weltGeloest(){return state.loc==='arena'&&arenaBossDone();}
 function weltNordZu(){
   if(state.loc==='protown')return !state.team.length;
-  if(state.loc!=='route')return false;
-  const g=LORE_GATES[state.area];
-  return !arenaCleared(state.area)||!!(g&&!(state.found||[]).includes(g.foundKey));
+  return state.loc==='route'&&!!ringTor(state.area);
 }
 function weltWahr(b){
   const [art,x,y]=b.split(':'),feld=x+','+y;
@@ -4514,6 +4896,7 @@ function weltKryptid(id,n){              // Kryptid für die Karte, höchstens n
 // Aus Boden, Schatten, Leuten und Dingen entstehen vier fertige Bilder des Ortes, in denen jeweils andere Leute ausatmen.
 // Danach kommt je Bild nur noch das Bewegte dazu.
 function weltBaue(id,o){
+  if(RING[id]&&!weltBild['boden_'+id])ringBoden(id,o);
   const S=[],D=o.dinge,h=o.h*TILE;
   for(let i=0;i<D.length;i+=4)S.push([D[i],D[i+1],D[i+2],D[i+3],-1,0]);
   for(const q of o.wenn||[])if(weltWahr(q[0]))S.push([q[1],q[2],q[3],q[4],-1,0]);
@@ -4572,6 +4955,7 @@ function weltMalen(ppx,ppy){
   if(o.wellen)weltWellen(o.wellen,cx,cy);
   const geloest=weltGeloest(),raetsel=state.loc==='arena'&&!geloest?state.arenaPuzzle:null,rows=locRows();
   const zeit=weltRuhig.matches?0:t;
+  ringZeichen(id,cx,cy,zeit);
   if(id==='halle2')wasserMalen(raetsel,cx,cy,zeit,schau);
   if(id==='halle5')irrlichter(state.arenaPuzzle,cx,cy,zeit);
   if(o.wind&&!geloest){                                       // Pfeile im Windkanal laufen
@@ -4634,7 +5018,7 @@ function weltMalen(ppx,ppy){
   if(id==='halle5'&&spiegelSichtbar())spiegelFigur(state.arenaPuzzle,M,r,anim,k);
   if(!hoch)mal(WELT.schatten,hx+3-cx,fuss-6-cy);
   M.push([fuss-(hoch?-3:.4),held[0],hx-3+held[1],fuss-31+held[2],hoch?5:0]);
-  if(hoch)WELT.gras[state.area].forEach((b,i)=>M.push([fuss+4+i*.01,b[0],hx+b[1],fuss+b[2]]));
+  if(hoch)WELT.gras[RING[id]?.landschaft||state.area].forEach((b,i)=>M.push([fuss+4+i*.01,b[0],hx+b[1],fuss+b[2]]));
   M.sort((a,b)=>a[0]-b[0]);
   const B=WELT.bilder;
   for(const [u,i,x,y,weg=0,deck=1] of M){                     // Bewegtes zeichnen und darüber noch einmal, was weiter vorn steht
@@ -4793,7 +5177,7 @@ document.addEventListener('visibilitychange',()=>{welt.key='';});   // iOS verwi
 const WELT_KAMPF=["gebiet0", "gebiet1", "gebiet2", "gebiet3", "gebiet4", "gebiet5", "gebiet6", "gebiet7", "halle0", "halle1", "halle2", "halle3", "halle4", "halle5", "halle6", "halle7", "meisterstadt_archiv", "mooshain_hoehle", "pfad_der_krone"];
 function kampfBild(doppel){
   const ort=weltOrt();
-  return 'kampf_'+(WELT_KAMPF.includes(ort)?ort:'gebiet'+state.area)+(doppel?'_2':'');
+  return 'kampf_'+(WELT_KAMPF.includes(ort)?ort:'gebiet'+(ringOrt()?.landschaft||state.area))+(doppel?'_2':'');
 }
 // Gibt false zurück, wenn das Bild fehlt. Dann zeichnet das Spiel den alten Hintergrund
 function kampfGrund(doppel){
@@ -4894,6 +5278,7 @@ function drawWorldKacheln(rows,ppx,ppy){
     drawTile(rows[y]?.[x]||'T',sx2,sy2,x,y);
   }
   const cx=Math.round(camX*TILE),cy=Math.round(camY*TILE),zeit=weltRuhig.matches?0:wfx.t;
+  ringZeichen(weltOrt(),cx,cy,zeit);
   if(state.loc==='arena'&&state.area===2){
     wasserMalen(p,cx,cy,zeit,false);
     const teile=[];deckRaeder(p,teile);
@@ -5071,6 +5456,12 @@ function drawWorldStatus(rows){
   if(state.loc==='protown')zusatz=state.team.length?'Norden · Mooshain':'Sprich mit Fabian';
   if(state.loc==='side'&&state.sideId==='bindungswiese')zusatz=state.team.length?'Ausgang im Süden':'Wähle deinen Partner';
   if(state.loc==='side'&&!zusatz)zusatz='Kronensplitter '+(state.bag.kronensplitter||0)+'/4';
+  const punkt=wegHier();
+  if(punkt)zusatz='✓ / Enter · '+wegName(punkt);
+  else if(ringOrt()){
+    const nah=WEGNETZ[state.sideId].find(q=>Math.abs(q.x-state.px)+Math.abs(q.y-state.py)<=2);
+    zusatz=nah?'Zum Zeichen · '+wegName(nah):'Ringweg · Menü → Karte';
+  }
   const hint=$('worldHint');
   let phase='';
   if(state.loc==='arena'&&['tide','glut'].includes(state.arenaPuzzle?.kind)&&!arenaBossDone()){
@@ -5100,7 +5491,7 @@ function drawWorldStatus(rows){
   if(raetsel?.kind==='schleuse'&&raetsel.voll&&radDavor()>=0)
     phase=radOffen(raetsel.voll,RAEDER[radDavor()])?'go':'wait';
   // Warnungen vor Flut und Lava haben Vorrang vor dem Hinweis zur Revanche.
-  if(!phase&&!moveLock&&!dialogAktiv&&rematchAhead()){
+  if(!punkt&&!phase&&!moveLock&&!dialogAktiv&&rematchAhead()){
     phase='rematch';zusatz='✓ / Enter · Revanche';
   }
   if(hint.dataset&&hint.dataset.window!==phase)hint.dataset.window=phase;
@@ -5394,6 +5785,7 @@ async function movePlayer(dx,dy,interact=false,wiederholt=false){
   if(dx||dy)state.facing=[dx,dy];
   if(state.mode!=='world'||moveLock||dialogAktiv)return;
   if(endeBis>performance.now()){closeCelebration();return;}   // Schlussbild wegdrücken
+  if(interact&&wegHier()){ringNutzen(wegHier());return;}
   const nx=state.px+dx,ny=state.py+dy;
   const p=aktivesHallenraetsel();
   let bildZug=null;
@@ -5553,7 +5945,7 @@ async function movePlayer(dx,dy,interact=false,wiederholt=false){
     fx=tx;fy=ty;tx=nx2;ty=ny2;ddx=ndx;ddy=ndy;
   }
   if(state.team.length&&(state.loc==='route'||state.loc==='proroute')&&tileAt(state.px,state.py)===','&&Math.random()<.2){startWildBattle();moveLock=false;return;}
-  if(state.team.length&&state.loc==='side'&&SIDE_AREAS[state.sideId]&&SIDE_AREAS[state.sideId].roster&&tileAt(state.px,state.py)==='F'&&Math.random()<.15){startWildBattle();moveLock=false;return;}
+  if(state.team.length&&state.loc==='side'&&SIDE_AREAS[state.sideId]&&SIDE_AREAS[state.sideId].roster&&['F',','].includes(tileAt(state.px,state.py))&&Math.random()<.15){startWildBattle();moveLock=false;return;}
   maybeSpawnSighting();
   moveLock=false;
   checkTideCatch();
@@ -5759,7 +6151,7 @@ function nordAusgang(){
       return;
     }
     const loreGate=LORE_GATES[state.area];
-    if(loreGate&&!(state.found||[]).includes(loreGate.foundKey)){
+    if(loreGate&&ringTor(state.area)){
       toast('🔒 Der Weg zur nächsten Stadt ist gesperrt.<br>'+
         '<span style="opacity:.85">'+loreGate.msg+'</span>',3800);
       return;
@@ -6221,21 +6613,24 @@ function drawBattle(){
 function stageMult(s){return s>=0?1+.5*s:1/(1+.5*Math.abs(s));}
 function effAtk(m){return m.atk*stageMult(m.stAtk||0)*(m.status==='brand'?.7:1);}
 function effDef(m){return m.def*stageMult(m.stDef||0);}
+// Offensive und Abwehr betreffen jeweils beide Kanäle. Brand schwächt nur den Körper.
+function effEne(m){return m.ene*stageMult(m.stAtk||0);}
+function effRes(m){return m.res*stageMult(m.stDef||0);}
 function effSpd(m){
   let v=m.spd*stageMult(m.stSpd||0)*(m.status==='laehmung'?.5:1);
   if(hasAbil(m,'flink'))v*=1.25;
   if(hasAbil(m,'sturmherz'))v*=1.35;
-  if(hasAbil(m,'drachenmut'))v*=1.2;
+  if(hasAbil(m,'drachenmut'))v*=1.1;
   if(heldEffect(m)==='schnell')v*=1.25;
   return v;
 }
-function curWeather(){const w=areaDef().weather;return w?WEATHER[w]:null;}
+function curWeather(){const w=ringOrt()?.wetter||areaDef().weather;return w?WEATHER[w]:null;}
 // Nur der Kampf besitzt Wetter und Deckungen. Nichts davon wird am Kryptiden gespeichert.
 const WETTERRUNDEN=4;
 const KLIMA_BONUS=8;
 const STUFENFELD={atk:'stAtk',def:'stDef',spd:'stSpd'};
-const STUFENNAME={atk:'Angriff',def:'Verteidigung',spd:'Initiative'};
-const STUFENKURZ={atk:'ANG',def:'VER',spd:'INI'};
+const STUFENNAME={atk:'Offensive',def:'Abwehr',spd:'Initiative'};
+const STUFENKURZ={atk:'OFF',def:'ABW',spd:'INI'};
 function kampfWetter(){
   const b=state.battle;
   return b?.wetter&&!b.over?WEATHER[b.wetter.id]:curWeather();
@@ -6321,16 +6716,19 @@ function teamLevel(){
   return Math.round(list.reduce((s,m)=>s+m.level,0)/Math.max(1,list.length));
 }
 // Wetter beeinflusst, welche Art wild erscheint (Regen -> mehr Wasser, Sonne -> mehr Feuer, ...)
+// Ein passender Wettertyp erhält 25 % mehr Gewicht. Bei Doppeltypen zählt er nur einmal.
+function wildGewichte(A){
+  const wetter=curWeather();
+  return A.roster.map((id,i)=>{
+    const d=DEX[id],gewicht=A.gewichte?.[i]??1;
+    return wetter&&[d.type,d.type2].includes(wetter.up)?gewicht*1.25:gewicht;
+  });
+}
 function pickWildBase(A){
-  const W=curWeather();
-  if(W){
-    const matching=A.roster.filter(id=>{
-      const d=DEX[id];
-      return d&&(d.type===W.up||d.type2===W.up);
-    });
-    if(matching.length&&Math.random()<.6)return matching[rnd(0,matching.length-1)];
-  }
-  return A.roster[rnd(0,A.roster.length-1)];
+  const gewichte=wildGewichte(A);
+  let wert=Math.random()*gewichte.reduce((a,b)=>a+b,0);
+  for(let i=0;i<gewichte.length;i++)if((wert-=gewichte[i])<0)return A.roster[i];
+  return A.roster[A.roster.length-1];
 }
 function beforeBattle(){
   if(!state.team.length)return false;
@@ -6353,11 +6751,13 @@ function wildEncounter(){
     return {id:Math.random()<.5?'kieselknirps':'wuestling',level:rnd(11,12)};
   if(state.loc==='route'&&state.area===7&&Math.random()<.12)
     return {id:'dreiwart',level:Math.max(2,Math.min(59,teamLevel()))};
-  const sideRoster=(state.loc==='side'&&SIDE_AREAS[state.sideId]&&SIDE_AREAS[state.sideId].roster);
-  const A=sideRoster?{roster:sideRoster,cap:AREA_DEFS[state.area].cap}:areaDef();
-  const base=pickWildBase(A);
-  // orientiert sich am eigenen Team, gedeckelt durch das Gebietslimit
-  const lvl=Math.max(2,Math.min(A.cap-1,teamLevel()+rnd(-2,1)));
+  const side=state.loc==='side'&&SIDE_AREAS[state.sideId];
+  const A=side?.roster?side:areaDef(),base=pickWildBase(A);
+  const grenze=ringOrt()?Math.min(36,effectiveCap()):areaDef().cap;
+  let lvl=Math.max(2,Math.min(grenze-1,teamLevel()+rnd(-2,1)));
+  // Familien bleiben auch mit einer erfahrenen Gruppe von der Grundform an sammelbar.
+  const jung=DEX[base].evoLvl;
+  if(jung&&lvl>=jung&&Math.random()<.2)lvl=jung-1;
   return {id:wildSpecies(base,lvl),level:lvl};
 }
 function startWildBattle(){
@@ -6400,7 +6800,7 @@ function startTrainerBattle(tr,rematch){
   ensureLead();resetStages(lead());
   const aufstellung=rematch?revancheTeam(tr):tr.team;
   const team=aufstellung.map(t=>{
-    const mon=makeMonster(speciesForLevel(FAMILY_OF[t.id],t.lvl),t.lvl);
+    const mon=makeMonster(speciesForLevel(t.id,t.lvl),t.lvl);
     if(t.moves){mon.moves=t.moves.slice();restoreAP(mon);}
     resetStages(mon);markSeen(mon.id);return mon;
   });
@@ -6510,7 +6910,7 @@ function kampfTypen(){
     const titel=['↑ Stark','↓ Schwach','× Ohne Wirkung'];
     return '<div class="typInfo"><b>'+mName(m)+'</b> · '+typen.join(' / ')+
       gruppen.map((arr,i)=>arr.length?'<div><b>'+titel[i]+'</b> '+arr.join(', ')+'</div>':'').join('')+'</div>';
-  }).join('')+'<small>Es zählt der Typ deiner Attacke. Lichtlanze und Verzweifler treffen auch Geister.</small>');
+  }).join('')+'<small>P · Physisch gegen Verteidigung, E · Energie gegen Resistenz, S · Status. Der Punkt • bedeutet Kontakt. Lichtlanze und Verzweifler treffen auch Geister.</small>');
   const c=document.createElement('button');c.className='secondary';c.textContent='◀︎ Zum Kampf';
   c.onclick=zurueckZurWahl;g.appendChild(c);
   const los=document.createElement('button');los.textContent='Attacken';
@@ -6532,8 +6932,8 @@ function showSelfInfo(idx){
   const ab=abilOf(m);
   const stg=v=>v>0?`+${v}`:`${v}`;
   const mod=[];
-  if(m.stAtk)mod.push('ANG '+stg(m.stAtk));
-  if(m.stDef)mod.push('VER '+stg(m.stDef));
+  if(m.stAtk)mod.push('OFF '+stg(m.stAtk));
+  if(m.stDef)mod.push('ABW '+stg(m.stDef));
   if(m.stSpd)mod.push('INI '+stg(m.stSpd));
   const pct=Math.max(0,m.hp/m.maxHp);
   const col=pct<=.2?'#d95b43':pct<=.5?'#e8b93c':'#5aa464';
@@ -6558,8 +6958,10 @@ function showSelfInfo(idx){
      <div class="hp-bar" style="max-width:none;margin-top:4px"><div style="height:100%;width:${pct*100}%;background:${col}"></div></div>
      <div style="font-size:10.5px;opacity:.8">${Math.max(0,m.hp)}/${m.maxHp} KP</div>
      <table style="font-size:10.5px;margin-top:4px;line-height:1.5">
-       ${infoZeile('Angriff',Math.round(effAtk(m)),m.stAtk?'(Basis '+m.atk+')':'')}
+       ${infoZeile('Angriff',Math.round(effAtk(m)),m.stAtk||m.status==='brand'?'(Basis '+m.atk+')':'')}
        ${infoZeile('Verteidigung',Math.round(effDef(m)),m.stDef?'(Basis '+m.def+')':'')}
+       ${infoZeile('Energie',Math.round(effEne(m)),m.stAtk?'(Basis '+m.ene+')':'')}
+       ${infoZeile('Resistenz',Math.round(effRes(m)),m.stDef?'(Basis '+m.res+')':'')}
        ${infoZeile('Initiative',Math.round(effSpd(m)),m.stSpd||m.status==='laehmung'?'(Basis '+m.spd+')':'')}
      </table>
      <div style="font-size:10.5px;margin-top:4px;line-height:1.5">
@@ -6653,7 +7055,7 @@ async function playEvolutions(){
       for(let i=0;i<3;i++){fx.flash=1;fx.flashCol='255,255,255';await wait(180);}
       p._disp=p.hp;fx.texts.push({x:KAMPF.p.x,y:KAMPF.p.y-KAMPF.p.g,txt:'★',col:'#f0d240',life:1.6,size:26});
       setMsg(`🎉 <b>${old}</b> hat sich zu <b>${mName(p)}</b> entwickelt!<br>`+
-        `<span style="opacity:.85">KP ${p.maxHp} · ANG ${p.atk} · VER ${p.def} · INI ${p.spd}</span>`);
+        `<span style="opacity:.85">KP ${p.maxHp} · ANG ${p.atk} · VER ${p.def} · ENE ${p.ene} · RES ${p.res} · INI ${p.spd}</span>`);
       await readPause(900);
     }
     state.pendingEvo=state.pendingEvo.filter(m=>m!==p);
@@ -6681,11 +7083,13 @@ function calcDamage(att,move,def,vorschau=false){
   if(hasAbil(att,'hitzkopf')&&att.hp<att.maxHp*.3)bonus*=1.4;
   if(hasAbil(att,'kampfgeist')&&att.hp<att.maxHp*.5)bonus*=1.25;
   if(heldEffect(att)==='macht')bonus*=1.15;
-  if(hasAbil(def,'eisschild')||hasAbil(def,'panzerhaut'))bonus*=.8;
+  if(hasAbil(def,'eisschild')||hasAbil(def,'panzerhaut'))bonus*=.85;
   if(heldEffect(def)==='schutz')bonus*=.85;
   if(schwebt(def))bonus*=.7;
   const staerke=effektStaerke(move)+(kombiAktiv(move,def)?KOMBI_BONUS:0);
-  const raw=((2*att.level/5+2)*staerke*effAtk(att)/Math.max(1,effDef(def)))/16+2;
+  const energie=move.art==='Energie';
+  const kraft=energie?effEne(att):effAtk(att),schutz=energie?effRes(def):effDef(def);
+  const raw=((2*att.level/5+2)*staerke*kraft/Math.max(1,schutz))/16+2/mittlereTreffer(move);
   const dmg=Math.max(1,Math.floor(raw*eff*stab*crit*bonus*(vorschau ? .935 : .87+Math.random()*.13)));
   return{dmg,mult,crit:crit>1};
 }
@@ -6708,7 +7112,7 @@ function surviveHit(m){
 }
 const effTxt=m=>m>1?' Sehr effektiv!':m<1?' Nicht sehr effektiv...':'';
 
-const VERZWEIFLER={name:'Verzweifler',type:'Normal',power:12,kind:'dmg',acc:100,sicher:true};
+const VERZWEIFLER=K('Verzweifler','Normal',12,{acc:100,sicher:true});
 // Ohne einsetzbare Schadensattacken (AP leer oder immunes Gegenüber) könnte Regeneration einen Kampf endlos verlängern.
 // Dann erholt sich niemand mehr, und jeder Verzweifler zieht mindestens ein Zehntel der KP ab.
 function alleOhneAP(){
@@ -6759,7 +7163,7 @@ async function applyMove(att,def,move,attIsPlayer,slot,followUp=false){
   if(move.kind==='debuff'){
     const key=move.stat==='atk'?'stAtk':'stDef';
     def[key]=Math.max(-3,(def[key]||0)-move.stages);
-    txt+=`<br>${mName(def)}s ${move.stat==='atk'?'Angriff':'Verteidigung'} sinkt!`;
+    txt+=`<br>${mName(def)}s ${move.stat==='atk'?'Offensive':'Abwehr'} sinkt!`;
     setMsg(txt);drawBattle();await readPause();return{};
   }
   if(move.kind==='status'){
@@ -6793,7 +7197,7 @@ async function applyMove(att,def,move,attIsPlayer,slot,followUp=false){
     const verlust=Math.max(0,vorher-def.hp);
     anzahl++;summe+=verlust;
     if(move.drain){
-      const h=Math.min(att.maxHp-att.hp,Math.floor(dmg*move.drain));
+      const h=Math.min(att.maxHp-att.hp,Math.floor(verlust*move.drain));
       if(h){att.hp+=h;fxGain(att,h);meldungen.add(an+' saugt '+h+' KP ab!');}
     }
     if(move.status&&canStatus(def,move.status)&&Math.random()<move.chance){
@@ -6801,14 +7205,14 @@ async function applyMove(att,def,move,attIsPlayer,slot,followUp=false){
       meldungen.add(mName(def)+' erleidet '+STATUS[move.status].name+'! '+STATUS[move.status].icon);
     }
     att._wasFull=att.hp>=att.maxHp;
-    if(hasAbil(def,'dornenpanzer')&&def.hp>0){
-      const back=Math.max(1,Math.floor(dmg*.12));gegen+=back;
+    if(move.kontakt&&verlust>0&&hasAbil(def,'dornenpanzer')){
+      const back=Math.max(1,Math.floor(verlust*.12));gegen+=back;
       att.hp=Math.max(0,att.hp-back);
     }
-    if(hasAbil(def,'statik')&&canStatus(att,'laehmung')&&Math.random()<.3){
+    if(move.kontakt&&verlust>0&&hasAbil(def,'statik')&&canStatus(att,'laehmung')&&Math.random()<.3){
       att.status='laehmung';meldungen.add('Statik lähmt '+an+'!');
     }
-    if(hasAbil(def,'giftdorn')&&canStatus(att,'gift')&&Math.random()<.28){
+    if(move.kontakt&&verlust>0&&hasAbil(def,'giftdorn')&&canStatus(att,'gift')&&Math.random()<.28){
       att.status='gift';meldungen.add('Giftdorn vergiftet '+an+'!');
     }
     if(move.rueck&&verlust>0&&att.hp>0){
@@ -6818,7 +7222,7 @@ async function applyMove(att,def,move,attIsPlayer,slot,followUp=false){
     const savedAtt=surviveHit(att);
     if(savedAtt)meldungen.add(an+' hält durch – '+savedAtt+'!');
     if(att.hp>0&&hasAbil(att,'seelenraub')){
-      const h=Math.min(att.maxHp-att.hp,Math.floor(dmg*.2));
+      const h=Math.min(att.maxHp-att.hp,Math.floor(verlust*.2));
       att.hp+=h;raub+=h;
     }
   }
@@ -6892,7 +7296,7 @@ function aiChooseIdx(e,p,nachAktion=false){
     let sc=0;
     if(m.kind==='dmg'){
       const dmg=vorschaden(e,m,p,smart);
-      sc=dmg*(m.drain&&e.hp<e.maxHp?1.15:1);
+      sc=dmg+(m.drain?Math.min(e.maxHp-e.hp,Math.min(p.hp,dmg)*m.drain):0);
       if(m.rueck){
         const kosten=Math.max(1,Math.floor(Math.min(p.hp,dmg)*m.rueck));
         sc*=kosten>=e.hp?.35:.85;
@@ -6900,19 +7304,23 @@ function aiChooseIdx(e,p,nachAktion=false){
       if(m.prio>0&&dmg>=p.hp&&effSpd(e)<=effSpd(p))sc+=p.maxHp*1.35;
       if(m.prio<0&&effSpd(e)>effSpd(p)&&e.hp<e.maxHp*.45)sc*=.6;
       if(smart){
+        if(m.kontakt){
+          if(hasAbil(p,'dornenpanzer'))sc*=.89;
+          if(hasAbil(p,'statik')&&canStatus(e,'laehmung')||hasAbil(p,'giftdorn')&&canStatus(e,'gift'))sc*=.86;
+        }
         if(m.hitsAll&&state.battle.double&&pActive().filter(z=>z.hp>0&&!wirkungslos(m,z)).length>1)sc*=1.22;
         const art={def:'offen',spd:'langsam',atk:'matt'}[m.debuff];
         if(art&&p.hp>dmg&&mv.some((x,j)=>x.kombi===art&&apOf(e,j)>0&&!kombiAktiv(x,p)&&!wirkungslos(x,p)))sc*=1.38;
         if(dmg>=p.hp)sc+=p.maxHp;
       }
     }
-    else if(m.kind==='status'){sc=effDef(p)*.55;}
+    else if(m.kind==='status'){sc=(effDef(p)+effRes(p))*.25;}
     else if(m.kind==='heal'){sc=e.hp<e.maxHp*.28?e.maxHp*.3:0;}
     else if(m.kind==='buff'){
       const stufe=e[STUFENFELD[m.stat]]||0;
-      sc=stufe<2&&e.hp>e.maxHp*.5?effAtk(e)*.4:0;
+      sc=stufe<2&&e.hp>e.maxHp*.5?Math.max(effAtk(e),effEne(e))*.4:0;
     }
-    else if(m.kind==='debuff'){sc=(p[STUFENFELD[m.stat]]||0)>-2?effAtk(p)*.35:0;}
+    else if(m.kind==='debuff'){sc=(p[STUFENFELD[m.stat]]||0)>-2?Math.max(effAtk(p),effEne(p))*.35:0;}
     else if(!(nachAktion&&m.kind==='schutz'))sc=hilfswert(e,m,p);
     sc*=moveAcc(m)/100;
     if(sc>bs){bs=sc;best=i;}
@@ -6943,7 +7351,7 @@ async function endOfTurn(){
   for(const m of activesList()){
     if(!m||m.hp<=0)continue;
     let pct=0;
-    if(hasAbil(m,'regenerator'))pct+=.06;
+    if(hasAbil(m,'regenerator'))pct+=.04;
     if(hasAbil(m,'lebenskraft'))pct+=.09;
     if(heldEffect(m)==='regen')pct+=.07;
     if(pct>0&&m.hp<m.maxHp&&!alleOhneAP()){
@@ -7612,7 +8020,7 @@ function zurueckZurWahl(){
   setActions('main');
 }
 function zugInfo(m,p){
-  const wert={atk:'ANG',def:'VER',spd:'INI'}[m.stat];
+  const wert={atk:'OFF',def:'ABW',spd:'INI'}[m.stat];
   if(m.kind==='wetter'){
     const w=WEATHER[m.wetter];
     return w.up+' ↑ '+w.down+' ↓ · '+WETTERRUNDEN+' Rd.';
@@ -7683,7 +8091,8 @@ function showMoves(){
       zugInfo(m,p)+(hinweis?' · '+hinweis:'');
     const tempo=(m.rueck||m.bricht)&&m.prio?(m.prio>0?' ⚡':' ↓'):'';
     const meta=notzug?'ohne AP':detail?ap+' AP · '+detail:'AP '+ap+'/'+maxAPof(p,i);
-    btn.innerHTML=m.name+tempo+'<span class="mv-sub">'+m.type+' · '+meta+'<br>'+info+'</span>';
+    const art=m.art[0]+(m.kontakt?'•':'');
+    btn.innerHTML=m.name+tempo+' <small class="zugArt">'+art+'</small><span class="mv-sub">'+m.type+' · '+meta+'<br>'+info+'</span>';
     btn.title=moveDesc(m);
     btn.setAttribute('aria-label',m.name+' · '+m.type+' · '+meta+' · '+info.replace(/<[^>]*>/g,'')+' · '+moveDesc(m));
     kampfFarbe(btn,m.type);
@@ -8033,7 +8442,7 @@ function renderDetail(){
   const col=pct<=.2?'#d95b43':pct<=.5?'#e8b93c':'#5aa464';
   const xp=Math.min(1,m.xp/m.xpNext);
   const ab=abilOf(m),dx=DEX[m.id];
-  const evo=dx.evoItem?'Entwicklung mit '+ITEMS[dx.evoItem].name:dx.evo?`Entwickelt sich ab Lv.${dx.evoLvl}`:'Voll entwickelt';
+  const evo=dx.evoItem?'Ab Lv. '+dx.evoLvl+' mit '+ITEMS[dx.evoItem].name:dx.evo?`Entwickelt sich ab Lv.${dx.evoLvl}`:'Voll entwickelt';
   box.innerHTML=
     `<div class="dtop"><div id="detSprite"></div><div style="flex:1">
       <b style="font-size:13px">${mName(m)}</b> ${typeBadges(m)}<br>
@@ -8044,8 +8453,11 @@ function renderDetail(){
       <span style="opacity:.75">Einsicht ${m.xp}/${m.xpNext}</span>
     </div></div>`;
   details.innerHTML=`<div class="stats">
-      <div>ANG<b>${m.atk}</b></div><div>VER<b>${m.def}</b></div><div>INI<b>${m.spd}</b></div>
+            <div>KP<b>${m.maxHp}</b></div><div>Angriff<b>${m.atk}</b></div><div>Verteidigung<b>${m.def}</b></div>
+      <div>Initiative<b>${m.spd}</b></div><div>Energie<b>${m.ene}</b></div><div>Resistenz<b>${m.res}</b></div>
     </div>
+    <p style="font:11px/1.35 var(--lesetext);margin:5px 0">P · Angriff gegen Verteidigung. E · Energie gegen Resistenz. S · Status. Kontakt (•) löst Dornen oder Statik aus. Offensive und Abwehr ändern je beide Werte. Brand schwächt nur physische Treffer.</p>
+    ${dx.erbe?'<p style="font-size:11px">Beim Lehrer verfügbar · '+MOVES[dx.erbe].name+'</p>':''}
     <div style="font-size:10.5px">
       ${ab?`<span class="badge" style="background:#5c5470">${ABILITIES[ab].name}</span> <span style="opacity:.75">${ABILITIES[ab].desc}</span><br>`:''}
       ${m.held&&ITEMS[m.held]?`<span class="badge" style="background:#a8894a">🎽 ${ITEMS[m.held].name}</span> <span style="opacity:.75">${ITEMS[m.held].desc}</span>`:'<span style="opacity:.6">Kein Tragitem</span>'}
@@ -8217,7 +8629,7 @@ function renderMenu(){
   list.innerHTML='';list.scrollTop=0;state._apZiel=null;
   list.className='list'+(tab==='team'&&!tiefer?' roster':'');
   $('menuHead').innerHTML=`<div><b>${locName()}${state.champion?' ★':''}</b>
-    <small>Gebiet ${state.area+1}/8 · Limit Lv.${effectiveCap()}${W?' · '+W.name:''}</small></div>
+    <small>${ringOrt()?'Ringweg':'Gebiet '+(state.area+1)+'/8'} · Limit Lv.${effectiveCap()}${W?' · '+W.name:''}</small></div>
     <div class="konto"><strong>${symbol('coin')}${state.money}</strong>${state.spielerName?'<small>'+state.spielerName+'</small>':''}</div>`;
   $('btnLeague').classList.toggle('hidden',!state.champion);
   $('codeBox').classList.add('hidden');
@@ -8374,6 +8786,7 @@ function renderMenu(){
     });
   }
   else if(tab==='karte'){
+    ringKarte(list);
     const h=document.createElement('div');h.className='sect';
     h.textContent='SCHNELLREISE';list.appendChild(h);
     const note=document.createElement('div');

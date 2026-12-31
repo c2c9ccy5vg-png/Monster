@@ -181,11 +181,12 @@ function pruefeMenue(){
   m.nick=null;m.held=null;m.status=null;el('btnBackWorld').click();
   ok(s.mode==='world','Menü schließen');
 
-  G.startTrainerBattle({name:'Test',intro:'Test',kind:'normal',team:[{id:'blattmonarch',lvl:50},{id:'aquatlas',lvl:50}]});
+  G.startTrainerBattle({name:'Test',intro:'Test',kind:'normal',team:[{id:'blattgigant',lvl:50},{id:'aquatlas',lvl:50}]});
   const b=s.battle;
   el('btnFight').click();
+  ok(wahl.children[0].querySelector('.zugArt').textContent==='P•'&&wahl.children[1].querySelector('.zugArt').textContent==='E'&&wahl.children[2].querySelector('.zugArt').textContent==='S','Kampfarten');
   ok(wahl.children[0].querySelector('.stark')&&wahl.children[1].querySelector('.schwach')&&
-    wahl.children[2].textContent.includes('VER +2')&&wahl.children[3].textContent.includes('35 %'),'Wirkung der Attacken');
+    wahl.children[2].textContent.includes('ABW +2')&&wahl.children[3].textContent.includes('35 %'),'Wirkung der Attacken');
   for(const knopf of wahl.children)ok(passt(knopf),'Attacke '+knopf.textContent);
   taste('Escape');el('btnCatch').click();wahl.children[3].click();
   ok(!wahl.querySelector('.einwechseln').disabled&&passt(wahl),'Einwechseln außerhalb der Ansicht');

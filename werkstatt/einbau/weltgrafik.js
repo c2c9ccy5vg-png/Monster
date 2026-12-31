@@ -305,6 +305,115 @@ function weltPruef(rows){
   for(const r of rows)for(let i=0;i<r.length;i++)h=Math.imul(h^r.charCodeAt(i),16777619);
   return h>>>0;
 }
+// Der Ringweg verwendet Vegetation und Bodenproben der jeweiligen Route.
+// Das Ergebnis wird nur beim ersten Aufruf eines Orts erstellt, wie ein geladenes Bodenbild.
+for(const [id,d] of Object.entries(RING)){
+  const rows=SIDE_AREAS[id].rows;
+  WELT.orte[id]={h:rows.length,k:weltPruef(rows),dinge:[],luft:WELT.orte['route'+d.landschaft]?.luft};
+}
+function ringBoden(id,o){
+  const a=RING[id].landschaft,quelle='route'+a,vorlage=weltBild['boden_'+quelle];
+  const D=WELT.orte[quelle].dinge,B=WELT.bilder,baum=[],gras=[];
+  for(let i=0;i<D.length;i+=4){
+    const b=D[i],w=B[b*5+2],h=B[b*5+3],x=Math.floor((D[i+1]+w/2)/TILE),y=Math.round(D[i+3]/TILE)-1;
+    const t=ROUTES[a].rows[y]?.[x];
+    if(t==='T'&&h>=27&&w>=24&&!baum.includes(b))baum.push(b);
+    if(t===','&&h>=10&&h<=15&&w>=18&&!gras.includes(b))gras.push(b);
+  }
+  const boden=document.createElement('canvas'),rows=SIDE_AREAS[id].rows;
+  boden.width=WELT_B;boden.height=rows.length*TILE;
+  const z=boden.getContext('2d');z.imageSmoothingEnabled=false;
+  const wasser=a===4?['#512d43','#aa4534','#ff8636','#ffd54d','#f55321']:['#736b66','#e5c785','#fff4bd','#5ecdbb','#227ba3'];
+  const weg=[null,['#785740','#a97d50','#c59b6a'],['#be9964','#e6c594','#ffebbd'],['#ae754f','#d69257','#ecc483'],['#825548','#b68060','#d7ae88']][a];
+  const rasen=[null,[[1,4],[4,4],[2,5],[5,14]],[[4,1],[5,1],[13,1],[4,1]],[[2,2],[5,2],[4,4],[3,4]],[[2,4],[4,4],[12,3],[8,6]]][a];
+  const wild=[null,[[7,4],[8,4],[14,12]],[[6,3],[7,2],[7,13]],[[6,3],[7,3],[16,12]],[[6,3],[7,4],[7,3]]][a];
+  const farbe=(c,x,y,w=1,h=1)=>{z.fillStyle=c;z.fillRect(x,y,w,h);};
+  const feld=(x,y)=>rows[y]?.[x];
+  const stempel=(pool,x,y,r,tief)=>{
+    const b=pool[Math.floor(r*pool.length)];
+    if(b==null)return;
+    const mitte=x+Math.round((TILE-B[b*5+2])/2),ende=y+TILE;
+    o.dinge.push(b,mitte,ende-B[b*5+3]+tief,ende);
+  };
+  rows.forEach((row,j)=>[...row].forEach((t,i)=>{
+    const x=i*TILE,y=j*TILE,r=h2(i+41*a,j+83),r2=h2(i+89,j+a*53);
+    const muster=t===','?wild:rasen,[u,v]=muster[Math.floor(r*muster.length)];
+    z.drawImage(vorlage,u*TILE,v*TILE,TILE,TILE,x,y,TILE,TILE);
+    if(t==='T'){
+      z.fillStyle='#1928324a';z.beginPath();z.ellipse(x+11,y+17,12,5,0,0,Math.PI*2);z.fill();
+      stempel(baum,x,y,r,Math.floor(r2*4)-2);
+    }else if(t===','){
+      stempel(gras,x,y-9,r2,0);stempel(gras,x,y,r,0);
+    }else if(t==='M'||(t==='.'&&r<.12)){
+      for(let n=0;n<10;n++){
+        const xx=x+2+Math.floor(h2(i*31+n,j)*16),yy=y+5+Math.floor(h2(j*17+n,i)*16);
+        farbe('#33324170',xx,yy,3,2);
+        farbe(a===4?'#f68e48':a===2?'#ff8c74':a===1?'#ffe475':'#fffbdd',xx,yy-1,2,2);
+        farbe('#fff6b8',xx+1,yy-1);
+      }
+    }else if(t==='W'||t==='L'||t==='P'){
+      const nass=t!=='P',reihe=nass?wasser:weg;
+      const verbunden=(u,v)=>[t,'K'].includes(feld(u,v));
+      const rand=[!verbunden(i-1,j),!verbunden(i+1,j),!verbunden(i,j-1),!verbunden(i,j+1)];
+      farbe(reihe[reihe.length-1],x,y,22,22);
+      for(let k=0;k<24;k++){
+        const sx=Math.floor(h2(k+91+i,j)*18),sy=Math.floor(h2(k+j,i+8)*21);
+        const c=nass?(a===4?'#ffce5464':'#9de9ed65'):(k%2?'#28141e20':'#fff7c337');
+        farbe(c,x+sx,y+sy,1+k%5,1+(nass?0:k%3));
+      }
+      for(let f=0;f<4;f++)if(rand[f]){
+        const breite=nass?4:2;
+        for(let l=0;l<22;l++){
+          const n=Math.floor(h2(Math.floor(l/3)+x,y+f)*3),d=breite+n;
+          for(let k=d;k>=0;k--){
+            const c=reihe[Math.max(0,Math.min(breite-1,k-(n>>1)))];
+            farbe(c,x+(f<2?(f?21-k:k):l),y+(f<2?l:(f===2?k:21-k)));
+          }
+        }
+      }
+    }else if(t==='K'){
+      z.save();z.translate(x+11,y+11);
+      if(feld(i-1,j)==='K'||feld(i+1,j)==='K'||(feld(i,j-1)!=='K'&&feld(i,j+1)!=='K'&&['P','M'].includes(feld(i-1,j))))z.rotate(Math.PI/2);
+      farbe('#452f37',-11,-11,22,22);
+      for(let k=-10;k<11;k+=4){farbe('#986344',-9,k,18,3);farbe('#d39e62',-9,k,18);farbe('#734537',-4,k+2,11);}
+      for(const q of [-10,8]){farbe('#4d3834',q,-11,2,22);farbe('#c58d53',q,-11,1,22);farbe('#ffdb90',q,0,2,2);}
+      z.restore();
+    }
+  }));
+  weltBild['boden_'+id]=boden;
+}
+// Goldene Wegzeichen und farbige Schreine sind begehbar, auch im Kachelersatz.
+function ringZeichen(id,cx,cy,t){
+  const wege=WEGNETZ[id];if(!wege)return;
+  const g=wctx;
+  for(const q of wege){
+    const x=q.x*TILE+11-cx,y=q.y*TILE+11-cy;
+    const hier=state.px===q.x&&state.py===q.y;
+    const fertig=q.stein&&ringSpur(q.stein);
+    const dunkel='#3b2937',gold=fertig?'#abacaf':'#ffc947',hell=fertig?'#f4f4f4':'#fff5b4';
+    const farbe=fertig?'#676571':q.stein?(id==='glutgrat'?'#ff6431':id==='quellhain'?'#6bcc6f':'#41d9de'):'#245361';
+    const r=(c,u,v,w,h)=>{g.fillStyle=c;g.fillRect(x+u,y+v,w,h);};
+    r('#27142766',-10,6,20,4);r(dunkel,-10,-6,20,13);r(dunkel,-7,-9,14,18);
+    r(gold,-9,-5,18,11);r(gold,-6,-8,12,16);r(hell,-6,-8,12,2);
+    r(dunkel,-7,-4,14,9);r(dunkel,-5,-6,10,13);
+    r(farbe,-6,-3,12,7);r(farbe,-4,-5,8,11);
+    if(q.stein){
+      for(let u=-3;u<=3;u++)r(hell,u,Math.abs(u)-4,1,9-2*Math.abs(u));
+      r(farbe,-1,-1,3,4);
+      for(const u of [-12,9]){r(dunkel,u,-9,4,16);r(gold,u+1,-8,2,13);r(hell,u,-9,4,2);}
+    }else{
+      r(gold,-4,-1,8,3);
+      for(let k=0;k<5;k++)r(hell,4-k,-k,2,k*2+1);
+    }
+    const bob=Math.round(Math.sin(t*3+q.x)*1.6);
+    if(!fertig){
+      r(dunkel,-4,-17+bob,9,3);r(dunkel,-2,-14+bob,5,2);r(hell,-3,-16+bob,7,1);
+      r(gold,-2,-15+bob,5,1);r(gold,-1,-14+bob,3,1);
+    }
+    if(hier)for(const d of [-1,1]){r(dunkel,d*12-1,-3,3,7);r(hell,d*12,-2,1,5);}
+  }
+}
+
 function weltKarteStimmt(id,o){
   if(weltPasst[id]===undefined){
     const rows=state.loc==='arena'?ARENA_DEFS[state.area].rows:locRows();
@@ -321,6 +430,10 @@ function weltLade(n){
   b.src=WELT_ORDNER+n+'.png';
 }
 function weltNamen(id,area){
+  if(RING[id]){
+    const a=RING[id].landschaft;
+    return ['blatt','blatt_'+a,'boden_route'+a];
+  }
   const o=WELT.orte[id];
   return ['blatt','blatt_'+area,'boden_'+id].concat(o.dunkel?['licht_'+id,'licht_held']:[],o.nebel?['nebel_'+id,'nebel']:[]);
 }
@@ -334,19 +447,17 @@ function weltVorladen(area){
     L.push(['stadt'+a,a],['route'+a,a]);
     if(a!==area)continue;
     L.push(['halle'+a,a]);
-    for(const id in SIDE_AREAS)if(SIDE_AREAS[id].parentArea===a)L.push([id,a]);
+    for(const id in SIDE_AREAS)if(SIDE_AREAS[id].parentArea===a&&(!RING[id]||weltOrt()===id))L.push([id,a]);
   }
   for(const [id,a] of L)if(WELT.orte[id])weltNamen(id,a).forEach(weltLade);
-  for(const q of ['gebiet'+area,weltOrt()])if(WELT_KAMPF.includes(q)){weltLade('kampf_'+q);weltLade('kampf_'+q+'_2');}
+  for(const q of ['gebiet'+(ringOrt()?.landschaft||area),weltOrt()])if(WELT_KAMPF.includes(q)){weltLade('kampf_'+q);weltLade('kampf_'+q+'_2');}
 }
 
 // ---- Bedingte Dinge: Schranken, Funde, Spiegel ----
 function weltGeloest(){return state.loc==='arena'&&arenaBossDone();}
 function weltNordZu(){
   if(state.loc==='protown')return !state.team.length;
-  if(state.loc!=='route')return false;
-  const g=LORE_GATES[state.area];
-  return !arenaCleared(state.area)||!!(g&&!(state.found||[]).includes(g.foundKey));
+  return state.loc==='route'&&!!ringTor(state.area);
 }
 function weltWahr(b){
   const [art,x,y]=b.split(':'),feld=x+','+y;
@@ -408,6 +519,7 @@ function weltKryptid(id,n){              // Kryptid für die Karte, höchstens n
 // Aus Boden, Schatten, Leuten und Dingen entstehen vier fertige Bilder des Ortes, in denen jeweils andere Leute ausatmen.
 // Danach kommt je Bild nur noch das Bewegte dazu.
 function weltBaue(id,o){
+  if(RING[id]&&!weltBild['boden_'+id])ringBoden(id,o);
   const S=[],D=o.dinge,h=o.h*TILE;
   for(let i=0;i<D.length;i+=4)S.push([D[i],D[i+1],D[i+2],D[i+3],-1,0]);
   for(const q of o.wenn||[])if(weltWahr(q[0]))S.push([q[1],q[2],q[3],q[4],-1,0]);
@@ -466,6 +578,7 @@ function weltMalen(ppx,ppy){
   if(o.wellen)weltWellen(o.wellen,cx,cy);
   const geloest=weltGeloest(),raetsel=state.loc==='arena'&&!geloest?state.arenaPuzzle:null,rows=locRows();
   const zeit=weltRuhig.matches?0:t;
+  ringZeichen(id,cx,cy,zeit);
   if(id==='halle2')wasserMalen(raetsel,cx,cy,zeit,schau);
   if(id==='halle5')irrlichter(state.arenaPuzzle,cx,cy,zeit);
   if(o.wind&&!geloest){                                       // Pfeile im Windkanal laufen
@@ -528,7 +641,7 @@ function weltMalen(ppx,ppy){
   if(id==='halle5'&&spiegelSichtbar())spiegelFigur(state.arenaPuzzle,M,r,anim,k);
   if(!hoch)mal(WELT.schatten,hx+3-cx,fuss-6-cy);
   M.push([fuss-(hoch?-3:.4),held[0],hx-3+held[1],fuss-31+held[2],hoch?5:0]);
-  if(hoch)WELT.gras[state.area].forEach((b,i)=>M.push([fuss+4+i*.01,b[0],hx+b[1],fuss+b[2]]));
+  if(hoch)WELT.gras[RING[id]?.landschaft||state.area].forEach((b,i)=>M.push([fuss+4+i*.01,b[0],hx+b[1],fuss+b[2]]));
   M.sort((a,b)=>a[0]-b[0]);
   const B=WELT.bilder;
   for(const [u,i,x,y,weg=0,deck=1] of M){                     // Bewegtes zeichnen und darüber noch einmal, was weiter vorn steht
@@ -687,7 +800,7 @@ document.addEventListener('visibilitychange',()=>{welt.key='';});   // iOS verwi
 const WELT_KAMPF=["gebiet0", "gebiet1", "gebiet2", "gebiet3", "gebiet4", "gebiet5", "gebiet6", "gebiet7", "halle0", "halle1", "halle2", "halle3", "halle4", "halle5", "halle6", "halle7", "meisterstadt_archiv", "mooshain_hoehle", "pfad_der_krone"];
 function kampfBild(doppel){
   const ort=weltOrt();
-  return 'kampf_'+(WELT_KAMPF.includes(ort)?ort:'gebiet'+state.area)+(doppel?'_2':'');
+  return 'kampf_'+(WELT_KAMPF.includes(ort)?ort:'gebiet'+(ringOrt()?.landschaft||state.area))+(doppel?'_2':'');
 }
 // Gibt false zurück, wenn das Bild fehlt. Dann zeichnet das Spiel den alten Hintergrund
 function kampfGrund(doppel){

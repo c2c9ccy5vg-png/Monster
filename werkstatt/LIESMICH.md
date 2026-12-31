@@ -144,3 +144,9 @@ Bei einer Revanche bekommt ein kleines Team einen Partner hinzu. Bei drei oder m
 Lokal wurden alle 208 Attacken auf beiden Seiten im Einzel und Doppel ausgeführt. Sechs Spielcodes aus der Vorversion behielten für insgesamt 198 Kryptiden die Attacken und AP. Die Tasten der Attacken wurden in Qt WebEngine in sechs Fenstergrößen von 320 × 568 bis 1024 × 768 geprüft, darunter ein Querformat für Smartphones.
 
 In neun automatischen Reisen mit allen drei Startern und einer Zugwahl, die Rückstoß, Trefferfolgen und Priorität einbezieht, wurden insgesamt 2.166 Kämpfe gespielt. Alle neun erreichten den Titel, vier Kronensplitter und den Sieg über Hera. Die bisherige einfachere Spielweise erreichte das in sieben von neun Versuchen. Zwei Reisen mit Blattli überschritten das Versuchslimit in der Moorhalle und in der Liga. Die Simulationen überspringen Wartezeiten. Gerätetests und die Einschätzung der Schwierigkeit durch Spieler stehen aus.
+
+## Ringweg und Kampfwerte ab 31.12.2026
+
+[Spielbare Änderungen, Tests und Ausbauplan](Balance-und-Welt.md) · [208 Attacken nach Typ](Attacken.md)
+
+Die vier Ringwegkarten werden im Spiel aus ihren Grundrissen und den Bodenbildern der Routen aufgebaut. Beim Grafikeinbau die Funktion `ringBoden` und die vier Routenbilder zusammen prüfen. Das Prüfsummenverfahren der anderen Orte bleibt erhalten.
