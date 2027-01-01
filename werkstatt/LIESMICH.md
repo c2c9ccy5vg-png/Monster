@@ -36,7 +36,7 @@ python3 fuzz.py ../../index.html /tmp/test/schnell.html         # dasselbe ohne 
 cp -r ../../welt /tmp/test/ && (cd /tmp/test && python3 -m http.server 8130 &)
 NODE_PATH=$(npm root -g) node orte.js                            # 37 Orte in vier Spielständen
 ```
-Weitere: `hallen` (Rutschregeln, Erreichbarkeit), `reise` (einmal durch die Welt), `zufall`, `kaempfe` (alle Trainer), `netz` (fehlende Bilder), `raster` (gleich große Pixel), `anfang` (neues Spiel per Tipp), `umstieg` (in der vorigen Fassung speichern, in der neuen weiterspielen, mit den echten Dateien). `staende` und `start_alt` brauchen eine Testkopie der vorherigen Fassung, der Pfad steht in `start_alt.js`. Alle Prüfungen laufen in WebKit am Rechner und ersetzen keinen Test auf dem iPhone.
+Weitere: `hallen` (Rutschregeln, Erreichbarkeit), `reise` (einmal durch die Welt), `zufall`, `kaempfe` (alle Trainer), `netz` (fehlende Bilder), `raster` (gleich große Pixel), `anfang` (neues Spiel per Tipp), `revanche` und `doppeltipp` (nichts wird aus Versehen bestätigt), `hallenstand` (Rückkehr nach einer Niederlage, mit `schnell.html`), `umstieg` (in der vorigen Fassung speichern, in der neuen weiterspielen, mit den echten Dateien). `staende` und `start_alt` brauchen eine Testkopie der vorherigen Fassung, der Pfad steht in `start_alt.js`. Alle Prüfungen laufen in WebKit am Rechner und ersetzen keinen Test auf dem iPhone.
 
 ## Küstenhalle und Moorhalle ab 30.12.2026
 
@@ -59,7 +59,7 @@ In `malen/hallen` liegen die beiden PNG-Vorlagen und die zugehörigen Sollkarten
 Die Kampfansicht reserviert feste Flächen für Bild, Nachricht und Aktionen. Im Hauptmenü steht an der Stelle der Zurück-Taste der Name des Gegners mit seinen Typen. Bei langen Listen scrollt nur die Liste. Auf schmalen Geräten im Querformat stehen die Attacken untereinander.
 
 - Im Menü **Gefährten** lässt sich neben dem Anführer ein **Doppelpartner** wählen. Über **Doppel · Automatik** gilt wieder die Reihenfolge im Team. Ist der Partner erschöpft oder selbst Anführer, startet der nächste fitte Gefährte. Beim Ablegen in der Box erlischt die Auswahl. Das optionale Feld `partnerIdx` im Spielstandformat 7 speichert die Position zum Zeitpunkt des Sicherns. Im Spiel bleibt die Auswahl beim Gefährten, auch wenn ein anderes Teammitglied in die Box wechselt.
-- Die Waldhalle zeigt beim Eintritt das eigene Feld und die vier Nachbarfelder. Erkundete Wege bleiben während des Besuchs erhalten, auch nach dem Laden. Der Nebel wird aus der Sichtmaske und einem einmal gezeichneten Hintergrund zusammengesetzt. Verborgene Trainer und ihre Schatten kommen erst nach der Entdeckung auf die Karte.
+- Die Waldhalle zeigt beim Eintritt das eigene Feld und die vier Nachbarfelder. Erkundete Wege bleiben bis zum Sieg über Mira erhalten, auch nach dem Laden und wenn man die Halle verlässt. Der Nebel wird aus der Sichtmaske und einem einmal gezeichneten Hintergrund zusammengesetzt. Verborgene Trainer und ihre Schatten kommen erst nach der Entdeckung auf die Karte.
 - In der Kraterhalle liegt am rechten Rand ein durchgehender Weg über einen Zwischenstein. Der obere Abschnitt kühlt vier Sekunden lang gemeinsam ab. Die Anzeige unterscheidet Warten, einzelne Schritte und Gedrückthalten. Bild und Kollision verwenden die Zonen aus `ARENA_DEFS` und denselben Takt. In der Liga gilt die Anzeige auch für die Flut.
 
 ### Kampfregeln
@@ -150,3 +150,31 @@ In neun automatischen Reisen mit allen drei Startern und einer Zugwahl, die Rüc
 [Spielbare Änderungen, Tests und Ausbauplan](Balance-und-Welt.md) · [208 Attacken nach Typ](Attacken.md)
 
 Die vier Ringwegkarten werden im Spiel aus ihren Grundrissen und den Bodenbildern der Routen aufgebaut. Beim Grafikeinbau die Funktion `ringBoden` und die vier Routenbilder zusammen prüfen. Das Prüfsummenverfahren der anderen Orte bleibt erhalten.
+
+## Rückkehr in die Hallen und Doppeltipps ab 01.01.2027
+
+**Eine Halle bleibt, wie man sie verlassen hat**, bis der Meister besiegt ist. Nach einer Niederlage geht es direkt vor dem Gegner weiter, mit demselben Wasserstand, Spiegelbild, denselben Steinen und erkundeten Wegen. Das gilt auch, wenn man zum Heilen hinausgeht oder schnell reist. Nur nach Niederlagen zu speichern hätte das Verlieren zum besseren Weg gemacht. An der Hallentür wählt man zwischen „Weiter bei Mia“ und „Von vorn“. Die Frage kommt nur, wenn es etwas zu verlieren gibt: mehr als sechs Felder Abstand zum Eingang, verschobene Steine oder umgeleitetes Wasser (`standLohnt`). Die Liga beginnt weiter von vorn.
+
+- **Warum der Platz dazugehört:** Vor Mia sind 18 Wasserverteilungen möglich. Bei neun davon müsste man vom Eingang aus wieder Räder drehen, bis zu fünfmal. Der Wasserstand allein reicht also nicht.
+- **Im Code:** `hallenstandMerken` läuft an genau zwei Stellen, in `gotoLoc` und in `returnToInn`. `halleBetreten` entscheidet, `halleFortsetzen` stellt den Besuch über `restorePuzzle` wieder her, dieselbe Funktion wie beim Laden. Wer ein neues Rätsel baut, pflegt nur `puzzleSnapshot` und `restorePuzzle`, die Rückkehr kommt dann von selbst.
+- **Kraterhalle:** Wer vor einem Gegner am Nordufer verliert, hat die Lava überquert, sie bleibt kalt. Mitten auf einer glühenden Platte wird kein Platz gemerkt.
+- **Spielstand:** Format 7 mit dem freiwilligen Feld `hallenstand` je Halle (`px`, `py`, `blick`, `bei`, `puzzle`). Fehlende oder kaputte Angaben führen zum Eingang. Ältere Fassungen ignorieren das Feld.
+
+**Revanche:** Nach einem Kampf öffnet ✓ die Frage erst nach einem Schritt oder einer Drehung (`revancheSperre`). Bis dahin antwortet der Gegner nur kurz, und unter dem Spielfeld steht kein Hinweis. Vorher begann beim Wegdrücken der Texte nach zwei weiteren Drücken der nächste Kampf.
+
+**Doppeltipps:** Ein zweiter Druck innerhalb von 450 ms bestätigt nichts mehr (`DOPPELTIPP`). Das gilt für die Revanche, die Frage an der Hallentür, Valas Warnung vor der Liga und das Ersetzen einer Attacke. Beim neuen Spiel sind es 900 ms, dort hat ein Doppeltipp bisher den Spielstand überschrieben. Simulationen mit Testzugang setzen `G.DOPPELTIPP=0`.
+
+### Prüfstand vom 01.01.2027
+
+Alles automatisch in WebKit, kein echtes iPhone.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Alle 32 Hallengegner vom Eingang aus erreicht und wirklich verloren, danach geladen und zurückgekehrt | 23-mal geht es vor dem Gegner weiter. Die übrigen neun stehen höchstens sechs Eingaben vom Eingang entfernt |
+| Jede Stellung vor Sten, Mia und Jorn (224) und vor den fünf Gegnern der Moorhalle (100) | Platz, Blick und Rätsel bleiben gleich |
+| 1.344 zufällige Besuche mit rund 38.000 Schritten, verlassen durch Tür, Reise, Niederlage oder Neuladen | nichts verändert, nie ein gesperrtes Feld |
+| Niederlage, Neuladen und Rückkehr bei Mia, Ora und Bruno in der unveränderten Datei, nur mit Tippen | in Ordnung |
+| ✓ alle 120, 300, 500 und 900 ms nach einem Sieg über Milo, Sil und Bruno | keine ungewollte Revanche |
+| 18.083 Spielstände aus der Fassung mit 1.032.098 Bytes, 15.721 aus der mit 937.469 Bytes, dazu jeweils alle Arten (77 und 75) auf vier Levelstufen | laden ohne Verlust. Neue Stände laden auch wieder in der Fassung mit 1.032.098 Bytes |
+| `hallen`, `orte`, `reise`, `ringweg`, `trainerteams`, `taktik`, `kaempfe`, `zufall`, `netz`, `raster`, `anfang`, `laufen`, `titel`, `umstieg` | in Ordnung |
+| `kampf-und-wald` | in Ordnung bis auf den bekannten Fund: bei 320 × 568 ist ein Attackentext zwei Punkte zu hoch, auch in der vorigen Fassung |

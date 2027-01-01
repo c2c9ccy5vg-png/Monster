@@ -7,7 +7,7 @@ p.on('response',r=>R.push([r.status(),r.url()]));p.on('requestfailed',r=>R.push(
 const B=process.env.BASIS||'http://127.0.0.1:8140',NEU=process.env.NEU||B+'/Monster/';
 await p.goto(B+'/alt/index.html');await p.waitForTimeout(600);await p.locator('#btnIntroSkip').tap();await p.waitForTimeout(400);
 await p.locator('#starterRow button').first().tap();await p.waitForTimeout(900);
-const halt=async(r,ms)=>{const k=p.locator('.dpad [data-dir="'+r+'"]');await k.dispatchEvent('pointerdown');await p.waitForTimeout(ms);await k.dispatchEvent('pointerup');await p.waitForTimeout(260);};
+const halt=async(r,ms)=>{const k=p.locator('.dpad [data-dir="'+r+'"]');await k.dispatchEvent('pointerdown',{isPrimary:true,button:0,pointerId:1});await p.waitForTimeout(ms);await k.dispatchEvent('pointerup',{isPrimary:true,button:0,pointerId:1});await p.waitForTimeout(260);};
 await halt('up',900);
 const vorher=await p.evaluate(()=>Object.fromEntries(Object.entries(localStorage)));ok('alte Fassung hat gespeichert',Object.keys(vorher).length>0,Object.entries(vorher).map(([k,v])=>[k,v.length]));
 await p.screenshot({path:'/tmp/u1.png'});

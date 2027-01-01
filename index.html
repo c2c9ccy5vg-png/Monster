@@ -2157,7 +2157,7 @@ const mMoves=m=>m.moves.map(i=>MOVES[i]).filter(Boolean);
 // ============================ ZUSTAND ============================
 const state={team:[],box:[],leadIdx:0,partner:null,bag:{bindungsstein:5,trank:2},money:600,
   seen:[],caught:[],defeated:[],rivals:[],legends:[],found:[],scrolls:[],npcGifts:[],
-  events:[],npcSeen:[],legendClues:[],quests:{},sideId:null,legendCluePity:{},citiesVisited:[],facing:[0,1],
+  events:[],npcSeen:[],legendClues:[],quests:{},hallenstand:{},sideId:null,legendCluePity:{},citiesVisited:[],facing:[0,1],
   pendingLearn:[],pendingEvo:[],area:0,loc:'stadt',px:10,py:15,
   figur:'junge',spielerName:'',champion:false,championTeam:null,pendingTitle:false,leagueProof:false,mode:'title',healed:false,battle:null,dexRewards:[]};
 
@@ -3215,7 +3215,7 @@ function snapshot(){
     legends:state.legends,found:state.found,scrolls:state.scrolls,npcGifts:state.npcGifts,
     events:state.events,npcSeen:state.npcSeen,legendClues:state.legendClues,quests:state.quests,sideId:state.sideId,legendCluePity:state.legendCluePity,citiesVisited:state.citiesVisited,
     area:state.area,loc:state.loc,
-    puzzle:puzzleSnapshot(),championTeam:state.championTeam,leagueProof:state.leagueProof,pendingTitle:state.pendingTitle,
+    puzzle:puzzleSnapshot(),hallenstand:state.hallenstand,championTeam:state.championTeam,leagueProof:state.leagueProof,pendingTitle:state.pendingTitle,
     pendingEvo:state.pendingEvo.filter(canEvolve).map(m=>state.team.indexOf(m)).filter(i=>i>=0),
     px:state.px,py:state.py,champion:state.champion,starter:state.starter,figur:state.figur,spielerName:state.spielerName,dexRewards:state.dexRewards};
 }
@@ -3289,7 +3289,7 @@ function applySave(s){
   state.legends=s.legends||[];state.found=s.found||[];state.scrolls=s.scrolls||[];
   state.npcGifts=s.npcGifts||[];state.loc=s.loc||'stadt';state._useItem=null;
   state.events=s.events||[];state.npcSeen=s.npcSeen||[];state.legendClues=s.legendClues||[];state.quests=s.quests||{};state.sideId=s.sideId||null;state.legendCluePity=s.legendCluePity||{};state.citiesVisited=s.citiesVisited||[];
-  state.pendingLearn=[];state.pendingEvo=[];state._equip=null;
+  state.pendingLearn=[];state.pendingEvo=[];state._equip=null;state.hallenstand=gueltigerHallenstand(s.hallenstand);
   state.area=s.area||0;state.px=s.px==null?10:s.px;state.py=s.py==null?16:s.py;
   state.champion=!!s.champion||arenaCleared(7);
   state.pendingTitle=state.champion&&(!s.champion||!!s.pendingTitle);
@@ -3496,13 +3496,14 @@ async function initTitle(){
   const newGameBtn=document.createElement('button');
   newGameBtn.textContent='▶ Neues Spiel beginnen';
   newGameBtn.style.width='100%';newGameBtn.disabled=true;
-  let spielstand=false,sicher=false;
+  let spielstand=false,sicher=0;
   newGameBtn.onclick=()=>{
     if(spielstand&&!sicher){
-      sicher=true;newGameBtn.classList.add('warn');newGameBtn.textContent='⚠️ Wirklich neu? Dein Spielstand wird überschrieben.';
-      setTimeout(()=>{sicher=false;newGameBtn.classList.remove('warn');newGameBtn.textContent='▶ Neues Spiel beginnen';},6000);
+      sicher=performance.now();newGameBtn.classList.add('warn');newGameBtn.textContent='⚠️ Wirklich neu? Dein Spielstand wird überschrieben.';
+      setTimeout(()=>{sicher=0;newGameBtn.classList.remove('warn');newGameBtn.textContent='▶ Neues Spiel beginnen';},6000);
       return;
     }
+    if(spielstand&&performance.now()-sicher<2*DOPPELTIPP)return;   // ein Doppeltipp darf den Spielstand nicht kosten
     state.spielerName=saubererName(nameFeld.value);
     state.starter=null;state.team=[];state.box=[];state.leadIdx=0;state.partner=null;
     state.bag={};state.money=0;state.seen=[];state.caught=[];
@@ -3510,7 +3511,7 @@ async function initTitle(){
     state.pendingLearn=[];state.pendingEvo=[];state._equip=null;state.champion=false;state.dexRewards=[];
     state.leagueProof=false;state.pendingTitle=false;state.legendClues=[];state.legendCluePity={};state.events=[];
     state.sideId=null;state.arenaPuzzle=null;state.battle=null;trainerCache=null;state._tab='team';state.championTeam=null;
-    state.citiesVisited=[];state.npcSeen=[];state.quests={};
+    state.citiesVisited=[];state.npcSeen=[];state.quests={};state.hallenstand={};
     state.loc='protown';state.area=0;
     state.px=10;state.py=15;state.healed=false;
     saveGame(true);
@@ -3665,11 +3666,52 @@ function hallenAnzeige(p){
   return 'Weiter zu '+name;
 }
 
+// Eine Halle bleibt bis zum Sieg über den Meister so, wie man sie verlassen hat: Platz, Blick und Rätsel.
+// Das gilt nach einer Niederlage und auch beim Hinausgehen zum Heilen, sonst wäre Verlieren der bessere Weg.
+// Die Liga beginnt weiter von vorn.
+const STEINE_START=[[8,12],[15,12],[4,8]];
+function hallenGegner(a,key){
+  const voll=key&&(ARENA_TR_NAMES[a].find((_,i)=>key==='arena-'+a+'-'+i)||AREAS[a].trainers.find(t=>t.key===key)?.name);
+  return voll?voll.split(' ').pop():'';
+}
+// An der Tür fragt das Spiel nur, wenn es etwas zu verlieren gibt:
+// einen längeren Weg, verschobene Steine oder umgeleitetes Wasser.
+function standLohnt(h){
+  const z=h.puzzle;
+  return Math.abs(h.px-SPAWN_SUED[0])+Math.abs(h.py-SPAWN_SUED[1])>6||
+    Array.isArray(z?.blocks)&&z.blocks.join()!==STEINE_START.join()||
+    Array.isArray(z?.voll)&&z.voll.length>0&&wasserMaske(z.voll)!==SCHLEUSEN_START;
+}
+function hallenstandMerken(gegner){
+  const a=state.area,alt=state.hallenstand[a];
+  if(state.loc!=='arena'||a===7)return false;
+  if(arenaBossDone()){delete state.hallenstand[a];return false;}
+  if(a===4&&!lavaKalt()){
+    // Ein Gegner am Nordufer heißt: überquert. Mitten auf der Lava kann niemand warten.
+    if(gegner?.pos?.[1]<=3)state.events.push('lava-kalt');
+    else if('qrs'.includes(tileAt(state.px,state.py)))return false;
+  }
+  const neu={px:state.px,py:state.py,blick:state.facing.slice(),bei:gegner?.key,puzzle:puzzleSnapshot()};
+  // Wer versehentlich von vorn beginnt und gleich wieder hinausgeht, behält den alten Stand.
+  if(alt&&standLohnt(alt)&&!standLohnt(neu))return false;
+  state.hallenstand[a]=neu;
+  return standLohnt(neu);
+}
+function gueltigerHallenstand(roh){
+  const aus={};
+  for(let a=0;a<7;a++){
+    const h=roh?.[a];
+    if(!Number.isInteger(h?.px)||!Number.isInteger(h.py)||h.px<1||h.px>20||h.py<1||h.py>16)continue;
+    aus[a]={px:h.px,py:h.py,blick:(Object.values(DIRS).find(d=>d.join()===String(h.blick))||DIRS.up).slice(),
+      bei:hallenGegner(a,h.bei)?h.bei:undefined,puzzle:h.puzzle&&typeof h.puzzle==='object'?h.puzzle:null};
+  }
+  return aus;
+}
 // Rätsel-Zustand pro Hallenbesuch initialisieren
 function initArenaPuzzle(area){
   if(area===0){
     state.arenaPuzzle={kind:'sokoban',
-      blocks:[[8,12],[15,12],[4,8]],
+      blocks:STEINE_START.map(b=>b.slice()),
       targets:[[8,7],[15,7],[11,8]]};
   }else if(area===1){
     state.arenaPuzzle={kind:'fog',seen:new Set()};
@@ -5506,6 +5548,7 @@ function drawWorldStatus(rows){
 }
 function enterWorld(){
   window.__booted=true;
+  if(state.mode==='battle')revancheSperre=standort();
   if(state.loc==='arena'&&state.arenaPuzzle===undefined)initArenaPuzzle(state.area);
   showScreen('world');weltGroesse();wfx.anim=null;startWorldLoop();drawWorld();
   if(state.pendingTitle)championEnding();
@@ -5714,9 +5757,32 @@ function drawSighting(camX,camY){
   wctx.restore();
 }
 function halleBetreten(){
+  const h=state.area<7&&!arenaBossDone()?state.hallenstand[state.area]:null;
+  if(h&&standLohnt(h))hallenFrage(h);else halleVonVorn(h?.puzzle);
+}
+function hallenFrage(h){
+  const name=hallenGegner(state.area,h.bei);
+  hallenWahl=h;
+  zweiTasten(ARENA_NAMES[state.area],(name?'Du warst schon bei '+name+'. ':'')+'Die Halle ist noch so, wie du sie verlassen hast.',
+    name?'Weiter bei '+name:'Weitermachen','Von vorn',state.py>=locRows().length/2,()=>{closeRematch();halleFortsetzen(h);});
+}
+function halleFortsetzen(h){
+  const a=state.area,wartet=h.bei&&!isDone(h.bei)?' · '+hallenGegner(a,h.bei)+' wartet schon.':'';
+  delete state.hallenstand[a];   // ab jetzt zählt wieder dieser Besuch
+  state.loc='arena';trainerCache=null;
+  [state.px,state.py]=[h.px,h.py];state.facing=h.blick.slice();
+  restorePuzzle(h.puzzle);
+  if(isBlocked(state.px,state.py))[state.px,state.py]=SPAWN_SUED;
+  if(state.arenaPuzzle?.ueberblick===0)state.arenaPuzzle.ueberblick=wfx.t+2.6;   // kurz zeigen, wo man steht
+  gotoLoc('arena',a,[state.px,state.py],'⚔️ '+ARENA_NAMES[a]+wartet);
+  revancheSperre=standort();ruheBis=performance.now()+600;
+}
+function halleVonVorn(merk){
   arenaGateOpen=false;
   initArenaPuzzle(state.area);
-  gotoLoc('arena',state.area,[10,15],'⚔️ '+ARENA_NAMES[state.area]+
+  // Wer nur kurz draußen war, findet entdeckte Wege wieder.
+  for(const k of ['seen','revealed'])if(state.arenaPuzzle?.[k]&&Array.isArray(merk?.[k]))merk[k].forEach(f=>state.arenaPuzzle[k].add(String(f)));
+  gotoLoc('arena',state.area,SPAWN_SUED,'⚔️ '+ARENA_NAMES[state.area]+
     (state.area===1&&!arenaBossDone()?' · Du siehst nur einen Schritt weit. Erkundete Wege bleiben sichtbar.':
      state.area===2&&!arenaBossDone()?' · Lauf gegen ein Rad. Nur leere Kammern sind begehbar.':
      state.area===5&&!arenaBossDone()?' · Oben läuft dein Spiegelbild. Folge den Irrlichtern.':
@@ -5726,7 +5792,7 @@ function halleBetreten(){
 // Gemessen: Mit 20 Supertränken gelingt etwa jeder vierte Anlauf, mit 40 fast jeder.
 function ligaWarnung(){
   const s=state.bag.supertrank||0,b=state.bag.beleber||0,box=$('npcBox'),btn=$('npcNext');
-  dialogAktiv=true;
+  dialogAktiv=true;ruheBis=performance.now()+DOPPELTIPP;
   $('npcName').textContent='Torwächterin Vala';
   $('npcText').innerHTML='Fünf Kämpfe, kein Rasthaus dazwischen. Verlierst du oder gehst du hinaus, beginnt alles von vorn.<br>'+
     `Du hast <b>${s} ${s===1?'Supertrank':'Supertränke'}</b> und <b>${b} Beleber</b> dabei. `+
@@ -5738,51 +5804,71 @@ function ligaWarnung(){
 }
 // Nur eine bewusste Interaktion (✓ oder Enter) öffnet das Angebot.
 // Die laufende Anfrage gehört zum Gespräch, nie zum Spielstand.
-let rematchOffer=null;
+let rematchOffer=null,hallenWahl=null;
+// Direkt nach einem Kampf steht man vor dem Besiegten und drückt oft noch Texte weg.
+// ✓ öffnet die Revanche deshalb erst nach einem Schritt oder einer Drehung.
+let revancheSperre='';
+const standort=()=>[state.loc,state.area,state.sideId,state.px,state.py,...state.facing].join();
+// So lange (ms) gilt ein weiterer Druck als Doppeltipp und bestätigt noch nichts. Simulationen setzen den Wert auf 0.
+let DOPPELTIPP=450;
+let ruheBis=0;
 function canRematch(tr){
   if(tr.kind==='boss')return state.champion&&!!TRAINERPLAENE[tr.key];
   return tr.kind!=='story'&&!(tr.name==='Fabian'&&state.champion);
 }
 function rematchAhead(){
-  if(!state.team.length||!state.defeated.length)return null;
+  if(!state.team.length||!state.defeated.length||revancheSperre===standort())return null;
   const [dx,dy]=state.facing;
   let tr=trainerAt(state.px+dx,state.py+dy);
   if(!tr)tr=spiegelGegner();
   return tr&&isDone(tr.key)&&canRematch(tr)?tr:null;
 }
 function closeRematch(){
-  if(!rematchOffer)return;
-  rematchOffer=null;dialogAktiv=false;
+  if(!rematchOffer&&!hallenWahl)return;
+  rematchOffer=null;hallenWahl=null;dialogAktiv=false;ruheBis=0;
   $('npcBox').classList.add('hidden');
   $('npcBox').classList.remove('rematch');
   $('rematchBack').classList.add('hidden');
   $('npcNext').onclick=null;
 }
-function offerRematch(tr){
-  rematchOffer=tr;dialogAktiv=true;
-  const box=$('npcBox'),btn=$('npcNext');
-  // Am unteren Kartenrand (z. B. bei Ben) beide Figuren sichtbar lassen.
-  box.dataset.edge=Math.min(state.py,tr.pos[1])>=locRows().length/2?'top':'bottom';
-  $('npcName').textContent=tr.name;
-  const team=revancheTeam(tr);
-  const frage=tr.key==='7-4'?'Zeig mir dein Team, Champion!':'Lust auf eine Revanche?';
-  $('npcText').textContent=frage+' '+team.length+' Kryptiden, bis Lv. '+trainerLevel(team)+'.';
-  btn.textContent='✓ Kämpfen';
-  btn.onclick=()=>{
-    const ready=state.mode==='world'&&rematchOffer===tr&&rematchAhead()===tr;
-    closeRematch();
-    if(ready)startTrainerBattle(tr,true);
-  };
-  $('rematchBack').classList.remove('hidden');
+// Gesprächsfeld mit zwei Tasten: ✓ links, ✕ rechts.
+function zweiTasten(name,text,ja,nein,oben,tun){
+  const box=$('npcBox'),btn=$('npcNext'),zurueck=$('rematchBack');
+  dialogAktiv=true;ruheBis=performance.now()+DOPPELTIPP;
+  box.dataset.edge=oben?'top':'bottom';
+  $('npcName').textContent=name;$('npcText').textContent=text;
+  btn.textContent='✓ '+ja;zurueck.textContent='✕ '+nein;btn.onclick=tun;
+  zurueck.classList.remove('hidden');
   box.classList.add('rematch');box.classList.remove('hidden');box.scrollTop=0;
 }
-$('rematchBack').addEventListener('click',closeRematch);
+function offerRematch(tr){
+  if(revancheSperre){
+    toast(tr.name+': „Kurz durchatmen! Geh einen Schritt, dann gern noch einmal.“');
+    return;
+  }
+  rematchOffer=tr;
+  const team=revancheTeam(tr);
+  const frage=tr.key==='7-4'?'Zeig mir dein Team, Champion!':'Lust auf eine Revanche?';
+  // Am unteren Kartenrand (z. B. bei Ben) beide Figuren sichtbar lassen.
+  zweiTasten(tr.name,frage+' '+team.length+' Kryptiden, bis Lv. '+trainerLevel(team)+'.','Kämpfen','Weitergehen',
+    Math.min(state.py,tr.pos[1])>=locRows().length/2,()=>{
+      const ready=state.mode==='world'&&rematchOffer===tr&&rematchAhead()===tr;
+      closeRematch();
+      if(ready)startTrainerBattle(tr,true);
+    });
+}
+$('rematchBack').addEventListener('click',()=>{
+  const vonVorn=hallenWahl;
+  closeRematch();
+  if(vonVorn)halleVonVorn();
+});
 async function movePlayer(dx,dy,interact=false,wiederholt=false){
   if(rematchOffer){
     if(dx===state.facing[0]&&dy===state.facing[1])return;  // gehaltene Taste
     closeRematch();  // Beim Abbiegen gleich weiterlaufen
   }
   if(dx||dy)state.facing=[dx,dy];
+  if(revancheSperre!==standort())revancheSperre='';
   if(state.mode!=='world'||moveLock||dialogAktiv)return;
   if(endeBis>performance.now()){closeCelebration();return;}   // Schlussbild wegdrücken
   if(interact&&wegHier()){ringNutzen(wegHier());return;}
@@ -6114,6 +6200,7 @@ function leagueFour(){return AREAS[7].trainers.slice(0,4).every(t=>isDone(t.key)
 function inLeague(){return state.loc==='arena'&&state.area===7;}
 function gotoLoc(loc,area,pos,hinweis){
   closeRematch();
+  if(loc!=='arena'&&hallenstandMerken())hinweis=(hinweis?hinweis+' · ':'')+'Die Halle bleibt, wie du sie verlassen hast.';
   if(inLeague()&&(loc!=='arena'||area!==7)&&resetLeagueRun())hinweis='Die Liga-Serie ist beendet. Beim nächsten Versuch treten alle fünf wieder an.';
   trainerCache=null;
   if(loc!=='side')state.sideId=null;
@@ -7633,7 +7720,8 @@ function confirmBox(frage,jaText,neinText){
     const g=$('actionSub');g.innerHTML='';
     setMsg(frage);
     const ja=document.createElement('button');ja.textContent=jaText;
-    ja.onclick=()=>res(true);g.appendChild(ja);
+    const ab=performance.now()+DOPPELTIPP;   // „Ja“ steht dort, wo eben noch die erste Attacke war
+    ja.onclick=()=>{if(performance.now()>=ab)res(true);};g.appendChild(ja);
     const nein=document.createElement('button');nein.className='secondary';nein.textContent=neinText;
     nein.onclick=()=>res(false);g.appendChild(nein);
     setActions('sub');
@@ -7957,7 +8045,8 @@ function positionAtInn(){
   const door=state.loc==='protown'?[6,5]:CITY_DEFS[state.area].doorH;
   state.px=door[0];state.py=door[1]+1;
 }
-function returnToInn(charge=true){
+function returnToInn(charge=true,gegner=null){
+  const weiter=hallenstandMerken(gegner);
   const early=state.loc==='protown'||state.loc==='proroute'||state.sideId==='bindungswiese';
   const reset=inLeague()&&resetLeagueRun();
   state.loc=early?'protown':'stadt';state.sideId=null;
@@ -7966,17 +8055,18 @@ function returnToInn(charge=true){
   healAll();positionAtInn();ensureLead();
   const lost=charge?Math.floor(state.money*.15):0;
   state.money-=lost;
-  return {lost,reset};
+  return {lost,reset,weiter};
 }
 async function loseBattle(){
   const b=state.battle;
   if(b.over)return;
   b.over=true;
-  const {lost,reset}=returnToInn();
+  const {lost,reset,weiter}=returnToInn(true,b.trainer);
   saveGame(true);
   setMsg('Dein Team ist erschöpft. Du wachst im Rasthaus von '+locName()+' auf.');
   await wait(900);
   setMsg('Dein Team ist wieder fit. Pflege: −'+lost+' Münzen.'+
+    (weiter?'<br>In der '+ARENA_NAMES[state.area]+' geht es vor '+hallenGegner(state.area,b.trainer.key)+' weiter.':'')+
     (reset?'<br>Beim nächsten Versuch beginnt die Liga-Serie von vorn.':''));
   continueTo(enterWorld);
 }
@@ -9285,7 +9375,7 @@ function navConfirm(){
   if(items.length)navMove(1);
 }
 function navCancel(){
-  if(rematchOffer){closeRematch();return;}
+  if(rematchOffer||hallenWahl){$('rematchBack').click();return;}
   if(state.mode==='world'&&endeBis>performance.now()){closeCelebration();return;}
   if(state.mode==='title'&&!$('titleCodeBox').classList.contains('hidden')){$('btnTitleCodeCancel').click();return;}
   if(state.mode==='team')return menuZurueck();
@@ -9333,6 +9423,7 @@ function confirmAction(){
   if(state.mode==='battle'&&skipFn){skipFn();return;}
   if(state.mode==='world'&&endeBis>performance.now()){closeCelebration();return;}
   if(state.mode==='world'){
+    if(ruheBis>performance.now())return;
     const npcBox=$('npcBox');
     if(npcBox&&!npcBox.classList.contains('hidden')){$('npcNext').click();return;}
     if(!dialogAktiv&&!moveLock)movePlayer(...(state.facing||[0,1]),true);
@@ -9358,7 +9449,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Enter'){e.preventDefault();if(e.repeat)return;
     if(e.target?.matches?.('button')&&['team','battle','dex'].includes(state.mode)&&!navEl&&navButtons().includes(e.target))e.target.click();
-    else if(rematchOffer&&e.target===$('rematchBack'))closeRematch();
+    else if((rematchOffer||hallenWahl)&&e.target===$('rematchBack'))e.target.click();
     else confirmAction();
   }
   if(e.key==='Escape'||e.key==='m'){

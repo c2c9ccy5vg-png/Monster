@@ -7,7 +7,7 @@ await p.locator('#spielerName').fill(' Zoë ');
 await p.screenshot({path:'/tmp/a1.png'});await p.locator('#starterRow button').tap();await p.waitForTimeout(700);
 ok('Name beim Start',await p.evaluate(()=>G.state.spielerName==='Zoë'));
 ok('Spiel beginnt in Lichthausen',await p.evaluate(()=>G.state.loc==='protown'&&G.welt.offen));await p.screenshot({path:'/tmp/a2.png'});
-const halt=async(r,ms)=>{const k=p.locator('.dpad [data-dir="'+r+'"]');await k.dispatchEvent('pointerdown');await p.waitForTimeout(ms);await k.dispatchEvent('pointerup');await p.waitForTimeout(260);};
+const halt=async(r,ms)=>{const k=p.locator('.dpad [data-dir="'+r+'"]');await k.dispatchEvent('pointerdown',{isPrimary:true,button:0,pointerId:1});await p.waitForTimeout(ms);await k.dispatchEvent('pointerup',{isPrimary:true,button:0,pointerId:1});await p.waitForTimeout(260);};
 await halt('up',1320);const s1=await p.evaluate(()=>[G.state.px,G.state.py]);while(await p.evaluate(()=>G.state.py>7)){await halt('up',40);}
 await halt('left',30);await p.waitForTimeout(250);ok('Fabian spricht und schaut her',await p.evaluate(()=>!document.getElementById('npcBox').classList.contains('hidden')&&G.welt.blick&&G.welt.blick.r==='e'),await p.evaluate(()=>document.getElementById('npcName').textContent));
 await p.screenshot({path:'/tmp/a3.png'});for(let i=0;i<9&&await p.evaluate(()=>!document.getElementById('npcBox').classList.contains('hidden'));i++){await p.locator('#npcNext').tap();await p.waitForTimeout(120);}

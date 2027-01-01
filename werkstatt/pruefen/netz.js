@@ -9,7 +9,7 @@ const farben=p=>p.evaluate(()=>{const d=G.wctx.getImageData(0,0,G.wctx.canvas.wi
   await p.unroute('**/boden_stadt1.png');await p.waitForTimeout(16500);
   ok('nach 15 s zweiter Versuch, dann neue Grafik',await p.evaluate(()=>G.weltMalen(11,11)));ok('keine Ausnahme',!p.meldungen.some(m=>/Fehler/.test(m)),p.meldungen.length+' Meldungen der Seite');await p.close();}
 { // 2. langsames Netz: 5 s je Bild
-  const p=await auf(b,{titel:true});await p.route('**/welt/1/*stadt3.png',async r=>{await new Promise(f=>setTimeout(f,5000));r.continue().catch(()=>{});});await p.reload();await p.waitForFunction(()=>window.G);await p.evaluate(()=>{G.finishIntro();G.state.team=[G.makeMonster('flamko',12)];});
+  const p=await auf(b,{titel:true});await p.route('**/welt/*/*stadt3.png',async r=>{await new Promise(f=>setTimeout(f,5000));r.continue().catch(()=>{});});await p.reload();await p.waitForFunction(()=>window.G);await p.evaluate(()=>{G.finishIntro();G.state.team=[G.makeMonster('flamko',12)];});
   await p.evaluate(()=>{Object.assign(G.state,{loc:'stadt',area:3,px:10,py:11});G.enterWorld();});
   await p.waitForTimeout(700);const f1=await farben(p);await p.waitForTimeout(2900);const f2=await farben(p);await p.waitForTimeout(2600);const n=await p.evaluate(()=>G.weltMalen(10,11)&&G.welt.offen);
   ok('langsames Netz: erst dunkel, nach 3 s Kacheln, dann neue Grafik',f1===1&&f2>12&&n,[f1,f2,n].join());await p.close();}
