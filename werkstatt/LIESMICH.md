@@ -36,7 +36,7 @@ python3 fuzz.py ../../index.html /tmp/test/schnell.html         # dasselbe ohne 
 cp -r ../../welt /tmp/test/ && (cd /tmp/test && python3 -m http.server 8130 &)
 NODE_PATH=$(npm root -g) node orte.js                            # 37 Orte in vier Spielständen
 ```
-Weitere: `hallen` (Rutschregeln, Erreichbarkeit), `reise` (einmal durch die Welt), `zufall`, `kaempfe` (alle Trainer), `netz` (fehlende Bilder), `raster` (gleich große Pixel), `anfang` (neues Spiel per Tipp), `revanche` und `doppeltipp` (nichts wird aus Versehen bestätigt), `hallenstand` (Rückkehr nach einer Niederlage, mit `schnell.html`), `geruecht` (Gerüchte, Odos Hinweise, Inschriften), `ringweg` (Wege, Funde, Familien, Geschichten und Tiere am Ringweg, Katalognamen), `umstieg` (in der vorigen Fassung speichern, in der neuen weiterspielen, mit den echten Dateien). `staende` und `start_alt` brauchen eine Testkopie der vorherigen Fassung, der Pfad steht in `start_alt.js`. Alle Prüfungen laufen in WebKit am Rechner und ersetzen keinen Test auf dem iPhone.
+Weitere: `hallen` (Rutschregeln, Erreichbarkeit), `liga` (die fünf Säle der Liga, mit `schnell.html`), `finger` (Halten und Tippen im Liga-Turm, misst Zeiten), `ankunft` (kein Gegner direkt vor einem Ankunftsfeld), `reise` (einmal durch die Welt), `zufall`, `kaempfe` (alle Trainer), `netz` (fehlende Bilder), `raster` (gleich große Pixel), `anfang` (neues Spiel per Tipp), `revanche` und `doppeltipp` (nichts wird aus Versehen bestätigt), `hallenstand` (Rückkehr nach einer Niederlage, mit `schnell.html`), `geruecht` (Gerüchte, Odos Hinweise, Inschriften), `ringweg` (Wege, Funde, Familien, Geschichten und Tiere am Ringweg, Katalognamen), `umstieg` (in der vorigen Fassung speichern, in der neuen weiterspielen, mit den echten Dateien). `staende` und `start_alt` brauchen eine Testkopie der vorherigen Fassung, der Pfad steht in `start_alt.js`. Alle Prüfungen laufen in WebKit am Rechner und ersetzen keinen Test auf dem iPhone.
 
 ## Küstenhalle und Moorhalle ab 30.12.2026
 
@@ -45,7 +45,7 @@ Die schwere Fassung nutzt die Grundrisse vom 28. Dezember. Die Reise startet üb
 - **Küste** hat elf Kammern und sechs Räder. Gegen das Rad laufen oder davor bestätigen. Wasser fließt nur von einer vollen Kammer in eine leere. Die Symbole am Rand kennzeichnen entfernte Kammern. Wenn die Wirkung außerhalb des Bildes liegt, zeigt die Kamera kurz die ganze Halle. Die erste Bewegung beendet den Überblick. Sobald Sören erreicht ist, bleiben alle Kammern leer.
 - **Moor** hat einen waagerechten Spiegel in Zeile 8. Nur ein möglicher Schritt der Spielfigur bewegt das Bild. Vier Wände auf der unteren Seite sind begehbar. Vier andere bleiben für die Spielfigur auch nach Gral gesperrt und lassen nur das Bild durch. Hinter dem Glas blockieren besiegte Gegner das Bild weiterhin. Auf der unteren Seite bleiben Rückkämpfe mit Sil, Ora und Gral über das Bild möglich.
 - **Die Irrlichter** zeigen in der Moorhalle kurze Wegstücke vor und hinter dem Glas. Die zum aktuellen Gegner gehörenden Lichter leuchten heller. Die acht durchlässigen Scheiben haben einen mintgrünen, unterbrochenen Reflex. Beim ersten Durchqueren wird die Scheibe zum Portal. Wer Bewegungen reduziert, sieht an jedem dieser Fenster eine feste Lichtspur.
-- **Bedienung** in beiden Hallen und in der Probe kommt ohne die Schaltfläche „Tipp / Schritt“ und die Taste T aus. Das nächste Ziel bleibt unter dem Spielfeld sichtbar. Die beiden Reiter oben in der Probe wechseln die Halle.
+- **Bedienung** in beiden Hallen und in der Probe kommt ohne die Schaltfläche „Tipp / Schritt“ und die Taste T aus. Das nächste Ziel bleibt unter dem Spielfeld sichtbar. Die Reiter oben in der Probe wechseln die Halle, seit dem 02.01.2027 auch zur Liga.
 - **Speichern** verwendet weiter Format 7. Das Feld `puzzle.plan` unterscheidet den neuen Grundriss von einem älteren Rätsel mit gleichem Namen. Beim Umstieg in einer der beiden Hallen beginnt die Figur am Eingang. Siege und ein früher erreichter Küstensteg bleiben erhalten. Zum neuen Stand gehören `voll` oder `bild` und `revealed`.
 
 ### Bilder und Prüfungen
@@ -60,7 +60,7 @@ Die Kampfansicht reserviert feste Flächen für Bild, Nachricht und Aktionen. Im
 
 - Im Menü **Gefährten** lässt sich neben dem Anführer ein **Doppelpartner** wählen. Über **Doppel · Automatik** gilt wieder die Reihenfolge im Team. Ist der Partner erschöpft oder selbst Anführer, startet der nächste fitte Gefährte. Beim Ablegen in der Box erlischt die Auswahl. Das optionale Feld `partnerIdx` im Spielstandformat 7 speichert die Position zum Zeitpunkt des Sicherns. Im Spiel bleibt die Auswahl beim Gefährten, auch wenn ein anderes Teammitglied in die Box wechselt.
 - Die Waldhalle zeigt beim Eintritt das eigene Feld und die vier Nachbarfelder. Erkundete Wege bleiben bis zum Sieg über Mira erhalten, auch nach dem Laden und wenn man die Halle verlässt. Der Nebel wird aus der Sichtmaske und einem einmal gezeichneten Hintergrund zusammengesetzt. Verborgene Trainer und ihre Schatten kommen erst nach der Entdeckung auf die Karte.
-- In der Kraterhalle liegt am rechten Rand ein durchgehender Weg über einen Zwischenstein. Der obere Abschnitt kühlt vier Sekunden lang gemeinsam ab. Die Anzeige unterscheidet Warten, einzelne Schritte und Gedrückthalten. Bild und Kollision verwenden die Zonen aus `ARENA_DEFS` und denselben Takt. In der Liga gilt die Anzeige auch für die Flut.
+- In der Kraterhalle liegt am rechten Rand ein durchgehender Weg über einen Zwischenstein. Der obere Abschnitt kühlt vier Sekunden lang gemeinsam ab. Die Anzeige unterscheidet Warten, einzelne Schritte und Gedrückthalten. Bild und Kollision verwenden die Zonen aus `ARENA_DEFS` und denselben Takt. Die Flut der alten Liga-Halle gibt es seit dem 02.01.2027 nicht mehr.
 
 ### Kampfregeln
 
@@ -153,7 +153,7 @@ Die vier Ringwegkarten werden im Spiel aus ihren Grundrissen aufgebaut. Den Bode
 
 ## Rückkehr in die Hallen und Doppeltipps ab 01.01.2027
 
-**Eine Halle bleibt, wie man sie verlassen hat**, bis der Meister besiegt ist. Nach einer Niederlage geht es direkt vor dem Gegner weiter, mit demselben Wasserstand, Spiegelbild, denselben Steinen und erkundeten Wegen. Das gilt auch, wenn man zum Heilen hinausgeht oder schnell reist. Nur nach Niederlagen zu speichern hätte das Verlieren zum besseren Weg gemacht. An der Hallentür wählt man zwischen „Weiter bei Mia“ und „Von vorn“. Die Frage kommt nur, wenn es etwas zu verlieren gibt: mehr als sechs Felder Abstand zum Eingang, verschobene Steine oder umgeleitetes Wasser (`standLohnt`). Die Liga beginnt weiter von vorn.
+**Eine Halle bleibt, wie man sie verlassen hat**, bis der Meister besiegt ist. Nach einer Niederlage geht es direkt vor dem Gegner weiter, mit demselben Wasserstand, Spiegelbild, denselben Steinen und erkundeten Wegen. Das gilt auch, wenn man zum Heilen hinausgeht oder schnell reist. Nur nach Niederlagen zu speichern hätte das Verlieren zum besseren Weg gemacht. An der Hallentür wählt man zwischen „Weiter bei Mia“ und „Von vorn“. Die Frage kommt nur, wenn es etwas zu verlieren gibt: mehr als sechs Felder Abstand zum Eingang, verschobene Steine oder umgeleitetes Wasser (`standLohnt`). Die Kampfserie der Liga beginnt weiter von vorn, ihre Flammen bleiben (siehe unten).
 
 - **Warum der Platz dazugehört:** Vor Mia sind 18 Wasserverteilungen möglich. Bei neun davon müsste man vom Eingang aus wieder Räder drehen, bis zu fünfmal. Der Wasserstand allein reicht also nicht.
 - **Im Code:** `hallenstandMerken` läuft an genau zwei Stellen, in `gotoLoc` und in `returnToInn`. `halleBetreten` entscheidet, `halleFortsetzen` stellt den Besuch über `restorePuzzle` wieder her, dieselbe Funktion wie beim Laden. Wer ein neues Rätsel baut, pflegt nur `puzzleSnapshot` und `restorePuzzle`, die Rückkehr kommt dann von selbst.
@@ -198,3 +198,46 @@ Alles automatisch in WebKit, kein echtes iPhone.
 | Aufgabe danach zu Ende gespielt: Yssa besiegt, Umbrakor erscheint, Belohnung von Odo | in Ordnung |
 | 18.083 Spielstände aus der Fassung mit 1.037.482 Bytes und zurück, dazu alle Arten auf vier Levelstufen | laden ohne Verlust |
 | Alle übrigen Prüfskripte außer `staende` und `kampf` | in Ordnung. `kampf-und-wald` nennt weiter nur den bekannten Fund bei 320 × 568, auch an der vorigen Fassung |
+
+## Liga-Turm ab 02.01.2027
+
+**Die Liga-Halle hat fünf Säle übereinander. In jedem wartet ein Meister allein auf seiner Bühne, im Scheinwerferlicht. Davor liegt sein Rätsel, hinter ihm führt die Treppe in den nächsten Saal.** Ganz oben sitzt Vera auf dem Thron, dort gibt es kein Rätsel mehr. Die alte Halle hatte einen Eisstreifen ohne Aufgabe und eine Flut, die man nur abwarten musste.
+
+| Saal | Meister | Rätsel | gemessen |
+|---|---|---|---|
+| Tanzsaal | Aria | 30 Platten, jede genau einmal betreten. Ein Schritt zurück auf dem eigenen Weg löscht sie wieder, ein Goldfaden zeigt ihn | 12 Lösungen je Startfeld |
+| Dojo | Kwon | Irrgarten aus Brettern, vier Schläge. Ein Schlag bricht alle Bretter, die in seiner Richtung direkt hintereinander stehen | mit drei Schlägen unlösbar, mit vieren zwei Lösungen (spiegelgleich) |
+| Eissaal | Vega | zwei Schalen gleichzeitig auf ihre Siegel schieben, sie gleiten, bis etwas sie aufhält. Die rosa liegt nach einem Stoß richtig, muss für die orange aber noch einmal weichen und als Stopper dienen | mindestens 5 Stöße, mit allen Wegen 25 Eingaben. Ohne den Kniff unlösbar |
+| Theater | Oberon | sechs Vorhänge mit je einer Lücke, sechs Seile, jedes bewegt zwei. Alle Lücken in die Mitte | mindestens 3 Züge für Rot und 4 für Violett. Nur Violett braucht einen Vorhang am Anschlag |
+| Thronsaal | Vera | keins | |
+
+- **Schwierigkeit:** Die erste Fassung brauchte im Eissaal 11 Stöße (Schalen auf 8,8 und 13,8) und im Theater 15 Züge (`4,4,1,4,4,0`). Das war dem Nutzer am 02.01. zu schwer. Seitdem gilt für die Liga: ein Kniff je Rätsel, höchstens etwa fünf bis sieben Züge. Geändert sind nur `SCHALEN` und `VORHANG_START`, Karten und Bilder nicht.
+- **Was bleibt:** Gelöste Rätsel bleiben für immer gelöst (`state.events`, `liga-raetsel-0` bis `3`). Nach einer Niederlage oder beim Hinausgehen beginnt nur die Serie der Kämpfe neu, und zwar im Tanzsaal. Ein halb gelöstes Rätsel steht dann wieder am Anfang.
+- **Festsitzen:** Im Dojo und im Eissaal stellt der Gong neben der Treppe alles zurück und nennt noch einmal die Regel. Im Eissaal und im Theater ist die Lösung aus jeder Stellung erreichbar. Gäste auf den Rängen geben in jedem Saal einen Hinweis.
+- **Eine gehaltene Taste** läuft nur, auch am Steuerkreuz. Schlagen, stoßen und ziehen geht nur mit einem neuen Druck. `laufen` gibt dafür an `movePlayer` weiter, ob die Taste gehalten ist.
+- **Ein Tipp, während die Figur rutscht** oder eine Schale gleitet, geht nicht verloren. Er steht in `vorgemerkt` und wird danach ausgeführt (`nachholen`). Es gilt der letzte, und nur in der Liga. Beides prüft `pruefen/finger.js` mit echten Zeiten.
+- **Mitte:** Die Säle sind gerade viele Felder breit, ihre Mitte liegt zwischen den Spalten 10 und 11. Auf den Stufen und auf der Bühne (Zeilen 4 und 3) zeichnet `ligaMitte` die Figur deshalb ein halbes Feld versetzt, genau vor den Meister. Gespeichert und gerechnet wird weiter mit dem Feld. Der Meister selbst steht auf beiden Feldern (`thron`) und mit `BUEHNE_HOCH` etwas weiter hinten, damit die Figur ihn nicht verdeckt.
+- **Im Code:** `state.etage` zählt ab 0 und steht nur im Spielstand, wenn man in der Liga ist. Format 7 bleibt. Die Karte des Tanzsaals steht in `ARENA_DEFS[7]`, die der anderen in `LIGA_ETAGEN`. `LIGA_SAELE` nennt Name, Regel und Ansagen, `ligaRaetsel` den Anfangszustand, `ligaGriff` und `ligaSchritt` verarbeiten die Eingaben, `ligaLaden` prüft gespeicherte Rätsel. Zeichnen: `ligaFest`, `ligaBoden`, `ligaLicht`, `ligaDinge`, `ligaVorn`.
+- **Zeichen auf den Karten:** `t` Tanzplatte, `b` Brett, `I` Eis, `h` Vorhang, `z` Zugseil, `g` Gong, `Y` Sperre vor der Bühne, `N` Treppe hinauf, `D` Treppe hinunter oder Ausgang.
+- **Ältere Spielstände** kennen nur einen Saal. Wer dort mitten in der Serie stand, beginnt am Eingang des Stockwerks, das zu seinen Siegen passt. Die Rätsel darunter gelten als gelöst. Champions finden alle Säle offen.
+- **Grundriss ändern:** Erst rechnen, dann bauen. `pruefen/liga.js` probiert mit der echten Steuerung jede Stellung in Dojo, Eissaal und Theater und zählt alle Wege im Tanzsaal. Weicht eine Zahl von der Tabelle ab, schlägt es an.
+- **Bilder:** `malen/liga_turm.py` malt alle fünf Säle. Jeder hat einen eigenen Boden (`boden_halle7.png`, `boden_halle7_1.png` bis `_4.png`). Platten, Bretter, Eis, Schalen, Vorhänge und Seile sind Einzelbilder unter `WELT.orte.halle7….saal`, die Leute auf den Rängen stehen unter `gaeste`. Vorschau: `python3 liga_turm.py bild.png 3` zeigt das Theater, mit `frei` dahinter nach der Lösung. Die Sitzordnung steht zweimal, in `RANG` für das Bild und in `LIGA_RANG` für die Zurufe. Beide müssen zusammenpassen.
+- **`?hallenprobe`** hat einen dritten Reiter **Liga**. Dort zählt jede Begegnung als Sieg, man kann also nur die Rätsel spielen.
+
+**Ankunft auf Route 8:** Feuer-Ausbilderin Rana stand direkt vor dem Feld, auf dem man ankommt. Der erste Schritt löste den Kampf aus. Sie steht jetzt neben dem Weg. `pruefen/ankunft.js` geht von jedem Ankunftsfeld des Spiels geradeaus und verlangt zwei freie Schritte bis zum ersten Gegner.
+
+### Prüfstand vom 02.01.2027, Liga-Turm
+
+Alles automatisch in WebKit, kein echtes iPhone.
+
+| Prüfung | Ergebnis |
+|---|---|
+| `liga`: 2.224 Stellungen im Dojo, 122.009 im Eissaal und 250 im Theater mit der echten Steuerung, der ganze Turm mit 14-mal Laden, 44 Zurufe, 17.526 alte, neue und kaputte Spielstände | in Ordnung. Neun der ersten zehn Teile liefen auch an der vorigen Halle und schlugen dort an |
+| `liga`, Teil `mitte`: Abstand der gezeichneten Figur zur Mitte vor jedem Meister, am Bild gemessen | in allen fünf Sälen höchstens ein Punkt, in der Fassung davor 9 bis 13 |
+| `finger`: Halten und Tippen auf dem Steuerkreuz mit echten Zeiten | in Ordnung, an der ersten Turmfassung schlagen beide Teile an |
+| Ganzer Turm in der unveränderten Datei (`?hallenprobe`), nur mit Tippen, bei 375 × 667, 390 × 844 und 430 × 932 | gelöst, 173 Eingaben |
+| Rund 82.800 zufällige Eingaben: laufen, schlagen, schieben, ziehen, laden, verlieren, hinaus und hinein | nichts bleibt hängen, 120-mal bis zum Titel |
+| `ankunft`: 575 Ankünfte, auch auf jeder Treppe | in Ordnung, in der Fassung mit 1.181.539 Bytes schlägt sie bei Rana und Aria an |
+| Automatischer Testspieler von der Liga bis zu Hera und allen elf Aufgaben | Champion beim ersten, Hera beim dritten Versuch, keine Fehlermeldung. Die Reise vom Titelbild bis zur Liga lief mit der ersten Turmfassung |
+| 18.059 Spielstände aus der Fassung mit 1.181.539 Bytes, 18.535 zurück, dazu alle Arten auf vier Levelstufen | laden ohne Verlust. Wer in der alten Liga-Halle stand, beginnt am Eingang des passenden Saals |
+| Alle übrigen Prüfskripte außer `staende` | in Ordnung. `kampf-und-wald` nennt weiter nur den bekannten Fund bei 320 × 568 |

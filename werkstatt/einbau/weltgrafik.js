@@ -3,7 +3,7 @@
 // WELT_ORDNER verweist auf die Bilder. Die Angaben dazu stehen in WELT.
 // Fehlt ein Bild oder wurde die Karte seitdem geändert, zeichnet drawWorldKacheln den Ort wie früher.
 // Die Karte und das zugehörige Bild gemeinsam aktualisieren. Siehe werkstatt/LIESMICH.md.
-const WELT_ORDNER='welt/2/';
+const WELT_ORDNER='welt/3/';
 const WELT=/*WELT*/{};
 // Kammern und Schilder verwenden dieselben Zeichen. Fertige Pixelbilder werden
 // wiederverwendet, nur die Wellen und die Hinweise wechseln während des Laufs.
@@ -276,11 +276,234 @@ function spiegelFigur(p,M,r,anim,k){
 function zielMarke(cx,cy,t){
   const tr=hallenZiel();
   if(!tr||tr.istMeister)return;
-  const x=tr.pos[0]*TILE+11-cx,y=tr.pos[1]*TILE-12-cy+Math.round(1.5*Math.sin(t*3));
+  // in der Liga trägt jeder schon eine Krone, der Pfeil schwebt darüber
+  const hoch=inLeague()?(WELT.leute?.[7]?.[tr.name]?.h||30)-1+(tr.thron?BUEHNE_HOCH:0):12;
+  const x=tr.pos[0]*TILE+(tr.thron?22:11)-cx,y=tr.pos[1]*TILE-hoch-cy+Math.round(1.5*Math.sin(t*3));
   wctx.fillStyle='#492d40';
   for(let j=0;j<6;j++)wctx.fillRect(x-6+j,y+j,13-j*2,4);
   for(let j=0;j<6;j++){
     wctx.fillStyle=j<2?'#fff5ad':'#ffbf43';wctx.fillRect(x-5+j,y+j+1,11-j*2,1);
+  }
+}
+
+// ---- Liga-Turm: was sich in den fünf Sälen bewegt ----
+// o.saal trägt die Einzelbilder des Saals. Platten, Eis und Siegel liegen am Boden, alles andere steht und verdeckt.
+const LIGA_MITTE=11*TILE,LIGAFARBE=['#ff9cc8','#ffb04a','#7fe0ff','#c79bff','#ffd35a'],LIGADUNKEL=[.22,.13,.28,.34,0];
+const ligaJubelt=()=>inLeague()&&welt.jubel!==undefined&&wfx.t>=welt.jubel&&wfx.t<welt.jubel+3.4;
+const sanft=k=>k<=0?0:k>=1?1:k*k*(3-2*k);
+// Bretter, die gerade stehen. Nach der Lösung bersten die übrigen von der Figur aus wie eine Welle.
+function ligaBretter(){
+  const p=state.arenaPuzzle,L=[];
+  if(state.etage!==1||p?.kind==='saal'&&!(saalOffen()<1))return L;
+  const q=p.alt||p,von=p.von;
+  LIGA_KARTEN[1].forEach((r,y)=>[...r].forEach((c,x)=>{
+    if(c!=='b'||q.kaputt?.includes(x+','+y))return;
+    const ab=von?p.seit+.05*(Math.abs(x-von[0])+Math.abs(y-von[1])):Infinity;
+    if(wfx.t<ab)L.push([x,y]);
+  }));
+  return L;
+}
+// Kommt zu den festen Dingen des Saals: Gäste, Bretter und Splitter. Wird nur neu zusammengesetzt, wenn sich davon etwas ändert.
+function ligaFest(o){
+  const S=[],G=o.gaeste||[],q=o.saal;
+  if(!ligaJubelt())for(let i=0;i<G.length;i+=4)S.push([G[i],G[i+1],G[i+2],G[i+3],(i/4*3)%4,0]);
+  if(q.brett){
+    const da=new Set(ligaBretter().map(f=>f.join()));
+    LIGA_KARTEN[1].forEach((r,y)=>[...r].forEach((c,x)=>{
+      if(c!=='b')return;
+      const steht=da.has(x+','+y),b=steht?q.brett[(x+y)%2]:q.rest[(x*3+y)%4];
+      S.push([b[0],x*TILE+b[1],y*TILE+b[2]-(steht?10:0),steht?(y+1)*TILE-.6:y*TILE-8,-1,0]);
+    }));
+  }
+  return S;
+}
+function ligaMerkmal(){return ligaJubelt()+(state.etage===1?ligaBretter().join(';'):'');}
+// Das Eis schmilzt von den beiden Siegeln aus. Die Kante ist zackig statt weich.
+function ligaSchmelze(q,k){
+  let c=welt.eis;
+  if(!c||k<welt.eisK){
+    c=welt.eis=document.createElement('canvas');c.width=12*TILE;c.height=8*TILE;
+    weltStempel(c.getContext('2d'),q.eis[0],q.eis[1],q.eis[2]);
+  }
+  welt.eisK=k;
+  const g=c.getContext('2d'),r=k*190,mx=6*TILE,my=(SCHALEN[0].siegel[1]-6)*TILE+11;
+  for(let y=-Math.round(r);y<=r;y+=2){
+    const w=Math.round(Math.sqrt(r*r-y*y)*1.1+(h2(my+y,3)-.5)*14);
+    if(w>0)g.clearRect(mx-w,Math.round(my+y),2*w,2);
+  }
+  return c;
+}
+// Liegt etwas lose am Boden? Dann kommen die festen Dinge danach noch einmal darüber.
+function ligaBoden(q,cx,cy){
+  if(!q.eis)return false;
+  const k=saalOffen();
+  if(k<=0)weltStempel(wctx,q.eis[0],5*TILE+q.eis[1]-cx,6*TILE+q.eis[2]-cy);
+  else if(k<1)wctx.drawImage(ligaSchmelze(q,k),5*TILE-cx,6*TILE-cy);
+  return k<1;
+}
+// halbe Breite des Scheinwerfers in einer Zeile der Karte, außen und innen
+function ligaKegel(y){
+  if(y<TILE||y>=98)return [0,0];
+  const a=Math.round(y>82?50*Math.sqrt(1-((y-82)/17)**2):Math.min(50,13+(y-TILE)*.47));
+  return [a,Math.max(0,a-7)];
+}
+// Der Saal liegt im Halbdunkel, nur die Bühne steht im Licht. Ist das Rätsel gelöst, wird es heller.
+function ligaLicht(q,cx,cy,t){
+  const g=wctx,i=state.etage||0,z=weltRuhig.matches?0:t,auf=saalOffen(),ziel=LIGADUNKEL[i]*(1-.55*auf),an=i>3?0:i===3?sanft((auf-.62)/.3):1;
+  welt.kuehl=welt.kuehl===undefined||weltRuhig.matches?ziel:welt.kuehl+(ziel-welt.kuehl)*.05;
+  const d=welt.kuehl,ton=a=>'rgba(26,26,74,'+a.toFixed(3)+')',mx=LIGA_MITTE-cx;
+  welt.ton=d>.01?ton(d):'';
+  if(welt.ton){
+    g.fillStyle=ton(d*(1-an));if(an<1)g.fillRect(0,0,WELT_N,WELT_N);
+    if(an>0){
+      const oben=Math.max(0,TILE-cy),unten=98-cy;
+      g.fillStyle=ton(d*an);if(oben)g.fillRect(0,0,WELT_N,oben);g.fillRect(0,unten,WELT_N,WELT_N-unten);
+      for(let y=oben;y<unten;y+=2){const [a]=ligaKegel(y+cy);g.fillRect(0,y,mx-a,2);g.fillRect(mx+a,y,WELT_N-mx-a,2);}
+      g.fillStyle=ton(d*an*.45);
+      for(let y=oben;y<unten;y+=2){const [a,b]=ligaKegel(y+cy);g.fillRect(mx-a,y,a-b,2);g.fillRect(mx+b,y,a-b,2);}
+    }
+  }
+  if(an>0){g.fillStyle=LIGAFARBE[i];g.globalAlpha=.13*an;for(let y=Math.max(0,TILE-cy);y<98-cy;y+=2){const b=ligaKegel(y+cy)[1];g.fillRect(mx-b,y,2*b,2);}g.globalAlpha=1;}
+  // ---- was selbst leuchtet, bleibt hell
+  const p=state.arenaPuzzle,alt=p?.alt||p;
+  if(q.platte){
+    const w=p?.kind==='saal'?alt.pfad||TANZPLATTEN:p?.pfad||[];
+    w.forEach((f,n)=>{
+      const [x,y]=f.split(',').map(Number),s=p.kind==='saal'?(p.seit===undefined?1:t-p.seit-n*.022):n===w.length-1?t-p.an:1;
+      weltStempel(g,q.platte[0],x*TILE+q.platte[1]-cx,y*TILE+q.platte[2]-cy);
+      if(s>=0&&s<.3){g.fillStyle='rgba(255,255,255,'+(.85*(1-s/.3)).toFixed(2)+')';g.fillRect(x*TILE-cx,y*TILE-cy,TILE,TILE);}
+    });
+    // Ein Goldfaden von Stern zu Stern zeigt den eigenen Weg, auf dem man zurückgehen kann.
+    if(p?.kind==='tanz')for(let n=1;n<w.length;n++){
+      const [a,b]=w[n-1].split(',').map(Number),[x,y]=w[n].split(',').map(Number),u=Math.min(a,x)*TILE+11-cx,v=Math.min(b,y)*TILE+11-cy;
+      for(const [f,r] of [['#d85a92',3],['#ffc947',2],['#fff3b0',1]]){g.fillStyle=f;if(a!==x)g.fillRect(u+6,v-r,TILE-12,2*r-1);else g.fillRect(u-r,v+6,2*r-1,TILE-12);}
+    }
+  }
+  if(q.faust)for(let n=0;n<(p?.kind==='bretter'?p.schlaege:0);n++)weltStempel(g,q.faust[0],(5+n)*TILE+1+q.faust[1]-cx,15*TILE+1+q.faust[2]-cy);
+  if(q.schein)SCHALEN.forEach((f,n)=>{
+    const [x,y]=schalenBild(n,t),[b,dx,dy]=q.schein[n];
+    g.globalAlpha=.62+.18*Math.sin(z*2.3+n*1.7);weltStempel(g,b,Math.round(x*TILE)+11-34+dx-cx,Math.round(y*TILE)+13-34+dy-cy);g.globalAlpha=1;
+    if(p?.kind!=='schalen'||schalenOrt(n).join()===f.siegel.join())return;       // gesuchtes Siegel
+    const u=f.siegel[0]*TILE-cx,v=f.siegel[1]*TILE-cy,a=Math.round(1+1.5*Math.sin(z*4+n*3));g.fillStyle=LIGAFARBE[n];
+    for(const [r,s] of [[0,0],[1,0],[0,1],[1,1]]){const ex=r?u+TILE+a-2:u-a,ey=s?v+TILE+a-2:v-a;g.fillRect(r?ex-5:ex,ey,7,2);g.fillRect(ex,s?ey-5:ey,2,7);}
+  });
+}
+// Wo eine Schale gerade zu sehen ist: gleitend, nach einem vergeblichen Stoß ruckend oder ruhig
+function schalenBild(i,t){
+  const [x,y]=schalenOrt(i),p=state.arenaPuzzle,q=(p?.alt||p)?.gleitet;
+  if(q?.i!==i||t>=q.seit+q.dauer)return [x,y];
+  const s=Math.max(0,(t-q.seit)/q.dauer),[a,b]=q.ruck||[0,0],r=.13*Math.sin(s*Math.PI);
+  return [q.von[0]+(x-q.von[0])*s+a*r,q.von[1]+(y-q.von[1])*s+b*r];
+}
+// Eigene kleine Leinwand je Vorhang, neu bemalt nur, wenn er sich bewegt
+function ligaTafel(name,w,h,stand,malen){
+  const L=welt.tafeln=welt.tafeln||{};let c=L[name];
+  if(!c){c=L[name]=document.createElement('canvas');c.width=w;c.height=h;c.stand=null;}
+  if(c.stand!==stand){c.stand=stand;const g=c.getContext('2d');g.clearRect(0,0,w,h);g.imageSmoothingEnabled=false;malen(g);}
+  return c;
+}
+function ligaVorhaenge(q,M,t){
+  const p=state.arenaPuzzle,alt=p?.alt||p,auf=saalOffen(),B=14*TILE,stueck=(g,[i,dx,dy],sx,w,x,y=0)=>{
+    const D=WELT.bilder,n=i*5;if(w>0)g.drawImage(weltBild[WELT.blaetter[D[n+4]]],D[n]+sx-dx,D[n+1],w,D[n+3],x,y+dy,w,D[n+3]);
+  };
+  // die sechs Vorhänge im Saal
+  const zug=alt?.zug,s=zug?sanft((t-zug.seit)/ZUGZEIT):1,weit=Math.round(sanft(auf/.5)*5*TILE);
+  for(let v=0;v<6;v++){
+    const y=11-v,steht=alt?.stand?alt.stand[v]:2,ort=zug&&s<1?zug.alt[v]+(steht-zug.alt[v])*s:steht,lampe=ort===2&&auf<.15;
+    const c=ligaTafel('bahn'+v,B,36,[ort.toFixed(2),weit,lampe].join(),g=>{
+      if(weit){                                                    // nach der Lösung gleiten beide Hälften an den Rand
+        const w=6*TILE-weit;
+        stueck(g,q.bahn[v%2],10*TILE-w,w,0,2);stueck(g,q.bahn[v%2],12*TILE,w,8*TILE+weit,2);
+        if(w>TILE){stueck(g,q.stange,0,w,0);stueck(g,q.stange,B-w,w,B-w);}
+        return;
+      }
+      stueck(g,q.bahn[v%2],Math.round(4*TILE+(2-ort)*2*TILE),B,0,2);stueck(g,q.stange,0,B,0);
+      if(lampe)weltStempel(g,q.lampe[0],B/2-7+q.lampe[1],q.lampe[2]-1);
+    });
+    M.push([(y+1)*TILE-.2,c,4*TILE,(y+1)*TILE-34]);
+  }
+  // Seile: das gezogene senkt sich kurz, am Ende verschwinden alle nach oben
+  const hoch=Math.round(sanft(auf/.35)*110);
+  if(hoch<110)SEILE.forEach((q2,k)=>{const b=q.seil[k<3?0:1],tief=zug?.k===k&&t<zug.seit+.24?6:0;M.push([14*TILE-1,b[0],q2.x*TILE+1+b[1],14*TILE-79+b[2]+tief-hoch]);});
+  // der große Vorhang vor Oberons Bühne
+  const offen=Math.round(sanft((auf-.34)/.5)*(7*TILE-20)),w=7*TILE-offen;
+  M.push([5*TILE-8,ligaTafel('tuch',B,92,''+offen,g=>{stueck(g,q.tuch[0],offen,w,0);stueck(g,q.tuch[1],0,w,7*TILE+offen);}),4*TILE,10]);
+}
+function ligaDinge(o,M,cx,cy,t){
+  const q=o.saal,auf=saalOffen(),G=o.gaeste||[];
+  if(ligaJubelt())for(let i=0;i<G.length;i+=4)M.push([G[i+3],G[i],G[i+1],G[i+2]-Math.round(4*Math.abs(Math.sin(wfx.t*8+i*.7)))]);
+  if(q.band&&auf<.5){const b=q.band[weltRuhig.matches?0:Math.floor(t*6)%3];M.push([8*TILE-1,b[0],LIGA_MITTE-20+b[1],8*TILE-26+b[2]-Math.round(auf*14),0,1-auf*2]);}
+  if(q.schale){
+    SCHALEN.forEach((_,i)=>{
+      const [x,y]=schalenBild(i,t),px=Math.round(x*TILE),u=Math.round((y+1)*TILE),b=q.schale[i],l=q.flamme[i][weltRuhig.matches?0:Math.floor(t*7+i*1.3)%3];
+      weltStempel(wctx,WELT.schatten,px+3-cx,u-6-cy);
+      M.push([u-1,b[0],px-3+b[1],u-24+b[2]],[u-.9,l[0],px+3+l[1],u-33+l[2]]);
+    });
+    if(auf<1){const weg=Math.round(auf*36);M.push([5*TILE-1,q.wand[0],LIGA_MITTE-27+q.wand[1],5*TILE-35+q.wand[2]+weg,weg]);}
+  }
+  if(q.bahn)ligaVorhaenge(q,M,t);
+}
+function ligaPfeil(x,y,d,hell){          // kleiner Pfeil nach links (-1) oder rechts (1)
+  const g=wctx;
+  for(const [r,f] of [[1,'#2a1733'],[0,hell?'#fff5ad':'#8f8299']]){g.fillStyle=f;for(let j=0;j<6;j++)g.fillRect(x+d*(j-3)-r,y-5+j-r,1+2*r,11-2*j+2*r);}
+}
+// Beim Schlag wackelt das Bild einen Augenblick
+function ligaRuck(){
+  const p=state.arenaPuzzle,s=wfx.t-((p?.alt||p)?.bruch?.seit??-9);
+  return s<.16&&!weltRuhig.matches?[2,-2,1,-1][Math.floor(s/.04)]:0;
+}
+// Liegt über allem: Hinweise, Splitter und Konfetti
+function ligaVorn(q,cx,cy,t){
+  const g=wctx,p=state.arenaPuzzle,[dx,dy]=state.facing||[0,0],fx=state.px+dx,fy=state.py+dy,ruhig=!wfx.anim&&!dialogAktiv,z=weltRuhig.matches?0:t,wipp=Math.round(1.5*Math.sin(z*5));
+  // Wer vor einem Seil steht, sieht, welche zwei Vorhänge es bewegt. Grau: Der Vorhang hängt schon am Anschlag.
+  const k=p?.kind==='vorhang'&&ruhig&&!moveLock&&tileAt(fx,fy)==='z'?SEILE.findIndex(s=>s.x===fx):-1;
+  if(k>=0)for(const [v,d] of SEILE[k].zug){
+    const geht=p.stand[v]+d>=0&&p.stand[v]+d<=4;
+    ligaPfeil((7+2*p.stand[v])*TILE-cx+d*(6+(geht?wipp:0)),(11-v)*TILE+4-cy,d,geht);
+  }
+  // Wer vor einem Brett steht, sieht, was ein Schlag zerbricht.
+  if(p?.kind==='bretter'&&ruhig&&p.schlaege){
+    g.globalAlpha=.30+.18*Math.sin(z*6);g.fillStyle='#ffffff';
+    for(const f of brettReihe(fx,fy,dx,dy)){const [x,y]=f.split(',').map(Number);g.fillRect(x*TILE+1-cx,y*TILE-9-cy,TILE-2,12);}
+    g.globalAlpha=1;
+  }
+  // Splitter fliegen auseinander
+  const wurf=(x,y,s,rx,ry)=>{
+    if(s<0||s>.55)return;
+    if(s<.09){g.fillStyle='#fffbe8';g.fillRect(x*TILE+1-cx,y*TILE-8-cy,TILE-2,TILE+6);}
+    for(let i=0;i<13;i++){
+      const w=h2(x*9+i,y)*6.28,v=22+h2(y*7+i,x)*52,px=Math.round(x*TILE+11+(Math.cos(w)*v+rx*46)*s)-cx,py=Math.round(y*TILE+4+(Math.sin(w)*v*.7+ry*34)*s-60*s+190*s*s)-cy,l=3+i%4*2;
+      g.fillStyle='#5a3420';g.fillRect(px-1,py-1,l+2,5);g.fillStyle=['#ffe8b4','#efc684','#c9924f'][i%3];g.fillRect(px,py,l,3);
+    }
+  };
+  if(q.brett){
+    const b=(p?.alt||p)?.bruch;
+    if(b)b.felder.forEach((f,i)=>{const [x,y]=f.split(',').map(Number);wurf(x,y,t-b.seit-i*.04,b.dx,b.dy);});
+    if(p?.kind==='saal'&&p.seit!==undefined&&t<p.seit+2)LIGA_KARTEN[1].forEach((r,y)=>[...r].forEach((c,x)=>{
+      if(c==='b'&&!p.alt.kaputt?.includes(x+','+y))wurf(x,y,t-p.seit-.05*(Math.abs(x-p.von[0])+Math.abs(y-p.von[1])),0,0);
+    }));
+  }
+  if(welt.gong!==undefined&&t-welt.gong<1.1&&(state.etage===1||state.etage===2)){   // der Gong klingt in Ringen aus
+    const s=t-welt.gong;g.strokeStyle='rgba(255,224,130,'+(1-s/1.1).toFixed(2)+')';g.lineWidth=2;
+    for(const r of [0,.28]){const q3=(s-r)*46;if(q3>0){g.beginPath();g.ellipse(14*TILE+11-cx,15*TILE+2-cy,8+q3,(8+q3)*.7,0,0,6.3);g.stroke();}}
+  }
+  if(ligaJubelt()&&!weltRuhig.matches){
+    const s=wfx.t-welt.jubel,F=[LIGAFARBE[state.etage||0],'#ffffff','#ffd35a',LIGAFARBE[((state.etage||0)+2)%5]];g.globalAlpha=Math.min(1,(3.4-s)*1.6);
+    for(let i=0;i<120;i++){
+      const y=-20-h2(i,5)*210+s*(80+h2(i,9)*80);
+      if(y<0||y>WELT_N)continue;
+      g.fillStyle=F[i%4];g.fillRect(Math.round(h2(i,7)*WELT_N+Math.sin(s*3+i)*9),Math.round(y),Math.sin(s*9+i)>0?5:2,i%3?4:3);
+    }
+    g.globalAlpha=1;
+  }
+  // Wohin als Nächstes: zum Meister oder die Treppe hinauf
+  if(saalOffen()<1||dialogAktiv)return;
+  const hin=hallenZiel();
+  if(hin)zielMarke(cx,cy,z);
+  else if((state.etage||0)<4&&state.py>2){
+    const x=LIGA_MITTE-cx,y=2*TILE+6-cy+wipp;g.fillStyle='#492d40';
+    for(let j=0;j<6;j++)g.fillRect(x-1-j,y+j,2+2*j,4);
+    for(let j=0;j<6;j++){g.fillStyle=j<3?'#fff5ad':'#ffbf43';g.fillRect(x-j,y+j+1,Math.max(1,2*j),1);}
   }
 }
 
@@ -297,7 +520,7 @@ function weltOrt(){
   if(state.loc==='protown')return 'lichthausen';
   if(state.loc==='proroute')return 'proroute';
   if(state.loc==='side')return state.sideId;
-  return ({stadt:'stadt',route:'route',arena:'halle'})[state.loc]+state.area;
+  return ({stadt:'stadt',route:'route',arena:'halle'})[state.loc]+state.area+(inLeague()&&state.etage?'_'+state.etage:'');
 }
 // Prüfsumme der Karte. Nur wenn sie noch dieselbe ist wie beim Zeichnen, stimmen Bild und Wände überein.
 function weltPruef(rows){
@@ -548,7 +771,7 @@ function ringZeichen(id,cx,cy,t){
 
 function weltKarteStimmt(id,o){
   if(weltPasst[id]===undefined){
-    const rows=state.loc==='arena'?ARENA_DEFS[state.area].rows:locRows();
+    const rows=inLeague()?LIGA_KARTEN[state.etage||0]:state.loc==='arena'?ARENA_DEFS[state.area].rows:locRows();
     weltPasst[id]=weltPruef(rows)===o.k;
     if(!weltPasst[id])console.warn('Weltgrafik: Die Karte von '+id+' hat sich geändert, das Bild passt nicht mehr. Der Ort wird aus Kacheln gezeichnet.');
   }
@@ -571,6 +794,8 @@ function weltNamen(id,area){
 }
 // Alles aus diesem Gebiet und der Anfang des nächsten, damit beim Betreten nichts mehr lädt
 function weltVorladen(area){
+  // Beim Betreten eines Saals lädt schon das Bild des nächsten.
+  if(area===7&&(inLeague()||istHallenprobe))for(const n of [state.etage||0,(state.etage||0)+1])if(n<5)weltNamen('halle7'+(n?'_'+n:''),7).forEach(weltLade);
   if(istHallenprobe){weltNamen('halle'+area,area).forEach(weltLade);return;}
   const L=[];
   for(const a of [area,area+1]){
@@ -582,7 +807,7 @@ function weltVorladen(area){
     for(const id in SIDE_AREAS)if(SIDE_AREAS[id].parentArea===a&&(!RING[id]||weltOrt()===id))L.push([id,a]);
   }
   for(const [id,a] of L)if(WELT.orte[id])weltNamen(id,a).forEach(weltLade);
-  for(const q of ['gebiet'+(ringOrt()?.landschaft||area),weltOrt()])if(WELT_KAMPF.includes(q)){weltLade('kampf_'+q);weltLade('kampf_'+q+'_2');}
+  for(const q of ['gebiet'+(ringOrt()?.landschaft||area),kampfOrt()])if(WELT_KAMPF.includes(q)){weltLade('kampf_'+q);weltLade('kampf_'+q+'_2');}
 }
 
 // ---- Bedingte Dinge: Schranken, Funde, Spiegel ----
@@ -604,6 +829,7 @@ function weltWahr(b){
 }
 
 // ---- Leute am Ort ----
+const BUEHNE_HOCH=6;                     // so viele Punkte weiter hinten steht ein Meister auf seiner Bühne, damit die Figur ihn nicht verdeckt
 function weltLeute(){
   const L=[],B=WELT.leute[ringOrt()?.landschaft??state.area]||{},n=state.npcGifts||[];
   const dazu=(name,p,pal,zeichen,weg,vorlage=name)=>{if(p&&!WELT.dinglich.includes(name))L.push({n:name,x:p[0],y:p[1],b:B[vorlage],pal,z:zeichen,weg});};
@@ -611,9 +837,10 @@ function weltLeute(){
   hierTrainers().forEach(t=>{
     // Die gerasterte Nebelkante darf weder Köpfe noch Schatten verraten.
     if(nebel&&!state.arenaPuzzle.seen.has(t.pos.join(',')))return;
-    const weg=isDone(t.key),z=[];
-    if(!weg){if(t.kind==='rival')z.push('rivale');else if(t.kind!=='normal')z.push('krone');if(t.dbl)z.push('doppel');}
-    dazu(t.name,t.pos,t.pal,z,weg);
+    if(inLeague()&&!raetselFrei(3)&&t.order===3)return;         // Oberon steht noch hinter dem Vorhang
+    const besiegt=isDone(t.key),z=[],weg=besiegt&&!inLeague();   // die Meister sehen sich den Rest an und bleiben in Farbe
+    if(!besiegt&&!(inLeague()&&t.order===3&&saalOffen()<.75)){if(t.kind==='rival')z.push('rivale');else if(t.kind!=='normal')z.push('krone');if(t.dbl)z.push('doppel');}
+    dazu(t.name,t.thron?[t.pos[0]+.5,t.pos[1]-BUEHNE_HOCH/TILE]:t.pos,t.pal,z,weg);
   });
   const npc=state.loc==='protown'?PROLOGUE_NPCS:state.loc==='stadt'?NPC_DATA[state.area]:state.loc==='side'?SIDE_AREAS[state.sideId].npcs:state.loc==='route'?ROUTE_NPCS[state.area]:null;
   (npc||[]).forEach((np,i)=>{
@@ -658,15 +885,16 @@ function weltBaue(id,o){
   const alt=[];
   welt.leute.forEach((p,i)=>{
     if(!p.b){alt.push(p);return;}
-    const b=p.b[p.r]||p.b.v;S.push([b[0],p.x*TILE+b[1],(p.y+1)*TILE+b[2],(p.y+1)*TILE-.5,(i*3+p.x)%4,p.weg?1:0]);
+    const b=p.b[p.r]||p.b.v;const fuss=Math.round((p.y+1)*TILE);S.push([b[0],p.x*TILE+b[1],fuss+b[2],fuss-.5,(i*3+p.x)%4,p.weg?1:0]);
   });
+  if(o.saal)S.push(...ligaFest(o));
   S.sort((a,b)=>a[3]-b[3]);welt.steht=S;
   for(let f=0;f<4;f++){
     let k=welt.phasen[f];
     if(!k)k=welt.phasen[f]=document.createElement('canvas');
     if(k.width!==WELT_B||k.height!==h){k.width=WELT_B;k.height=h;}
     const z=k.getContext('2d');z.imageSmoothingEnabled=false;z.drawImage(weltBild['boden_'+id],0,0);
-    for(const p of welt.leute)if(p.b)weltStempel(z,WELT.schatten,p.x*TILE+3,(p.y+1)*TILE-6);
+    for(const p of welt.leute)if(p.b)weltStempel(z,WELT.schatten,p.x*TILE+3,Math.round((p.y+1)*TILE)-6);
     for(const q of S)weltStempel(z,q[0],q[1],q[2],0,weltAtmet(q,f),q[5]);
     for(const p of alt){z.globalAlpha=p.weg?.42:1;paintHuman(z,p.pal,p.x*TILE-1,p.y*TILE-1,2);z.globalAlpha=1;}   // noch ohne Bild
   }
@@ -689,15 +917,16 @@ function weltMalen(ppx,ppy){
   // Nur neu zusammensetzen, wenn sich am Ort etwas geändert hat
   const L=weltLeute(),b=welt.blick;
   if(b){if(dialogAktiv)b.bis=jetzt+250;if(jetzt>b.bis)welt.blick=null;else L.forEach(p=>{if(p.x===b.x&&p.y===b.y)p.r=b.r;});}
-  const key=id+'|'+L.map(p=>p.n+p.x+','+p.y+(p.weg?'-':'')+(p.r||'')).join(';')+'|'+(o.wenn||[]).map(q=>weltWahr(q[0])?1:0).join('');
+  const key=id+'|'+L.map(p=>p.n+p.x+','+p.y+(p.weg?'-':'')+(p.r||'')).join(';')+'|'+(o.wenn||[]).map(q=>weltWahr(q[0])?1:0).join('')+(o.saal?ligaMerkmal():'');
   welt.leute=L;
   if(welt.key!==key){welt.key=key;weltBaue(id,o);}
   const g=wctx,t=wfx.t,phase=weltRuhig.matches?0:Math.floor(t/.85)%4,ganz=welt.phasen[phase],steht=welt.steht;
   const klemm=(v,m)=>Math.max(0,Math.min(m,v)),hx=Math.round(ppx*TILE),hy=Math.round(ppy*TILE);
   const schau=(id==='halle2'||id==='halle5')&&state.arenaPuzzle?.ueberblick>t;
-  const normalX=klemm(hx-(WELT_N-TILE)/2,ganz.width-WELT_N);
-  const normalY=id==='halle5'?Math.round((ganz.height-WELT_N)/2):klemm(hy-(WELT_N-TILE)/2,ganz.height-WELT_N);
-  const cx=schau?0:normalX,cy=schau?Math.floor((ganz.height-WELT_B)/2):normalY;
+  // Die Säle der Liga messen samt Rängen 16 mal 16 Felder. Auf schmalen iPhones schiebt sich das Bild nur um die fehlenden Punkte.
+  const normalX=o.saal?3*TILE+klemm(hx-(WELT_N-TILE)/2-3*TILE,16*TILE-WELT_N):klemm(hx-(WELT_N-TILE)/2,ganz.width-WELT_N);
+  const normalY=o.saal?TILE+klemm(hy-(WELT_N-TILE)/2-TILE,16*TILE-WELT_N):id==='halle5'?Math.round((ganz.height-WELT_N)/2):klemm(hy-(WELT_N-TILE)/2,ganz.height-WELT_N);
+  const cx=schau?0:normalX+(o.saal?ligaRuck():0),cy=schau?Math.floor((ganz.height-WELT_B)/2):normalY;
   if(id==='halle2'&&state.arenaPuzzle)state.arenaPuzzle.kamera=[normalX,normalY,WELT_N];
   if(schau){
     g.save();g.fillStyle='#24203a';g.fillRect(0,0,WELT_N,WELT_N);
@@ -729,16 +958,13 @@ function weltMalen(ppx,ppy){
     }
     alles();
   }
+  if(o.saal){if(ligaBoden(o.saal,cx,cy))alles();ligaLicht(o.saal,cx,cy,t);}
   // ---- alles Bewegte: Fußpunkt, Bild oder Fläche, Ort, unten weglassen, Deckkraft
   const M=[],anim=wfx.anim,k=anim?Math.min(1,anim.k):1;
   if(RING[id])ringTiere(id,M,hx,hy);
+  if(o.saal)ligaDinge(o,M,cx,cy,t);
   if(anim!==welt.letzteAnim){if(anim)welt.schritt^=1;welt.letzteAnim=anim;}
   if(o.anim)for(const a of o.anim){const q=a.b[Math.floor(t*a.t)%a.b.length];M.push([a.u,q[0],a.x+q[1],a.y+q[2]]);}
-  if(o.flut)o.flut.rinnen.forEach((r,i)=>{                    // Rinne voll, oder kurz vorher läuft das erste Wasser ein
-    const an=raetsel&&raetsel.kind==='tide',nass=z=>an&&r.nass.includes(Math.floor(z/2)%4),voll=nass(t),bald=!voll&&nass(t+.7);
-    if(voll)mal(o.flut.voll[i][Math.floor(t*2.5)%2],TILE-cx,r.y*TILE-cy);else if(bald)mal(o.flut.kommt[i],TILE-cx,r.y*TILE-cy);
-    const q=o.flut.signal[voll||bald?1:0];for(const x of [TILE+2,21*TILE-11])M.push([r.y*TILE-1,q[0],x+q[1],r.y*TILE-18+q[2]]);
-  });
   if(id==='halle0'){
     if(raetsel&&raetsel.kind==='sokoban'){
       const alt=welt.kuebel;
@@ -769,11 +995,11 @@ function weltMalen(ppx,ppy){
   // ---- Hauptfigur
   const feld=(x,y)=>(rows[y]||'')[x]||'T',f=state.facing||[0,1],r=f[1]>0?'v':f[1]<0?'r':f[0]<0?'s':'e',rutscht=anim&&anim.von&&'I^v<>'.includes(feld(...anim.von))&&!geloest;
   const zx=anim&&k<.5?anim.von[0]:state.px,zy=anim&&k<.5?anim.von[1]:state.py,hoch=feld(zx,zy)===','&&feld(state.px,state.py)===',';
-  const held=WELT.held[state.figur==='maedchen'?'m':'j'][r][anim&&!rutscht&&k<.62?1+welt.schritt:0],fuss=hy+TILE;
+  const held=WELT.held[state.figur==='maedchen'?'m':'j'][r][anim&&!rutscht&&k<.62?1+welt.schritt:0],fuss=hy+TILE,ein=o.saal&&f[1]?2:0;   // von vorn und hinten ist die Figur zwei Punkte zu weit links gezeichnet
   if(id==='halle2')deckRaeder(raetsel,M);
   if(id==='halle5'&&spiegelSichtbar())spiegelFigur(state.arenaPuzzle,M,r,anim,k);
   if(!hoch)mal(WELT.schatten,hx+3-cx,fuss-6-cy);
-  M.push([fuss-(hoch?-3:.4),held[0],hx-3+held[1],fuss-31+held[2],hoch?5:0]);
+  M.push([fuss-(hoch?-3:.4),held[0],hx-3+ein+held[1],fuss-31+held[2],hoch?5:0]);
   if(hoch)WELT.gras[RING[id]?.landschaft||state.area].forEach((b,i)=>M.push([fuss+4+i*.01,b[0],hx+b[1],fuss+b[2]]));
   M.sort((a,b)=>a[0]-b[0]);
   const B=WELT.bilder;
@@ -783,6 +1009,16 @@ function weltMalen(ppx,ppy){
     if(deck<1)g.globalAlpha=deck;
     if(eigen)g.drawImage(i,x-cx,y-cy);else mal(i,x-cx,y-cy,weg);
     g.globalAlpha=1;
+    if(o.saal&&welt.ton){                                     // im Halbdunkel der Liga bleibt dunkel, was davor steht
+      const z=weltHilfe;let da=false;
+      for(const q of steht){
+        if(q[3]<=u||q[1]>=x+w||q[1]+B[q[0]*5+2]<=x||q[2]>=y+h+1||q[2]+B[q[0]*5+3]<=y)continue;
+        if(!da){da=true;z.globalCompositeOperation='source-over';z.clearRect(0,0,w,h);}
+        weltStempel(z,q[0],q[1]-x,q[2]-y,0,weltAtmet(q,phase),q[5]);
+      }
+      if(da){z.globalCompositeOperation='source-atop';z.fillStyle=welt.ton;z.fillRect(0,0,w,h);g.drawImage(z.canvas,0,0,w,h,x-cx,y-cy,w,h);}
+      continue;
+    }
     g.save();g.beginPath();g.rect(x-cx,y-cy,w,h);g.clip();
     for(const q of steht){if(q[3]<=u)continue;const n=q[0]*5;if(q[1]<x+w&&q[1]+B[n+2]>x&&q[2]<y+h+1&&q[2]+B[n+3]>y)mal(q[0],q[1]-cx,q[2]-cy,0,weltAtmet(q,phase),q[5]);}
     g.restore();
@@ -805,10 +1041,11 @@ function weltMalen(ppx,ppy){
   // ---- Zeichen über dem Kopf, nicht beim Gespräch und nicht im Dunkeln der Waldhalle
   for(const p of L){
     if(!p.z.length||p.r||raetsel&&raetsel.seen&&!raetsel.seen.has(p.x+','+p.y))continue;
-    const h=p.b?p.b.h:26,n=p.z.length;
-    p.z.forEach((a,i)=>mal(WELT.zeichen[a],p.x*TILE+5+i*14-(n-1)*7-cx,(p.y+1)*TILE-h-11-cy+(Math.sin(t*3+p.x)>0?1:0)));
+    const h=p.b?p.b.h:26,n=p.z.length,x=p.x*TILE-cx,z=x<0||x>WELT_N-TILE?x+5-(n-1)*7:Math.max(2,Math.min(WELT_N-14*n,x+5-(n-1)*7));   // am Bildrand nicht abschneiden
+    p.z.forEach((a,i)=>mal(WELT.zeichen[a],z+i*14,Math.round((p.y+1)*TILE)-h-11-cy+(Math.sin(t*3+p.x)>0?1:0)));
   }
   if(raetsel?.kind==='spiegel'||raetsel?.kind==='schleuse')zielMarke(cx,cy,zeit);
+  if(o.saal)ligaVorn(o.saal,cx,cy,t);
   if(schau)g.restore();
   else if(id==='halle2')randHinweise(raetsel,cx,cy);
   if(!schau&&id==='halle5'&&cy+WELT_N<366){
@@ -931,8 +1168,9 @@ document.addEventListener('visibilitychange',()=>{welt.key='';});   // iOS verwi
 
 // ---- Kampfhintergründe: ein Bild je Gegend und Halle, für Doppelkämpfe eins mit vier Standplätzen ----
 const WELT_KAMPF=["gebiet0", "gebiet1", "gebiet2", "gebiet3", "gebiet4", "gebiet5", "gebiet6", "gebiet7", "halle0", "halle1", "halle2", "halle3", "halle4", "halle5", "halle6", "halle7", "meisterstadt_archiv", "mooshain_hoehle", "pfad_der_krone"];
+const kampfOrt=()=>inLeague()?'halle7':weltOrt();        // im Liga-Turm haben alle Säle denselben
 function kampfBild(doppel){
-  const ort=weltOrt();
+  const ort=kampfOrt();
   return 'kampf_'+(WELT_KAMPF.includes(ort)?ort:'gebiet'+(ringOrt()?.landschaft||state.area))+(doppel?'_2':'');
 }
 // Gibt false zurück, wenn das Bild fehlt. Dann zeichnet das Spiel den alten Hintergrund

@@ -1,6 +1,6 @@
 """Macht in einer Testkopie alle Namen der obersten Ebene ueber window.G erreichbar. haken_alle.py quelle ziel"""
 import re,sys
-d=open(sys.argv[1],encoding='utf-8').read(); a="showScreen('intro');\nwindow.__booted=true;"; assert d.count(a)==1
+d=open(sys.argv[1],encoding='utf-8').read(); a="if(istHallenprobe){starteHallenprobe();return;}\nshowScreen('intro');\nwindow.__booted=true;"; assert d.count(a)==1   # davor, damit auch ?hallenprobe erreichbar ist
 s=d[d.rindex('<script>'):]; namen=[]
 for z in s.split('\n'):
     m=re.match(r"(?:async )?function\*? ([A-Za-z_$][\w$]*)\(",z) or re.match(r"(?:const|let|var) ([A-Za-z_$][\w$]*)\s*[=;,]",z)

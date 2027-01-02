@@ -231,7 +231,7 @@ async function grenzen(p){
     G.gotoLoc('stadt',2,G.SPAWN_SUED);aus.aufgeraeumt=!G.snapshot().hallenstand?.[2];
     // Liga: weiter nur Valas Hinweis, danach von vorn
     H.stadt(7,0);await H.durchTuer();aus.liga=H.frage()?.name;document.getElementById('npcNext').click();
-    await H.laufe(H.weg(G.hierTrainers()[0]));aus.ligaKampf=S.mode;await H.verlieren();H.vorTuer();await H.durchTuer();aus.ligaDanach=H.frage()?.name;
+    S.events.push('liga-raetsel-0');G.initArenaPuzzle(7);await H.laufe(H.weg(G.hierTrainers()[0]));aus.ligaKampf=S.mode;await H.verlieren();H.vorTuer();await H.durchTuer();aus.ligaDanach=H.frage()?.name;
     document.getElementById('npcNext').click();aus.ligaOrt=[S.loc,S.px,S.py];
     // Kraterhalle: auf der letzten Lavaplatte vor Korr verloren. Die Rückkehr darf nicht in die Glut führen
     H.stadt(4,2);await H.durchTuer();S.px=6;S.py=4;G.wfx.t=Math.ceil(G.wfx.t/8)*8;while(G.tideWet(G.tileAt(6,4)))G.wfx.t+=1;

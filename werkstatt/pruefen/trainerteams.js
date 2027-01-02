@@ -27,8 +27,10 @@ function pruefeTrainerteams(){
   for(const starter of ['blattli','aquappi','flamko'])for(let area=0;area<=7;area++){
     for(const loc of (area?['route','arena']:['proroute','route','arena'])){
       Object.assign(s,{starter,loc,area,sideId:null,quests:{},champion:false,defeated:[]});
-      const liste=G.buildTrainers(),beimStart=JSON.stringify(liste);
-      ok(beimStart===JSON.stringify(G.buildTrainers()),loc+' wechselt beim Betreten');
+      // in der Liga wartet in jedem der fünf Säle einer
+      const alleHier=()=>loc==='arena'&&area===7?[0,1,2,3,4].flatMap(e=>{s.etage=e;return G.buildTrainers();}):G.buildTrainers();
+      const liste=alleHier(),beimStart=JSON.stringify(liste);
+      ok(beimStart===JSON.stringify(alleHier()),loc+' wechselt beim Betreten');
       for(const t of liste){
         const familien=valid(t.team,t.key);alle.add(t.key);
         if(loc==='arena'&&area===7)for(const f of familien)liga.add(f);

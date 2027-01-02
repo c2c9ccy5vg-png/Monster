@@ -10,15 +10,17 @@ def pruef(rows):
         for c in r: h=((h^ord(c))*16777619)&0xffffffff
     return h
 def liste(i): a=s.index('rows:[',i)+6; return re.findall(r"'([^']*)'",s[a:s.index(']',a)])
-def viele(kopf):
+def viele(kopf,n=8):
     i=s.index(kopf); L=[]
-    for _ in range(8): i=s.index('{rows:[',i)+1; L.append(liste(i))
+    for _ in range(n): i=s.index('{rows:[',i)+1; L.append(liste(i))
     return L
 # die Karten, wie sie jetzt im Spiel stehen
 KARTE={'lichthausen':liste(s.index('const PROLOGUE_TOWN={')),'proroute':liste(s.index('const PROLOGUE_ROUTE={'))}
 for kopf,art in (('const MAPS=[','route'),('const CITY_DEFS=[','stadt'),('const ARENA_DEFS=[','halle')):
     for a,r in enumerate(viele(kopf)): KARTE[f'{art}{a}']=[z[:10]+{1:'NN',16:'SS'}[y]+z[12:] if art=='route' and y in(1,16) else z.replace('H','.') if art=='route' else z for y,z in enumerate(r)]
-seite=s.index('const SIDE_AREAS={'); W=json.load(open(f'{AN}/welt.json',encoding='utf-8')); K=json.load(open(f'{AN}/karten.json',encoding='utf-8')); falsch=[]
+for e,r in enumerate(viele('const LIGA_ETAGEN=[',4)): KARTE[f'halle7_{e+1}']=r            # die Saele ueber dem Tanzsaal
+def ganz(q): return {k:ganz(v) for k,v in q.items()} if isinstance(q,dict) else [ganz(v) for v in q] if isinstance(q,list) else int(q) if isinstance(q,float) and q==int(q) else q   # 44.0 als 44 spart einige Kilobyte
+seite=s.index('const SIDE_AREAS={'); W=ganz(json.load(open(f'{AN}/welt.json',encoding='utf-8'))); K=json.load(open(f'{AN}/karten.json',encoding='utf-8')); falsch=[]
 for id,o in W['orte'].items():
     if id not in KARTE: m=re.search(r'\n  '+id+r':\{',s[seite:]); assert m,id+' gibt es im Spiel nicht'; KARTE[id]=liste(seite+m.start())
     if KARTE[id]!=K[id]: falsch.append(id)

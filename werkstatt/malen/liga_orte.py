@@ -1,4 +1,4 @@
-"""Liga: die Liga-Halle mit Zuschauern, das Archiv der Ahnen und der Pfad der Krone"""
+"""Liga: Thron und Feuersaeulen fuer die Halle (liga_turm.py), das Archiv der Ahnen und der Pfad der Krone"""
 from innen import *
 from liga import *
 from gebirge_orte import eisfeld,EISF
@@ -17,70 +17,7 @@ def championthron():
     m=((np.abs(X-cx+.5)<=16)&(Y>=18))|(np.hypot(X-cx+.5,Y-18)<=16); m&=Y<=g-8; b.a[m]=(*GD[1],255); b.a[m&(X<cx-10)]=(*GD[0],255); b.a[m&(X>cx+9)]=(*GD[2],255); i=((np.abs(X-cx+.5)<=11)&(Y>=19))|(np.hypot(X-cx+.5,Y-19)<=11); i&=Y<=g-10; b.a[i]=(*VI[1],255); b.a[i&(X<cx-6)]=(*VI[0],255); b.a[i&(X>cx+5)]=(*VI[2],255); [b.p(cx-6+(k%3)*6-(k//3)%2*3,24+(k//3)*6,VI[3]) for k in range(9)]
     for s in (-1,1): x=cx+s*17-3; b.r(x,g-24,7,17,MA[1]); b.r(x,g-24,2,17,MA[0]); b.r(x-1,g-27,9,4,GD[1]); b.r(x-1,g-27,9,1,GD[0])
     b.r(cx-13,g-17,26,8,VI[1]); b.r(cx-13,g-17,26,2,VI[0]); b.r(cx-13,g-9,26,3,GD[2]); b.r(2,g-7,56,4,MA[1]); b.r(2,g-7,56,1,MA[0]); b.r(0,g-3,60,4,MA[2]); b.r(0,g-3,60,1,MA[0]); lorbeer(b,cx,14,9); krone(b,cx-5,9); b.kontur(DK); return b.a
-def rinne_liga(art='trocken',seed=4):
-    """Wasserrinne aus Marmor, 440x44. Trocken sieht man das Mosaik am Grund"""
-    W,H=440,44; b=np.zeros((H,W,4),np.uint8); b[...,3]=255; Y,X=np.mgrid[0:H,0:W]; n=rausch(W,H,9,seed); n2=rausch(W,H,4,seed+1); r=np.random.default_rng(seed); v=LIGA['wasser']; M=C('#9fc0e0','#7a9fcc','#5f82b4','#3f5c8c')
-    if art!='voll' and art!='voll2':
-        k=((X//4)*7+(Y//4)*13)%5; b[...,:3]=M[1]; b[k==0,:3]=mix(M[1],M[0],.5); b[k==3,:3]=mix(M[1],M[2],.5); b[(X%4==3)|(Y%4==3),:3]=M[2]
-        for x0 in range(0,W,44):                                 # Wellenband aus Gold und Weiss
-            for i in range(44): y=int(21+7*np.sin((i/44)*2*np.pi)); b[y-1:y+2,x0+i,:3]=MA[0]; b[y+2,x0+i,:3]=GD[1]
-        q=(n>.76)&(Y>6); b[q,:3]=(b[q,:3]*.90).astype(np.uint8)
-    if art=='kommt': k=(n*.55+n2*.45)>.47; b[k,:3]=v[1]; b[k&(n>.6),:3]=v[3]; e=k&~(np.roll(k,1,0)&np.roll(k,-1,0)&np.roll(k,1,1)&np.roll(k,-1,1)); b[e,:3]=v[4]
-    if art in('voll','voll2'):
-        o=5 if art=='voll2' else 0; b[...,:3]=v[2]; m=np.roll(n,o*2,1); b[m>.60,:3]=v[1]; b[m<.25,:3]=mix(v[2],hx('#1f5f9a'),.4)
-        for y in range(5,H-4,7):
-            x=int(r.integers(0,14))+o
-            while x<W-9:
-                if r.random()<.72: b[y,x+1:x+6,:3]=v[3]; b[y+1,x,:3]=v[3]; b[y+1,x+6,:3]=v[3]; b[y,x+2:x+4,:3]=v[4]
-                x+=int(r.integers(13,25))
-        s=((X+o*3)//3%4<3); b[(Y<2)&s,:3]=v[4]; b[(Y>=H-2)&s,:3]=v[4]
-    b[:3,:,:3]=(b[:3,:,:3]*.70).astype(np.uint8); return b
-def signal_liga(rot):
-    b=Bild(11,18); c=C('#ffb09a','#ef4f4a','#a02a38') if rot else C('#c4ffc4','#3fcf7a','#1f8052'); b.r(2,13,7,4,MA[1]); b.r(2,13,7,1,MA[0]); b.r(3,4,5,8,c[1]); b.r(3,4,2,3,c[0]); b.r(3,11,5,1,c[2]); b.r(2,2,7,2,GD[1]); b.r(2,2,7,1,GD[0]); b.r(4,1,3,1,GD[1]); b.r(2,12,7,1,GD[2]); b.kontur(DK); return b.a
-GAESTE=(['Dorfältester Ruben','Alte Marta','Junge Nele','Händler Kurt','Förstersfrau Ida','Kräutersammler Jo','Kind Pim','Schreiber Anselm','Kapitänin Wilma','Taucher Ben','Alter Seebär','Reiterin Hanne','Bogner Falk'],
-        ['Hirte Bo','Schmiedin Runa','Aschegräber Tom','Wirtin Cara','Bote Nils','Seherin Alma','Moorkundiger Veit','Grufti Odo','Bergwacht Silke','Steinmetz Gorm','Kletterin Mai','Alter Wirt','Wanderer Ove'])
-def tribuene(O):
-    """an beiden Seiten sitzen die Leute, denen man auf der Reise begegnet ist"""
-    for s,N in enumerate(GAESTE):
-        for i,n in enumerate(N):
-            b,m=karte_ansicht(n,'e' if s==0 else 's'); b=b[:,max(0,m-9):m+9]; O.append([2*T+22+i*24,b,(1 if s==0 else 21*T+3),2*T+22+i*24-b.shape[0],0,0])
-        b=Bild(6,16*T-8); b.r(0,0,6,b.h,MA[1]); b.r(0 if s else 4,0,2,b.h,MA[2] if s==0 else MA[0]); b.r(2,0,2,b.h,GD[1]); [b.r(0,y,6,4,GD[2]) or b.r(0,y,6,1,GD[0]) for y in range(0,b.h,22)]; b.kontur(DK); O.append([17*T+1,b.a,T-5 if s==0 else 21*T-1,T+6,0,0])
 from karte import ansicht as karte_ansicht
-HALLE7_SPERR=[[x,1] for x in range(8,14)]+[[x,2] for x in range(9,13)]
-def ligahalle_innen(hauptfigur=None,leute_an=True,ebenen=False,flut='trocken'):
-    o=ORTE['halle7']; rows=o['rows']; H,B=18*T,22*T; z=np.zeros((H,B,4),np.uint8); z[...,3]=255; Y,X=np.mgrid[0:H,0:B]; n=rausch(B,H,15,3)*.55+rausch(B,H,5,4)*.45; w=LIGA['weg']; k=((X//T)+(Y//T))%2==0
-    z[...,:3]=w[1]; z[k,:3]=mix(w[2],w[1],.25); a=(np.abs(n-.5)<.012)&~k; z[a,:3]=mix(w[2],w[1],.42); z[(n>.70)&~k,:3]=w[0]; f=(X%T==0)|(Y%T==0); z[f,:3]=mix(w[2],w[3],.35)
-    for y in range(18):
-        for x in range(22): e=(np.abs(X-x*T)+np.abs(Y-y*T))<=2 if False else None
-    yy,xx=np.mgrid[T:H:T,T:B:T]; [z.__setitem__((slice(y-1,y+2),x,slice(0,3)),GD[1]) or z.__setitem__((y,slice(x-1,x+2),slice(0,3)),GD[1]) for y,x in zip(yy.ravel(),xx.ravel())]
-    def teppich_(y0,y1,x0,x1):
-        z[y0:y1,x0:x1,:3]=VI[1]; q=np.zeros((H,B),bool); q[y0:y1,x0:x1]=True; z[q&((((X-11*T)//3)+(Y//6))%2==0),:3]=mix(VI[1],VI[2],.22); z[y0:y1,x0:x0+3,:3]=GD[1]; z[y0:y1,x1-3:x1,:3]=GD[2]; z[y0:y1,x0+3:x0+4,:3]=VI[3]; z[y0:y1,x1-4:x1-3,:3]=VI[3]; z[y0:y0+2,x0:x1,:3]=GD[1]; z[y1-2:y1,x0:x1,:3]=GD[2]
-    teppich_(10*T+3,17*T,10*T+2,12*T-2); teppich_(6*T+4,8*T-4,10*T+2,12*T-2); teppich_(1*T+4,4*T-4,4*T+4,18*T-4)
-    m=np.zeros((H,B),bool); m[4*T:6*T,T:21*T]=True; eisfeld(z,m,7); 
-    for y in (4*T,6*T,8*T,10*T): z[y-3:y-2,T:21*T,:3]=MA[0]; z[y-2:y,T:21*T,:3]=GD[1]; z[y:y+1,T:21*T,:3]=GD[3]; z[y+1:y+2,T:21*T,:3]=MA[0]
-    z[8*T:10*T,T:21*T]=rinne_liga(flut if not ebenen else 'trocken'); O=[]
-    lichtkreis=[(9,11,0),(12,11,1),(6,7,2),(15,7,3),(6,3,4),(15,3,5)]
-    for x,y,i in lichtkreis: waldlicht(z,x*T+11,(y+1)*T-4,30,FLAMMEN[i][1])
-    for x,y,i in lichtkreis+[(8,1,6),(13,1,7)]: b=feuerschale(i) if y==3 else feuersaeule(i,38 if y>1 else 34); O.append([(y+1)*T-2,b,x*T+11-b.shape[1]//2,(y+1)*T-b.shape[0]+1,0,0]); schatten(z,x*T+12,(y+1)*T-3,12,4,.76)
-    t_=championthron(); O.append([3*T-5,t_,11*T-30,3*T-4-t_.shape[0]+1,0,0])
-    # Rueckwand mit den Bannern der acht Gebiete
-    b=Bild(B,HOCHW); marmorwand(b,0,6,B,24,5); b.r(0,4,B,3,GD[1]); b.r(0,4,B,1,GD[0]); b.r(0,7,B,1,GD[3]); b.r(0,HOCHW-3,B,3,MA[3])
-    for i,x in enumerate((40,76,112,148,B-162,B-126,B-90,B-54)): b.r(x-1,8,16,2,GD[2]); b.r(x,10,14,14,FAHNE[i]); b.r(x,10,3,14,mix(FAHNE[i],(255,255,255),.35)); b.r(x+11,10,3,14,mix(FAHNE[i],DK,.28)); [b.p(x+j,24,FAHNE[i]) or b.p(x+13-j,24,FAHNE[i]) for j in range(5)]; b.raster(x+4,14,['w..w.w','wwwwww','wwwwww'],{'w':(255,255,255)})
-    O.append([T,b.a,0,T-HOCHW,0,0]); z[T:T+6,T:21*T,:3]=(z[T:T+6,T:21*T,:3]*.74).astype(np.uint8)
-    for x0,x1 in ((0,T),(21*T,B)): z[T:17*T,x0:x1,:3]=VI[2]; z[T:17*T,x0:x1,:3][((Y[T:17*T,x0:x1]//12)%2==0)]=mix(VI[2],VI[3],.35)
-    z[17*T:,:,:3]=MA[2]; z[17*T:17*T+2,:,:3]=DK; z[17*T+2:17*T+5,:,:3]=GD[1]; z[17*T+5:,:,:3]=mix(MA[2],MA[3],.35); z[17*T:,10*T:12*T,:3]=hx('#fff6e0'); tribuene(O)
-    pfeil(z,11*T,17*T-9,'s')
-    if not ebenen:
-        for x in (T+2,21*T-13): O.append([8*T-1,signal_liga(flut!='trocken'),x,8*T-19,0,0])
-        if leute_an:
-            for q in o['trainer']: b,m=figurbild(q['name']); x,y=q['pos']; O.append([(y+1)*T-.5,b,x*T+11-m,(y+1)*T-b.shape[0]-1,7,3])
-        if hauptfigur: b,x,y,m=hauptfigur; O.append([(y+1)*T-.4,b,x*T+11-m,(y+1)*T-b.shape[0]-1,7,3])
-    O.sort(key=lambda q:q[0])
-    for u,b,x,y,rx,ry in O:
-        if rx: schatten(z,x+min(b.shape[1]/2,14)+1,int(u)-2,rx,ry,.78)
-    if ebenen: return z,O
-    for u,b,x,y,rx,ry in O: auf(z,b,x,y)
-    return z
 def waldlicht(z,x,y,r,c): lichtschein(z,x,y,r,'#%02x%02x%02x'%tuple(int(v) for v in c),.30)
 # ============================ Archiv ============================
 ARC=dict(front=C('#efe6d8','#d4c4b4','#a8968e','#6f5f68'),oben=C('#6a5478','#4e3c60','#392b49','#251c33'),boden=C('#c9b49a','#ab927a','#8c745f','#5f4c44')); PARK=C('#c99a68','#a87a4e','#84593a','#573a2c')
@@ -246,4 +183,4 @@ def pfad_der_krone(hauptfigur=None,ebenen=False,leute_an=True):
     return z
 if __name__=='__main__':
     import sys
-    a=sys.argv[1] if len(sys.argv)>1 else ''; rm=haupt('m','r',muetze=True); z=archiv(hauptfigur=(rm,11,14,14)) if a=='archiv' else pfad_der_krone(hauptfigur=(rm,10,5,14)) if a=='pfad' else ligahalle_innen(hauptfigur=(rm,11,15,14)); Image.fromarray(z[...,:3]).resize((z.shape[1]*3,z.shape[0]*3),Image.NEAREST).save('ansicht.png')
+    a=sys.argv[1] if len(sys.argv)>1 else ''; rm=haupt('m','r',muetze=True); z=archiv(hauptfigur=(rm,11,14,14)) if a=='archiv' else pfad_der_krone(hauptfigur=(rm,10,5,14)); Image.fromarray(z[...,:3]).resize((z.shape[1]*3,z.shape[0]*3),Image.NEAREST).save('ansicht.png')

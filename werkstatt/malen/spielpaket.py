@@ -18,7 +18,8 @@ from krater_innen import kraterhalle_innen,glutplatte,lavaloch,felder,HALLE4_SPE
 from moor_orte import ruinen,RUINEN_SPERR
 from moor_innen import moorhalle_innen,portal,scheibe,MOORHALLE_LEUCHTER
 from gebirge_orte import felsenhalle_innen,aussicht,HALLE6_SPERR,AUSSICHT_SPERR
-from liga_orte import ligahalle_innen,archiv,pfad_der_krone,rinne_liga,signal_liga,HALLE7_SPERR,ARCHIV_SPERR,PFAD_SPERR
+from liga_orte import archiv,pfad_der_krone,ARCHIV_SPERR,PFAD_SPERR
+from liga_turm import SAELE,SAAL,SIEGEL4,saal_bilder,flamme as meisterflamme
 Z=sys.argv[1]; AN=sys.argv[2]; os.makedirs(Z,exist_ok=True); os.makedirs(AN,exist_ok=True)
 for f in os.listdir(Z):
     if f.endswith('.png'): os.remove(f'{Z}/{f}')
@@ -190,11 +191,19 @@ ort('halle6',[10,15,'r'],P('stadt6',16,6,'v',*sued),*felsenhalle_innen(**k),sper
 0 and ORTE['felsenpass_aussicht']['npc'].append(dict(n='Aussicht',pos=[11,3],kind='shelf',t=['Von hier oben überblickst du das ganze Tal. Im Westen liegt Felsenwacht, dahinter erahnst du sogar die Türme der Meisterstadt. Für einen Moment bleibst du einfach stehen.']))      # im Spiel ein Fund, hier zum Anlaufen
 ort('felsenpass_aussicht',[11,15,'r'],P('route6',19,13,'s',(11,16)),*aussicht(ebenen=True),sperr=AUSSICHT_SPERR,schnee=45)
 # ---------- Liga der Meister
+MEISTER_LICHT=dict(Aria='#ff9cc8',Kwon='#ffb04a',Vega='#7fe0ff',Oberon='#c79bff')
 gebiet('Liga der Meister',vor_den_beinen([[''.join('h' if c=='a' else c for c in l) for l in z] for z in liga.LAVENDEL],liga.LIGA['halm']))
 LAUB=dict(n=16,f=['#ffd35a','#f6cf58','#dca03a'],v=[9,14],g=2)
 ort('stadt7',[10,15,'r'],{**P('route7',None,15,'r',*nord),**P('route6',None,2,'v',*sued),**P('halle7',10,15,'r',(16,5))},*liga_vorschlag(**k),rows=LIGA_NEU,wasser=liga.LIGA,schnee=LAUB)
 ort('route7',[10,15,'r'],{**P('stadt7',None,2,'v',*sued),**P('meisterstadt_archiv',11,15,'r',(20,2))},*route8(**k),rows=ROUTE8_NEU,sperr=ROUTE8_SPERR,schnee=LAUB,zu='Das Tor der Champions. Im Spiel öffnet es sich nach dem Sieg über Champion Vera.')
-ort('halle7',[10,15,'r'],P('stadt7',16,6,'v',*sued),*ligahalle_innen(**k),sperr=HALLE7_SPERR,flut=dict(rinnen=[dict(y=8,nass=[0,1])],kommt=[bild(rinne_liga('kommt'))[0]],voll=[[bild(rinne_liga(a))[0] for a in ('voll','voll2')]],signal=[bild(signal_liga(a)) for a in (False,True)]))
+# Der Liga-Turm: fuenf Saele mit je einem Bild. Was sich darin bewegt, kommt einzeln dazu, das Spiel setzt es selbst.
+# gaeste: die Leute auf den Raengen, sie atmen und springen beim Jubel auf.
+for i_,male in enumerate(SAELE):
+    id_='halle7'+('_%d'%i_ if i_ else ''); z,O,G=male()
+    if i_: ORTE[id_]=dict(ORTE['halle7'],id=id_,trainer=[],npc=[])
+    gaeste=[c for u,b,x,y in sorted(G,key=lambda q:q[0]) for n_,dx,dy in [bild(b)] for c in (n_,int(x)+dx,int(y)+dy,u)]
+    mehr=dict(anim=[dreh([meisterflamme(s_,k_) for k_ in range(3)],x*T+3,(y+1)*T-33,(y+1)*T-.9,7) for s_,(x,y) in SIEGEL4.items()]) if i_==4 else {}
+    ort(id_,[10,15,'r'],P('stadt7',16,6,'v',*sued) if not i_ else {},z,O,rows=SAAL[i_],saal=saal_bilder(i_,bild,schein,MEISTER_LICHT),gaeste=gaeste,**mehr)
 z,O,Q=archiv(ebenen=True); ort('meisterstadt_archiv',[11,15,'r'],{**P('route7',19,2,'s',(11,16)),**P('pfad_der_krone',11,15,'r',(6,9))},z,O,dunkel=dunkelheit('meisterstadt_archiv',Q,.58),sperr=ARCHIV_SPERR+[[11,5]])
 ort('pfad_der_krone',[11,15,'r'],P('meisterstadt_archiv',7,9,'e',(11,16)),*pfad_der_krone(ebenen=True),sperr=PFAD_SPERR,fliegen=[110,60,260,300,30])
 person('Wächter der Krone')
