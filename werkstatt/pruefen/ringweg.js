@@ -6,7 +6,7 @@ async function pruefeRingweg(){
     ok(typeof m.kontakt==='boolean'&&(!m.power?m.art==='Status':['Physisch','Energie'].includes(m.art)),key);
     arten[m.art]=(arten[m.art]||0)+1;
   }
-  ok(G.DEX_ORDER.length===77&&Object.keys(n).length===208,'Katalog');
+  ok(G.DEX_ORDER.length===89&&Object.keys(n).length===208,'Katalog');
   for(const id of Object.keys(G.DEX)){
     const m=G.makeMonster(id,60);
     ok(['maxHp','atk','def','ene','res','spd'].every(k=>Number.isFinite(m[k])&&m[k]>0),id);
@@ -72,6 +72,9 @@ async function pruefeRingweg(){
         }
       }
       if(ring){
+        for(const np of G.SIDE_AREAS[id].npcs){
+          ok(offen.some(([x,y])=>Math.abs(x-np.pos[0])+Math.abs(y-np.pos[1])===1),'Nicht ansprechbar '+np.n);
+        }
         ok(ring.pickups.every(p=>gesehen.has(p.pos.join())),'Fund '+id);
         ok(offen.some(([x,y])=>G.tileAt(x,y)===','),'Gras '+id);
       }
@@ -101,7 +104,116 @@ async function pruefeRingweg(){
     s.found.push(G.LORE_GATES[2].foundKey,G.LORE_GATES[4].foundKey);
     await hin('route5');ok(s.loc==='stadt'&&s.area===5,'Erster Besuch');
     frisch();await druck();await hin('route0');ok(s.area===0&&s.loc==='route','Rückkehr');
-    return {arten,wege:paare/2,erreichbareFelder:felder,katalog:G.DEX_ORDER.length};
+    const familien=await pruefeRingfamilien();
+    return {arten,familien,wege:paare/2,erreichbareFelder:felder,katalog:G.DEX_ORDER.length};
   }finally{Math.random=ursprung;}
 }
-if(typeof module!=='undefined')module.exports={pruefeRingweg};
+
+// Zusätzliche Prüfungen für die zwölf Arten, die vier Gespräche und die Vorführungen.
+// Mit haken_alle.py in einer separaten Testkopie ausführen. Überschreibt deren Testspielstand.
+async function pruefeRingfamilien(){
+  const s=G.state,ok=(v,t)=>{if(!v)throw Error(t);};
+  const reihen=[
+    ['quellhain','mooskalb','farnrind','hainochse',14,30,'robust'],
+    ['windbruch','klette','hakenpelz','wanderdorn',14,30,'dornenpanzer'],
+    ['muschelgrund','schilfschnabel','halmfloeter','teichkantor',16,30,'regenerator'],
+    ['glutgrat','brandmolch','quellmolch','thermolotl',16,32,'felsenfest']
+  ];
+  const ids=reihen.flatMap(r=>r.slice(1,4)),frisch=ort=>{
+    G.applySave({v:7,team:[G.makeMonster('flamko',12)],starter:'flamko',area:0,
+      loc:'side',sideId:ort,px:G.RING[ort].spawn[0],py:G.RING[ort].spawn[1],defeated:['0-boss']});
+    s.mode='world';
+  };
+  ok(G.DEX_ORDER.slice(77).join()===ids.join()&&new Set(G.DEX_ORDER).size===89,'Katalogfolge');
+  frisch('quellhain');
+  for(const [ort,a,b,c,l1,l2,f] of reihen){
+    ok(G.RING[ort].roster.includes(a)&&!G.AREA_DEFS.some(g=>g.roster.includes(a)),'Fundgebiet '+a);
+    ok(Object.values(G.SIDE_AREAS).filter(g=>g.roster?.includes(a)).length===1,'Doppeltes Vorkommen '+a);
+    for(const np of G.SIDE_AREAS[ort].npcs){
+      const [px,py]=np.pos;
+      G.applySave({v:7,team:[G.makeMonster('flamko',12)],starter:'flamko',area:0,loc:'side',sideId:ort,px,py});
+      ok(!G.isBlocked(s.px,s.py)&&Math.abs(s.px-px)+Math.abs(s.py-py)===1,'Alte Position '+np.n);
+    }
+    const m=G.makeMonster(a,l1-1);
+    for(const [level,ziel] of [[l1,b],[l2,c]]){
+      m.level=level-1;ok(!G.canEvolve(m),'Zu früh '+ziel);m.level=level;
+      ok(G.canEvolve(m),'Entwicklung '+ziel);G.evolveOnce(m);ok(m.id===ziel,'Falsche Entwicklung '+ziel);
+    }
+    for(const id of [a,b,c]){
+      ok(G.LORE[id]&&G.SPRITE_IMG_SRC[id]&&G.FAMILY_OF[id]===a,'Daten '+id);
+      ok(G.abilOf({id})===(id==='teichkantor'?'schilfakkord':f),'Fähigkeit '+id);
+      for(let lvl=1;lvl<=60;lvl++){
+        const moves=G.movesForLevel(id,lvl);
+        ok(moves.length<=4&&new Set(moves).size===moves.length&&moves.some(k=>G.MOVES[k].power)&&
+          moves.every(k=>G.gelerntBis(id,lvl).includes(k)),'Auswahl '+id+' Lv. '+lvl);
+      }
+    }
+  }
+  const w=G.makeMonster('wanderdorn',60);
+  ok(w.moves.join()==='rankennetz,dornenspurt,schutzbruch,vorstoss','Automatik Wanderdorn');
+  w.moves=['bruchkante','schuttstrom','giftstachel','deckung'];G.restoreAP(w);
+  s.team=[w];s.box=ids.map(k=>G.makeMonster(k,40));
+  ok(G.fromCode(G.toCode())&&s.box.map(m=>m.id).join()===ids.join()&&
+    s.team[0].moves.join()===w.moves.join(),'Neue Arten und eigene Attacken laden');
+  const vorher=G.DOPPELTIPP,knopf=id=>document.getElementById(id);
+  const links=()=>knopf('npcNext').click(),rechts=()=>knopf('rematchBack').click();
+  const text=()=>knopf('npcText').textContent;
+  let wahlen=0,duos=0;
+  try{
+    G.DOPPELTIPP=0;
+    for(const [ort] of reihen){
+      for(const i of [0,1]){
+        frisch(ort);
+        const infos=G.RINGSZENEN[ort],personen=infos.personen.map(np=>G.npcAt(...np.pos));
+        ok(G.weltLeute().length===2&&G.weltLeute().every(p=>p.b),'Personenbilder '+ort);
+        if(ort==='windbruch')ok(!G.isBlocked(11,14),'Hecke blockiert den Weg');
+        if(ort==='glutgrat')ok(!G.isBlocked(15,10)&&G.isBlocked(15,9),'Quelle oder Durchgang');
+        G.talkTo(personen[0]);links();ok(G.ringWahl,'Auswahl '+ort);
+        (i?rechts:links)();wahlen++;
+        ok(text()===infos.wahl[i].folge,'Falsche Antwort '+ort);
+        links();links();
+        ok(!G.dialogAktiv&&G.fromCode(G.toCode())&&G.ringSpur('geschichte:'+ort),'Fortschritt '+ort);
+        G.talkTo(personen[0]);ok(text()===infos.echo,'Wiederholung '+ort);links();
+        const duo=personen[1].duo;
+        G.talkTo(personen[1]);links();
+        if(duo){
+          ok(G.ringWahl,'Angebot '+ort);
+          if(i)rechts();
+          else{
+            const geld=s.money,team=JSON.stringify(s.team);
+            links();ok(text()===duo.text,'Vorführung '+ort);
+            if(ort==='muschelgrund')ok(text().includes('Schilfakkord'),'Pelles Erklärung');
+            for(const zeile of [...duo.zug,duo.ende]){links();ok(text()===zeile,'Duo '+ort);}
+            links();duos++;ok(s.money===geld&&JSON.stringify(s.team)===team,'Ungewollte Belohnung');
+          }
+        }else for(let j=0;j<4&&G.dialogAktiv;j++)links();
+        ok(!G.dialogAktiv&&!G.ringWahl,'Dialog hängt '+ort);
+      }
+    }
+  }finally{G.DOPPELTIPP=vorher;}
+  // Aktive Kämpfer beider Seiten, Reserve, Doppel und Ortswetter.
+  const mon=id=>G.makeMonster(id,40),regen=G.WEATHER.regen;
+  for(const [ort,spieler,gegner,aktiv] of [
+    ['quellhain',['teichkantor'],['flamko'],true],
+    ['windbruch',['flamko'],['teichkantor'],true],
+    ['glutgrat',['flamko','teichkantor'],['klette','mooskalb'],true],
+    ['quellhain',['flamko','klette'],['mooskalb','teichkantor'],true],
+    ['quellhain',['flamko','teichkantor'],['klette'],false],
+    ['muschelgrund',['teichkantor'],['teichkantor'],false]
+  ]){
+    frisch(ort);
+    const normal=G.curWeather(),d=gegner.length===2,enemyTeam=gegner.map(mon);
+    s.team=spieler.map(mon);
+    s.battle={double:d,pSlots:[0,1],eSlots:[0,1],enemyTeam,enemy:()=>enemyTeam[0],rounds:0};
+    ok(G.ringAuftakt()===aktiv,'Auftakt '+ort);
+    if(aktiv){
+      ok(G.kampfWetter()===regen&&s.battle.wetter.rest===2,'Zwei Runden');
+      G.taktikAbschluss();ok(s.battle.wetter.rest===1,'Eine Runde');G.taktikAbschluss();
+    }else if(s.team.length>1)s.leadIdx=1;
+    ok(!G.ringAuftakt()&&!s.battle.wetter&&G.kampfWetter()===normal,'Ortswetter oder Wechsel '+ort);
+  }
+  frisch('quellhain');
+  return {arten:ids.length,wahlen,duos};
+}
+
+if(typeof module!=='undefined')module.exports={pruefeRingweg,pruefeRingfamilien};
