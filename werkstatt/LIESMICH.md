@@ -36,7 +36,7 @@ python3 fuzz.py ../../index.html /tmp/test/schnell.html         # dasselbe ohne 
 cp -r ../../welt /tmp/test/ && (cd /tmp/test && python3 -m http.server 8130 &)
 NODE_PATH=$(npm root -g) node orte.js                            # 37 Orte in vier Spielständen
 ```
-Weitere: `hallen` (Rutschregeln, Erreichbarkeit), `reise` (einmal durch die Welt), `zufall`, `kaempfe` (alle Trainer), `netz` (fehlende Bilder), `raster` (gleich große Pixel), `anfang` (neues Spiel per Tipp), `revanche` und `doppeltipp` (nichts wird aus Versehen bestätigt), `hallenstand` (Rückkehr nach einer Niederlage, mit `schnell.html`), `umstieg` (in der vorigen Fassung speichern, in der neuen weiterspielen, mit den echten Dateien). `staende` und `start_alt` brauchen eine Testkopie der vorherigen Fassung, der Pfad steht in `start_alt.js`. Alle Prüfungen laufen in WebKit am Rechner und ersetzen keinen Test auf dem iPhone.
+Weitere: `hallen` (Rutschregeln, Erreichbarkeit), `reise` (einmal durch die Welt), `zufall`, `kaempfe` (alle Trainer), `netz` (fehlende Bilder), `raster` (gleich große Pixel), `anfang` (neues Spiel per Tipp), `revanche` und `doppeltipp` (nichts wird aus Versehen bestätigt), `hallenstand` (Rückkehr nach einer Niederlage, mit `schnell.html`), `geruecht` (Gerüchte, Odos Hinweise, Inschriften), `umstieg` (in der vorigen Fassung speichern, in der neuen weiterspielen, mit den echten Dateien). `staende` und `start_alt` brauchen eine Testkopie der vorherigen Fassung, der Pfad steht in `start_alt.js`. Alle Prüfungen laufen in WebKit am Rechner und ersetzen keinen Test auf dem iPhone.
 
 ## Küstenhalle und Moorhalle ab 30.12.2026
 
@@ -178,3 +178,23 @@ Alles automatisch in WebKit, kein echtes iPhone.
 | 18.083 Spielstände aus der Fassung mit 1.032.098 Bytes, 15.721 aus der mit 937.469 Bytes, dazu jeweils alle Arten (77 und 75) auf vier Levelstufen | laden ohne Verlust. Neue Stände laden auch wieder in der Fassung mit 1.032.098 Bytes |
 | `hallen`, `orte`, `reise`, `ringweg`, `trainerteams`, `taktik`, `kaempfe`, `zufall`, `netz`, `raster`, `anfang`, `laufen`, `titel`, `umstieg` | in Ordnung |
 | `kampf-und-wald` | in Ordnung bis auf den bekannten Fund: bei 320 × 568 ist ein Attackentext zwei Punkte zu hoch, auch in der vorigen Fassung |
+
+## Gerüchte und Inschriften ab 02.01.2027
+
+**Das Gerücht über ein legendäres Kryptid kommt spätestens beim dritten erneuten Gespräch im Gebiet.** Vorher hing es allein am Zufall, in der Stadt mit 7 % je Gespräch. Umbrakor war damit blockiert, weil Odos Aufgabe „Das Echo im Nebel“ Gerücht, Spur und Licht verlangt. Spur und Licht waren mit 25 Schritten schon abgesichert.
+
+- **Im Code:** `talkTo` zählt in `legendCluePity['5:geruecht']`, getrennt vom Schrittzähler `legendCluePity[5]`. Die erste Begrüßung zählt nicht, ebenso wenig jemand mit offener Aufgabe. Ältere Fassungen ignorieren den Zähler, das Format bleibt 7.
+- **Odo und die Aufgabenliste** nennen zu jedem fehlenden Zeichen den Ort. `remind` darf dafür eine Funktion sein und mehrere Seiten liefern.
+- **Gegenstände** zeigen bei jedem Lesen ihren eigenen Text. Vorher redeten Altar, Regale und Wegweiser ab dem zweiten Mal wie Dorfbewohner. Erkannt werden sie an `kind` oder an `WELT.dinglich`. Neue Gegenstände brauchen also ein `kind`, Personen dürfen keins haben.
+
+### Prüfstand vom 02.01.2027
+
+Alles automatisch in WebKit, kein echtes iPhone.
+
+| Prüfung | Ergebnis |
+|---|---|
+| `geruecht`: vier Gebiete im schlimmsten Fall und mit echtem Zufall, zwölf Gegenstände, Odos Hinweise, Zähler in Spielstand und Spielcode | in Ordnung, an der vorigen Fassung schlagen alle fünf Teile an |
+| Sechsmal in der unveränderten Datei, nur mit Tippen: Alma bis zum Gerücht, dann zu Odo laufen | Gerücht nach zwei oder drei Gesprächen |
+| Aufgabe danach zu Ende gespielt: Yssa besiegt, Umbrakor erscheint, Belohnung von Odo | in Ordnung |
+| 18.083 Spielstände aus der Fassung mit 1.037.482 Bytes und zurück, dazu alle Arten auf vier Levelstufen | laden ohne Verlust |
+| Alle übrigen Prüfskripte außer `staende` und `kampf` | in Ordnung. `kampf-und-wald` nennt weiter nur den bekannten Fund bei 320 × 568, auch an der vorigen Fassung |

@@ -2573,12 +2573,19 @@ const QUESTS=[
    reward:{money:350,item:'ueberreste'}},
   {id:'q5',area:5,npcIdx:3,name:'Das Echo im Nebel',
    offer:'Du spürst es auch, oder? Dieses Ziehen im Nebel. Ich hab mein Leben damit verbracht, den Hinweisen nachzugehen. Vielleicht schaffst du, was mir nie gelungen ist.',
-   remind:'Hast du schon alle drei Zeichen gefunden? Gerücht, Spur, Licht – erst dann zeigt es sich wirklich.',
+   // Zu jedem fehlenden Zeichen gehört der Ort. Dass das Gerücht nur die Leute in der Stadt kennen, stand nirgends.
+   remind:()=>{
+     const fehlt=k=>(state.legendClues||[]).indexOf('5:'+k)<0,spur=fehlt('spuren'),licht=fehlt('licht');
+     const seiten=['Hast du schon alle drei Zeichen gefunden? Gerücht, Spur, Licht – erst dann zeigt es sich wirklich.'];
+     if(fehlt('geruecht'))seiten.push('Das Gerücht kennen die Leute hier in Nebelhalt. Frag Alma, Veit oder Ru ruhig mehr als einmal, darüber redet hier keiner gern.');
+     if(spur||licht)seiten.push((spur&&licht?'Spur und Licht zeigen':spur?'Die Spur zeigt':'Das Licht zeigt')+' sich draußen auf Route 6, wenn du lange genug durchs Moor streifst.');
+     return seiten;
+   },
    check:()=>legendClueCount(5)>=LEGEND_CLUE_KINDS.length,
    progress:()=>{
      const have=state.legendClues||[];
-     const mark=k=>have.indexOf('5:'+k)>=0?'✓':'✗';
-     return legendClueCount(5)+'/3 · Gerücht '+mark('geruecht')+' · Spur '+mark('spuren')+' · Licht '+mark('licht');
+     const mark=(k,wo)=>have.indexOf('5:'+k)>=0?'✓':'✗ ('+wo+')';
+     return legendClueCount(5)+'/3 · Gerücht '+mark('geruecht','frag Alma, Veit oder Ru')+' · Spur '+mark('spuren','Route&nbsp;6')+' · Licht '+mark('licht','Route&nbsp;6');
    },
    guardianWait:'Alle drei Zeichen gefunden... dann ist es fast so weit. Aber irgendetwas im Nebel wird dich zuerst prüfen wollen.',
    complete:'Du hast es geschafft... Als das Licht verschwand, blieb etwas zurück. Ich glaube, es gehört jetzt zu dir.',
@@ -6104,7 +6111,7 @@ function talkTo(np){
           grantQuestReward(q);
         }
       }else{
-        zeilen=[q.remind];
+        zeilen=[].concat(typeof q.remind==='function'?q.remind():q.remind);
       }
     }else if(st==='guardian'){
       questHandled=true;
@@ -6119,7 +6126,9 @@ function talkTo(np){
   }
   // Bei erneutem Besuch ohne offene Quest-Zeile: eigene Zeilen des NPCs bevorzugt,
   // Dorfgerüchte nur noch anteilig mischen – sonst klingen alle Bewohner gleich.
-  if(wiederholung&&!questHandled&&!fabianHandled&&!np.bondStarter&&key!=='pro-npc-0'){
+  // Altar, Regale und Wegweiser sind keine Leute: Dort steht bei jedem Lesen dasselbe.
+  const ding=!!np.kind||WELT.dinglich.includes(np.n);
+  if(wiederholung&&!questHandled&&!fabianHandled&&!np.bondStarter&&!ding&&key!=='pro-npc-0'){
     const own=(np.chat||[]).slice();
     const shared=(CHAT_POOLS[state.area]||[]).slice();
     if(state.champion&&state.area===7)shared[1]='Seit deinem Sieg üben die Kinder hier die Eröffnung deines Kampfs gegen Vera.';
@@ -6127,8 +6136,13 @@ function talkTo(np){
     const needClue=rumor&&LEGEND_DATA[state.area]&&legendClueCount(state.area)<LEGEND_CLUE_KINDS.length&&
       (state.legendClues||[]).indexOf(state.area+':geruecht')<0;
     if(needClue)shared.push(rumor);
+    // Spur und Licht kommen spätestens nach 25 Schritten, das Gerücht beim dritten erneuten Gespräch im Gebiet.
+    const pity=state.legendCluePity=state.legendCluePity||{},zaehler=state.area+':geruecht';
+    const faellig=needClue&&(pity[zaehler]=(+pity[zaehler]||0)+1)>=3;
     let line=null;
-    if(own.length&&(Math.random()<.65||!shared.length)){
+    if(faellig){
+      line=rumor;
+    }else if(own.length&&(Math.random()<.65||!shared.length)){
       line=own[Math.floor(Math.random()*own.length)];
     }else if(shared.length){
       line=shared[Math.floor(Math.random()*shared.length)];
@@ -6137,7 +6151,10 @@ function talkTo(np){
     }
     if(line){
       zeilen=[line];
-      if(needClue&&line===rumor)grantLegendClue(state.area,'geruecht','📖 Ein neues Gerücht macht die Runde...');
+      if(needClue&&line===rumor){
+        delete pity[zaehler];
+        grantLegendClue(state.area,'geruecht','📖 Ein neues Gerücht macht die Runde...');
+      }
     }
   }
   let geschenkText=null;
