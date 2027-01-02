@@ -173,7 +173,8 @@ async function pruefeRingfamilien(){
         ok(text()===infos.wahl[i].folge,'Falsche Antwort '+ort);
         links();links();
         ok(!G.dialogAktiv&&G.fromCode(G.toCode())&&G.ringSpur('geschichte:'+ort),'Fortschritt '+ort);
-        G.talkTo(personen[0]);ok(text()===infos.echo,'Wiederholung '+ort);links();
+        G.talkTo(personen[0]);ok(text()===infos.echo,'Wiederholung '+ort);
+        ok(knopf('npcName').textContent===infos.titel,'Erzählung steht unter dem Namen von '+personen[0].n);links();
         const duo=personen[1].duo;
         G.talkTo(personen[1]);links();
         if(duo){
@@ -191,6 +192,19 @@ async function pruefeRingfamilien(){
       }
     }
   }finally{G.DOPPELTIPP=vorher;}
+  // Tiere auf der Karte: nie durchlaufen, nur durchscheinend, wenn sie die Spielfigur verdecken.
+  for(const [ort,tiere] of Object.entries(G.RINGTIERE)){
+    frisch(ort);
+    for(const [art,x,y,n] of tiere){
+      const u=Math.floor(x/22),v=Math.floor((y-1)/22),deckung=(hx,hy)=>{const M=[];G.ringTiere(ort,M,hx,hy);return M.find(m=>m[2]===x-Math.floor(n/2)&&m[3]===y-n)?.[5];};
+      ok(G.isBlocked(u,v),art+' in '+ort+' steht auf einem begehbaren Feld');
+      for(let i=0;i<50&&deckung(0,0)===undefined;i++)await new Promise(r=>setTimeout(r,40));
+      for(const [dx,dy] of [[-1,0],[1,0],[0,1]])ok(deckung((u+dx)*22,(v+dy)*22)===1,art+' in '+ort+' verblasst, obwohl niemand dahinter steht');
+      if(v*22-(y-n)>10)ok(deckung(u*22,(v-1)*22)<.7,art+' in '+ort+' verdeckt die Spielfigur');
+    }
+  }
+  const fenna=G.RINGSZENEN.quellhain.personen[0].pos;
+  ok(G.RINGTIERE.quellhain.some(([art,x,y])=>art==='hainochse'&&Math.hypot(Math.floor(x/22)-fenna[0],Math.floor((y-1)/22)-fenna[1])<4),'Fenna zeigt auf einen grünen Rücken, den man nicht sieht');
   // Aktive Kämpfer beider Seiten, Reserve, Doppel und Ortswetter.
   const mon=id=>G.makeMonster(id,40),regen=G.WEATHER.regen;
   for(const [ort,spieler,gegner,aktiv] of [
@@ -216,4 +230,28 @@ async function pruefeRingfamilien(){
   return {arten:ids.length,wahlen,duos};
 }
 
-if(typeof module!=='undefined')module.exports={pruefeRingweg,pruefeRingfamilien};
+if(typeof module!=='undefined'){
+  module.exports={pruefeRingweg,pruefeRingfamilien};
+  // node ringweg.js [Adresse]: lädt beide Funktionen in die Testkopie. Bisher lief die Datei in Node ohne jede Prüfung durch.
+  if(require.main===module)(async()=>{
+    const {los,auf}=require('./start.js'),b=await los();
+    try{
+      const p=await auf(b,process.argv[2]?{url:process.argv[2]}:{});
+      await p.addScriptTag({content:pruefeRingweg+'\n'+pruefeRingfamilien});
+      console.log(await p.evaluate(()=>{G.saveGame=()=>Promise.resolve(true);return pruefeRingweg();}),p.meldungen);
+      if(p.meldungen.length)process.exitCode=1;
+      // „Schilfschnabel“ hat 14 Buchstaben. Im Katalog darf kein Name mitten im Wort umbrechen.
+      for(const [w,h] of [[320,568],[375,667],[390,664],[430,932]]){
+        const k=await auf(b,{w,h,d:2,...(process.argv[2]?{url:process.argv[2]}:{})});
+        const um=await k.evaluate(()=>{
+          G.state.seen=G.DEX_ORDER.slice();G.state.caught=G.state.seen.slice();G.showDex();
+          const d=[...document.querySelectorAll('#dexGrid .dexcell')].map(c=>c.children[1]),eine=Math.min(...d.map(x=>x.offsetHeight));
+          return d.filter(x=>x.offsetHeight>eine*1.5).map(x=>x.textContent);
+        });
+        if(um.length)throw Error('Katalog bei '+w+' Punkten, umgebrochen: '+um.join(', '));
+        await k.context().close();
+      }
+      console.log('OK · Katalognamen in vier Breiten');
+    }finally{await b.close();}
+  })().catch(e=>{console.error(e);process.exitCode=1;});
+}

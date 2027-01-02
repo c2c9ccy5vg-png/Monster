@@ -359,19 +359,8 @@ function ringSpuren(g,id){
   g.imageSmoothingEnabled=false;
   const px=(c,x,y,w=1,h=1)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
   const zufall=(x,y)=>(Math.imul(Math.imul(x+279,7369)^Math.imul(y+85,719),11230039)>>>0)/4294967296;
-  if(id==='windbruch'){
-    // Zwei gesperrte Baumfelder. Rechts bleibt das Wegfeld 11,14 vollständig frei.
-    for(let i=0;i<21;i++){
-      const x=198+i*2,y=304+Math.round(zufall(i,0)*5),h=324-y;
-      px('#55361f',x,y+3,3,h+1);px('#344327',x,y,3,h);
-      for(let j=0;j<3;j++){
-        const t=y+j*5;
-        px(['#648639','#526d30','#445227'][j],x,t,3,4);
-        px(zufall(i,j+1)<.25?'#d6983c':'#a7ac47',x,t,2,2);
-      }
-      if(i%4===0)px('#ede4af',x+2,y-2,1,3);
-      if(i%5===1)px('#99385c',x+1,y+4,2,3);
-    }
+  if(id==='quellhain'||id==='windbruch')for(const [art,x,y,n] of RINGTIERE[id]){
+    g.fillStyle='#1928324a';g.beginPath();g.ellipse(x,y-2,n*.42,art==='hecke'?5:4,0,0,Math.PI*2);g.fill();
   }
   if(id==='muschelgrund'){
     const x=229,y=194;
@@ -403,20 +392,56 @@ function ringSpuren(g,id){
     }
   }
 }
-// Die Tiere stehen nur im Bild. Beim Vorbeigehen bleibt die Spielfigur erkennbar.
+// Dornhecke im Windbruch: runde Blattballen mit dunkler Kontur, Licht von links oben, Ranken mit Dornen, Disteln
+function ringHecke(){
+  if(weltKlein.hecke)return weltKlein.hecke;
+  const n=62,c=document.createElement('canvas');c.width=c.height=n;
+  const g=c.getContext('2d'),px=(f,x,y,w=1,h=1)=>{g.fillStyle=f;g.fillRect(x,y,w,h);};
+  const ballen=[[31,52,28,9],[11,46,10,12],[51,46,10,12],[21,35,13,13],[41,34,13,14],[31,44,13,11]],grün=['#39452b','#50632f','#6f8438','#98a94b'];
+  // Der Rand ist ausgefranst wie Laub
+  const wo=(x,y)=>{let t=-1;ballen.forEach(([a,b,r,s],i)=>{if(((x-a)/r)**2+((y-b)/s)**2<=.94+h2((x>>1)+i*9,(y>>1)+5)*.2)t=i;});return y>60?-1:t;};
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const i=wo(x,y);
+    if(i<0){if([[1,0],[-1,0],[0,1],[0,-1]].some(([u,v])=>wo(x+u,y+v)>=0))px('#2b2433',x,y);continue;}
+    const [a,b,r,s]=ballen[i],licht=(a-x)/r*.4+(b-y)/s*.8+(h2((x>>1)+7*i,(y>>1)+31)-.5)*.5;
+    px(grün[licht>.66?3:licht>.2?2:licht>-.36?1:0],x,y);
+  }
+  // Einzelne Blätter: helle Spitze, dunkler Ansatz
+  for(let k=0;k<95;k++){
+    const x=3+Math.floor(h2(k,71)*55),y=20+Math.floor(h2(k,97)*38),i=wo(x,y);if(i<0||wo(x+2,y+1)<0||wo(x-1,y)<0)continue;
+    const hell=(ballen[i][1]-y)/ballen[i][3]>-.1;px(grün[hell?3:2],x,y,2,1);px(grün[hell?2:1],x-1,y+1,2,1);px(grün[0],x+1,y+1,2,1);
+  }
+  // Ranken laufen im Bogen über die Ballen, alle sieben Schritte sitzt ein Dorn
+  for(const [x0,y0,x1,y1,hoch] of [[4,54,33,33,17],[58,54,31,27,13],[13,59,50,52,13]])for(let t=0;t<=44;t++){
+    const q=t/44,x=Math.round(x0+(x1-x0)*q),y=Math.round(y0+(y1-y0)*q-Math.sin(q*Math.PI)*hoch);
+    if(wo(x,y+2)<0)continue;
+    px('#4a2f28',x,y,2,2);px('#a8774a',x,y);
+    if(t%7===3){px('#4a2f28',x-1,y-1,3,1);px('#e8c98d',x,y-2);px('#fff3cf',x,y-3);}
+  }
+  for(const [x,y] of [[10,37],[23,23],[46,21],[55,41],[31,37]]){
+    px('#2b2433',x-3,y-2,7,3);px('#2b2433',x-2,y-3,5,6);px('#8a3a78',x-2,y-1,5,2);px('#8a3a78',x-1,y+1,3,1);px('#c566b2',x-2,y-2,5,1);px('#c566b2',x-1,y-1,1,1);px('#f0b3e2',x-1,y-3);px('#f0b3e2',x+1,y-3);px('#f0b3e2',x-2,y-2);px('#f0b3e2',x,y-2);px('#6f8438',x,y+2,1,1);
+  }
+  return weltKlein.hecke=c;
+}
+// Tiere am Ringweg: Bild, Fußpunkt und Größe. Sie stehen fest wie Leute, man läuft um sie herum.
+// Die Hecke endet links vom Wegfeld 11,14. Wanderdorn hält sie vom Pfad fern.
 const RINGTIERE={
-  quellhain:[['hainochse',266,206,40],['mooskalb',242,212,26]],
-  windbruch:[['wanderdorn',220,330,38]],
+  quellhain:[['hainochse',266,206,40],['mooskalb',242,212,26],['hainochse',144,482,40],['mooskalb',166,484,26]],
+  windbruch:[['hecke',211,330,62],['wanderdorn',220,330,38]],
   muschelgrund:[['teichkantor',233,186,34],['schilfschnabel',201,202,18]],
   glutgrat:[['quellmolch',332,189,33],['brandmolch',321,212,18]]
 };
+function ringTierAuf(x,y){
+  return state.loc==='side'&&!!RINGTIERE[state.sideId]?.some(([,a,b])=>Math.floor(a/TILE)===x&&Math.floor((b-1)/TILE)===y);
+}
 function ringTiere(id,M,hx,hy){
   for(const [art,x,y,n] of RINGTIERE[id]){
-    const bild=weltKryptid(art,n);
+    const bild=art==='hecke'?ringHecke():weltKryptid(art,n);
     if(!bild)continue;
-    const abstand=Math.hypot(x-hx-TILE/2,y-hy-TILE);
-    const alpha=Math.min(1,Math.max(.15,(abstand-n*.32)/17));
-    M.push([y-.6,bild,x-Math.floor(n/2),y-n,0,alpha]);
+    // Nur wer dahinter steht, scheint durch. Von vorn und von der Seite bleibt das Tier deckend.
+    const quer=Math.abs(x-hx-TILE/2),tief=y-hy-TILE;
+    const frei=tief<1?1:Math.max((quer-n*.35)/10,(tief-n*.62)/8);
+    M.push([y-(art==='hecke'?.8:.6),bild,x-Math.floor(n/2),y-n,0,Math.min(1,Math.max(.45,frei))]);
   }
 }
 function ringBoden(id,o){

@@ -36,7 +36,7 @@ python3 fuzz.py ../../index.html /tmp/test/schnell.html         # dasselbe ohne 
 cp -r ../../welt /tmp/test/ && (cd /tmp/test && python3 -m http.server 8130 &)
 NODE_PATH=$(npm root -g) node orte.js                            # 37 Orte in vier Spielständen
 ```
-Weitere: `hallen` (Rutschregeln, Erreichbarkeit), `reise` (einmal durch die Welt), `zufall`, `kaempfe` (alle Trainer), `netz` (fehlende Bilder), `raster` (gleich große Pixel), `anfang` (neues Spiel per Tipp), `revanche` und `doppeltipp` (nichts wird aus Versehen bestätigt), `hallenstand` (Rückkehr nach einer Niederlage, mit `schnell.html`), `geruecht` (Gerüchte, Odos Hinweise, Inschriften), `umstieg` (in der vorigen Fassung speichern, in der neuen weiterspielen, mit den echten Dateien). `staende` und `start_alt` brauchen eine Testkopie der vorherigen Fassung, der Pfad steht in `start_alt.js`. Alle Prüfungen laufen in WebKit am Rechner und ersetzen keinen Test auf dem iPhone.
+Weitere: `hallen` (Rutschregeln, Erreichbarkeit), `reise` (einmal durch die Welt), `zufall`, `kaempfe` (alle Trainer), `netz` (fehlende Bilder), `raster` (gleich große Pixel), `anfang` (neues Spiel per Tipp), `revanche` und `doppeltipp` (nichts wird aus Versehen bestätigt), `hallenstand` (Rückkehr nach einer Niederlage, mit `schnell.html`), `geruecht` (Gerüchte, Odos Hinweise, Inschriften), `ringweg` (Wege, Funde, Familien, Geschichten und Tiere am Ringweg, Katalognamen), `umstieg` (in der vorigen Fassung speichern, in der neuen weiterspielen, mit den echten Dateien). `staende` und `start_alt` brauchen eine Testkopie der vorherigen Fassung, der Pfad steht in `start_alt.js`. Alle Prüfungen laufen in WebKit am Rechner und ersetzen keinen Test auf dem iPhone.
 
 ## Küstenhalle und Moorhalle ab 30.12.2026
 
@@ -147,9 +147,9 @@ In neun automatischen Reisen mit allen drei Startern und einer Zugwahl, die Rüc
 
 ## Ringweg und Kampfwerte ab 31.12.2026
 
-[Spielbare Änderungen, Tests und Ausbauplan](Balance-und-Welt.md) · [208 Attacken nach Typ](Attacken.md)
+[Spielbare Änderungen, Tests und Ausbauplan](Balance-und-Welt.md) · [208 Attacken nach Typ](Attacken.md) · [Vier Familien am Ringweg](Ringweg-02.md)
 
-Die vier Ringwegkarten werden im Spiel aus ihren Grundrissen und den Bodenbildern der Routen aufgebaut. Beim Grafikeinbau die Funktion `ringBoden` und die vier Routenbilder zusammen prüfen. Das Prüfsummenverfahren der anderen Orte bleibt erhalten.
+Die vier Ringwegkarten werden im Spiel aus ihren Grundrissen aufgebaut. Den Boden malt `ringGrund` über die ganze Karte, Bäume und Gras stammen aus dem Bildbogen der jeweiligen Route, Quelle, Nest und Schatten aus `ringSpuren`, Tiere und Hecke aus `ringTiere`. Beim Grafikeinbau `ringBoden` und die vier Bildbögen zusammen prüfen. Das Prüfsummenverfahren der anderen Orte bleibt erhalten.
 
 ## Rückkehr in die Hallen und Doppeltipps ab 01.01.2027
 

@@ -1,10 +1,10 @@
 # Vier Familien am Ringweg
 
-Prüfzweig `codex/ringweg-02` vom 02.01.2027, aufgebaut auf `5586d80`. Die Veröffentlichung steht aus. Die spätere Änderung für Odo und die Inschriften aus `9712d11` ist getrennt auf `main`. Sie wurde mit dieser Fassung in einer lokalen Zusammenführung geprüft. Bei der Freigabe beide Änderungen per Git zusammenführen. Ein Austausch der gesamten `index.html` würde die jeweils andere Änderung verlieren.
+Gebaut im Zweig `codex/ringweg-02` vom 02.01.2027 auf `5586d80`, danach im Gameplay-Chat per Git mit `9712d11` (Gerücht, Odo, Inschriften) zusammengeführt. Was dabei geändert wurde, steht unten unter „Nacharbeit beim Zusammenführen“.
 
 ## Zum Ausprobieren
 
-Den Zweig in einem getrennten Browserprofil oder unter einer anderen lokalen Adresse öffnen. Eine Kopie des Spielcodes aufheben. Das Spiel speichert automatisch. An der ersten Abzweigung auf Route 1 nach Bruno mit ✓ in den Quellhain gehen. Jede neue Familie hat einen eigenen Lebensraum im hohen Gras. Alle Gespräche sind freiwillig.
+Vorher eine Kopie des Spielcodes aufheben. Das Spiel speichert automatisch. An der ersten Abzweigung auf Route 1 nach Bruno mit ✓ in den Quellhain gehen. Jede neue Familie hat einen eigenen Lebensraum im hohen Gras. Alle Gespräche sind freiwillig.
 
 | Ort | Nr. | Entwicklung | Erste Begegnung | Zweite Person |
 |---|---|---|---|---|
@@ -17,7 +17,7 @@ Den Zweig in einem getrennten Browserprofil oder unter einer anderen lokalen Adr
 - Bei Tove vor und nach den Klangsteinen sowie nach dem Fund an der Perlbank vorbeischauen. Die Erzählung gibt Hinweise. Sie aktiviert keine Steine. Die Quelle am Glutgrat liegt vollständig auf neun zuvor gesperrten Lavafeldern.
 - Peer und Pelle zeigen auf Wunsch je eine bebilderte Zugfolge. Sie ist wiederholbar und verändert weder die Gruppe noch AP oder Geld. Die acht Personen verwenden vorhandene regionale Figurenbilder mit eigenen Namen und Gesprächen.
 - Farnrind, Hainochse A und Wanderdorn sind die unveränderten PNGs aus dem Nachzug. Auch die Ranken sind im gelieferten Bild geblieben. Variante B liegt separat in `entwuerfe/hainochse_wurzel.png`. Der Katalog verwendet nur A.
-- In `einbau/weltgrafik.js` steht der gleiche Zeichenblock wie in der Spielseite, mit Platzhalter für die Weltdaten. Für die Tiere wird `weltKryptid` verwendet. Sie sind Teil der Landschaft und weichen optisch zurück, wenn die Spielfigur nahe kommt.
+- In `einbau/weltgrafik.js` steht der gleiche Zeichenblock wie in der Spielseite, mit Platzhalter für die Weltdaten. Für die Tiere wird `weltKryptid` verwendet. Sie stehen fest wie Leute (`ringTierAuf`), man läuft um sie herum. Nur wenn sie die Spielfigur verdecken, scheint sie durch.
 
 ## Kämpfe
 
@@ -34,6 +34,17 @@ Das Format bleibt bei 7. Die vier Geschichten verwenden `state.events` mit `ring
 
 **Grenze beim Zurückwechseln** Ältere Fassungen kennen nur 77 Arten. Sobald eine neue Art in Team, Box oder Champion-Team steht, lehnen sie den Code ab. Bei den Tests blieben die bisherigen Spielstände beim abgewiesenen Import erhalten. Für die Rückkehr zum alten Spiel den ursprünglichen Code verwenden.
 
-Die Testkopie nach `LIESMICH.md` mit `pruefen/haken_alle.py` bauen und `pruefen/ringweg.js` darin laden. `await pruefeRingweg()` schließt `pruefeRingfamilien()` ein und verändert den Testspielstand.
+Die Testkopie nach `LIESMICH.md` mit `pruefen/haken_alle.py` bauen, dann `node ringweg.js`. In der Seite geht auch `await pruefeRingweg()`, das schließt `pruefeRingfamilien()` ein und verändert den Testspielstand.
 
 Lokal mit Node und Qt WebEngine geprüft, für die Hallentests mit verkürzten Wartezeiten. Der Prüflauf umfasste 89 Katalogeinträge, die zwölf neuen Arten auf beiden Kampfseiten, alle acht Entwicklungen, 60.000 Wildbegegnungen, elf Wegverbindungen, alle Gesprächsentscheidungen, beide Vorführungen, Wetter, Spielcodes, Trainerteams und die Rückkehr in die Hallen. Die 77 bisherigen Arten wurden einzeln mit erzeugten Spielständen in beide Richtungen getestet. Ein echter iPhone-Test und eine vollständige Reise stehen aus.
+
+## Nacharbeit beim Zusammenführen
+
+Gameplay-Chat, 02.01.2027. Werte, Attacken, Entwicklungen, Fundorte, Texte und die zwölf Bilder sind unverändert übernommen.
+
+- **Tiere stehen fest.** Vorher wurden sie beim Näherkommen durchsichtig, und man konnte durch den Hainochsen laufen. Steht ein alter Spielstand auf einem dieser Felder, geht es auf dem Nachbarfeld weiter.
+- **Zweite Herde bei Hirtin Fenna.** Sie fragt nach dem grünen Rücken „da drüben“, zu sehen war an dieser Stelle keiner.
+- **Hecke im Windbruch neu gezeichnet** (`ringHecke`), vorher ein Rechteck mit flachem Boden. Das Wegfeld 11, 14 bleibt frei.
+- **Erzählungen stehen beim Wiederkommen unter dem Titel der Geschichte.** Vorher sprach Tove von sich in der dritten Person.
+- **Katalog:** „Schilfschnabel“ bricht nicht mehr mitten im Wort um. Bei höchstens 340 Punkten Breite gibt es drei statt vier Spalten, dort brachen vorher 16 Namen um.
+- **`ringweg.js` prüft jetzt auch mit `node ringweg.js`.** Vorher lief die Datei in Node ohne jede Prüfung durch.
